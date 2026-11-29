@@ -470,7 +470,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (locked) status.textContent = `🔒 Requires Lv. ${minLvl}`;
     else if (card.classList.contains('boss-floor')) status.textContent = '💀 Final Floor';
     else status.textContent = playerLvl > (parseInt(card.dataset.max, 10) || 0) ? 'Below your level' : 'Recommended';
-    if (detail) detail.classList.toggle('locked', locked);
+    if (detail) {
+      detail.classList.toggle('locked', locked);
+      detail.dataset.floor = card.dataset.floor || '1';
+    }
+
+    // Depth bar: how far this floor reaches into the abyss
+    const meter = document.getElementById('floorDepthMeter');
+    if (meter) {
+      const depth = parseInt(card.dataset.floor, 10) || 1;
+      meter.dataset.floor = String(depth);
+      const cap = document.getElementById('floorDepthCap');
+      if (cap) cap.textContent = `DEPTH ${depth} / 10`;
+      meter.querySelectorAll('.floor-depth-pip').forEach((pip, i) => pip.classList.toggle('is-lit', i < depth));
+    }
 
     const lootSlots = document.getElementById('floorLootSlots');
     if (lootSlots) {

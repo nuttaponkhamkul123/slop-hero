@@ -615,6 +615,13 @@ function chooseFork(gs: any, inst: any, fork: any, pickIdx: number) {
   emit(gs, inst, 'dungeon_doors_sealed', { doors: sealed, room: other, chosen: pickIdx });
   say(gs, inst, pr.cx + 0.5, pr.cy - 1, '🔀 PATH CHOSEN - THE OTHER WAY COLLAPSES', '#c4b5fd', 20);
 }
+// How close a hero has to be to pick a forked door. The doorway sits a couple of tiles
+// inside the wall, so its centre can be out of reach from the corridor in front of it:
+// measure to the nearest door tile instead, and keep the centre test for open ground.
+function nearChoiceDoor(p: any, d: any) {
+  if (Math.hypot(p.x - d.x, p.y - d.y) <= 1.9) return true;
+  return (d.tiles || []).some(([x, y]: number[]) => Math.hypot(p.x - (x + 0.5), p.y - (y + 0.5)) <= 1.7);
+}
 function tickForks(gs: any, inst: any) {
   const df = inst.df, dung = inst.dungeon;
   if (!df.forks.length) return;
@@ -623,7 +630,7 @@ function tickForks(gs: any, inst: any) {
     if (f.chosen !== null || !inst.roomsCleared || !inst.roomsCleared.has(f.from)) continue;
     for (const d of dung.doors) {
       if (d.from !== f.from || !f.options.includes(d.to) || d.sealed) continue;
-      if (heroes.some(p => Math.hypot(p.x - d.x, p.y - d.y) <= 1.9)) { chooseFork(gs, inst, f, d.to); break; }
+      if (heroes.some(p => nearChoiceDoor(p, d))) { chooseFork(gs, inst, f, d.to); break; }
     }
   }
 }

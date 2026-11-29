@@ -32,6 +32,7 @@
     <div class="lb-sky"></div>
     <div class="lb-stars lb-stars-a"></div>
     <div class="lb-stars lb-stars-b"></div>
+    <span class="lb-shooting-star"></span>
     <!-- the whole landscape is one pixel-art SVG, so the theme's square-corner rule can't flatten it -->
     <svg class="lb-scene" viewBox="0 0 320 180" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges">
       <defs>
@@ -94,10 +95,13 @@
       <polygon fill="#0b0c18" points="0,156 40,152 90,155 140,151 190,154 240,150 290,153 320,151 320,180 0,180"/>
       <g fill="#ef7d57" opacity="0.55"><rect x="62" y="158" width="2" height="1"/><rect x="171" y="160" width="1" height="1"/><rect x="248" y="157" width="2" height="1"/></g>
     </svg>
+    <div class="lb-fog lb-fog-a"></div>
+    <div class="lb-fog lb-fog-b"></div>
     <div class="lb-embers">
       <span></span><span></span><span></span><span></span><span></span><span></span>
       <span></span><span></span><span></span><span></span><span></span><span></span>
     </div>
+    <div class="lb-scanlines"></div>
     <div class="lb-vignette"></div>
   </div>
 
@@ -455,20 +459,51 @@
 
   <!-- Account Authentication & Character Modal -->
   <div class="modal-overlay" id="joinModal">
-    <div class="login-logo">
-      <div class="login-logo-title">SLOP HERO</div>
-      <div class="login-logo-tag">&#9876; A PERSISTENT ISOMETRIC REALM &#9876;</div>
-    </div>
-    <div class="hud-panel modal-card auth-character-modal">
-      <div class="modal-header login-card-header">
-        <p class="modal-subtitle">Sign in to continue your adventure &middot; Cloud Account Save</p>
-      </div>
+    <!-- Login sound toggle: the choice is remembered for later visits -->
+    <button type="button" class="login-sound-toggle" id="btnLoginSound" aria-pressed="false" title="Toggle sound">
+      <span class="login-sound-icon" data-pxi="sound"></span>
+      <span class="login-sound-label" id="loginSoundLabel">SOUND ON</span>
+    </button>
+    <div class="login-stage">
+      <div class="hud-panel modal-card auth-character-modal login-shell">
+        <!-- Brand panel: the realm's crest, wordmark and roster -->
+        <aside class="login-brand" aria-hidden="true">
+          <svg class="login-crest" viewBox="0 0 32 32" shape-rendering="crispEdges">
+            <path fill="#1a1c2c" d="M4 2h24v15c0 6-6 10.5-12 13C10 27.5 4 23 4 17V2z"/>
+            <path fill="#3b5dc9" d="M6 4h20v13c0 5-5 8.6-10 11C11 25.6 6 22 6 17V4z"/>
+            <path fill="#41a6f6" d="M6 4h20v3H6z"/>
+            <path fill="#29366f" d="M6 24h20v-3c-2 3-6 5.4-10 7.2C12 26.4 8 24 6 21v3z"/>
+            <path fill="#f4f4f4" d="M15 6h2v13h-2z"/>
+            <path fill="#94b0c2" d="M15 6h1v13h-1z"/>
+            <path fill="#f4f4f4" d="M14 6l2-3 2 3z"/>
+            <path fill="#ffcd75" d="M11 18h10v3H11z"/>
+            <path fill="#6b3e2e" d="M15 21h2v5h-2z"/>
+            <path fill="#ffcd75" d="M14.5 26h3v2h-3z"/>
+            <path d="M4 2h24v15c0 6-6 10.5-12 13C10 27.5 4 23 4 17V2z" fill="none" stroke="#1a1c2c" stroke-width="2"/>
+          </svg>
+          <div class="login-wordmark">SLOP<br><span>HERO</span></div>
+          <p class="login-brand-tag">A persistent<br>isometric realm</p>
+          <div class="login-brand-rule"></div>
+          <ul class="login-classes">
+            <li><span class="login-class-icon" data-pxi="sword"></span><span class="login-class-name">Warrior<small class="login-class-role">Vanguard</small></span></li>
+            <li><span class="login-class-icon" data-pxi="staff"></span><span class="login-class-name">Mage<small class="login-class-role">Caster</small></span></li>
+            <li><span class="login-class-icon" data-pxi="dagger"></span><span class="login-class-name">Rogue<small class="login-class-role">Assassin</small></span></li>
+          </ul>
+          <div class="login-brand-foot"><span class="lb-live"></span> REALM ONLINE</div>
+        </aside>
 
-      <!-- Auth Mode Tabs: Login vs Register -->
-      <div class="auth-tabs-row" id="authTabsRow">
-        <button class="auth-nav-tab active" id="tabAuthLogin">🔑 เข้าสู่ระบบ (LOGIN)</button>
-        <button class="auth-nav-tab" id="tabAuthRegister">📝 สมัครสมาชิก (REGISTER)</button>
-      </div>
+        <div class="login-form-pane">
+          <div class="modal-header login-card-header">
+            <div class="login-eyebrow">Cloud account save</div>
+            <h1 class="login-form-title">Enter the Realm</h1>
+            <p class="modal-subtitle">Sign in to continue your adventure.</p>
+          </div>
+
+          <!-- Auth Mode Tabs: Login vs Register -->
+          <div class="auth-tabs-row" id="authTabsRow">
+            <button class="auth-nav-tab active" id="tabAuthLogin"><span class="auth-tab-label">เข้าสู่ระบบ</span><span class="auth-tab-sub">LOGIN</span></button>
+            <button class="auth-nav-tab" id="tabAuthRegister"><span class="auth-tab-label">สมัครสมาชิก</span><span class="auth-tab-sub">REGISTER</span></button>
+          </div>
 
       <!-- Message Alert / Error Banner -->
       <div id="authAlertBanner" class="auth-alert-banner" style="display: none;"></div>
@@ -476,16 +511,28 @@
       <!-- VIEW 1: Login Form -->
       <div class="auth-view" id="viewAuthLogin">
         <div class="form-group">
-          <label class="field-label">USERNAME</label>
-          <input type="text" class="input-field" id="loginUsername" placeholder="กรอก Username..." maxlength="20">
+          <label class="field-label" for="loginUsername">USERNAME</label>
+          <div class="login-field">
+            <span class="login-field-icon" data-pxi="helmet"></span>
+            <input type="text" class="input-field" id="loginUsername" placeholder="กรอก Username..." maxlength="20" autocomplete="username">
+          </div>
         </div>
-        <div class="form-group" style="margin-top: 10px;">
-          <label class="field-label">PASSWORD</label>
-          <input type="password" class="input-field" id="loginPassword" placeholder="กรอก Password..." maxlength="30">
+        <div class="form-group">
+          <label class="field-label" for="loginPassword">PASSWORD</label>
+          <div class="login-field">
+            <span class="login-field-icon" data-pxi="lock"></span>
+            <input type="password" class="input-field" id="loginPassword" placeholder="กรอก Password..." maxlength="30" autocomplete="current-password">
+            <button type="button" class="login-field-action" data-toggle-password="loginPassword" aria-label="Show password">SHOW</button>
+          </div>
         </div>
-        <button class="btn-primary" id="btnSubmitLogin" style="margin-top: 16px; width: 100%;">
-          เข้าสู่ระบบ (LOGIN)
+        <div class="login-meta-row">
+          <span class="login-meta-item"><span data-pxi="lock"></span> เข้ารหัส &amp; บันทึกบนคลาวด์</span>
+          <span class="login-meta-item"><span data-pxi="online"></span> เล่นได้ทุกอุปกรณ์</span>
+        </div>
+        <button class="btn-primary login-submit" id="btnSubmitLogin">
+          เข้าสู่ระบบ <span class="login-submit-key">ENTER</span>
         </button>
+        <p class="login-switch">ยังไม่มีบัญชี? <button type="button" class="login-link" data-auth-tab="register">สมัครสมาชิก</button></p>
       </div>
 
       <!-- VIEW 2: Character Select / Continue (After Login) -->
@@ -603,8 +650,9 @@
           </div>
         </div>
       </div>
+        </div>
+      </div>
     </div>
-    <div class="login-footer">Warrior &middot; Mage &middot; Rogue &nbsp;|&nbsp; Dungeons, field raids &amp; the Eternal Rift await</div>
   </div>
 
   <!-- Game Settings Modal -->
@@ -1237,50 +1285,83 @@
         <h2 class="modal-title">ABYSSAL EXPEDITION</h2>
       </div>
 
-      <!-- Floor Selection -->
-      <div class="portal-section-label">FLOOR</div>
+      <!-- Floor Selection: a descent map of the ten abyssal depths -->
+      <div class="portal-section-label floor-descend-head">
+        <span>DESCENT MAP</span>
+        <span class="floor-descend-hint">B1 &rarr; B10 &middot; hover a depth to inspect</span>
+      </div>
       <div class="floor-path">
         <div class="floor-path-track">
-        <button type="button" class="floor-node selected" data-floor="1" data-name="Crypt of Whispers" data-min="1" data-max="15" data-desc="Skeleton & Slime Hordes">
-          <span class="floor-node-box"><span class="floor-num">B1</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.1-15</span>
-        </button>
-        <button type="button" class="floor-node" data-floor="2" data-name="Sunken Catacombs" data-min="16" data-max="30" data-desc="Tomb Ghouls & Sentinels">
-          <span class="floor-node-box"><span class="floor-num">B2</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.16-30</span>
-        </button>
-        <button type="button" class="floor-node" data-floor="3" data-name="Obsidian Caverns" data-min="31" data-max="45" data-desc="Dark Spiders & Magma Golems">
-          <span class="floor-node-box"><span class="floor-num">B3</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.31-45</span>
-        </button>
-        <button type="button" class="floor-node" data-floor="4" data-name="Glacial Abyss" data-min="46" data-max="60" data-desc="Frost Elementals & Ice Horrors">
-          <span class="floor-node-box"><span class="floor-num">B4</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.46-60</span>
-        </button>
-        <button type="button" class="floor-node" data-floor="5" data-name="Toxic Necropolis" data-min="61" data-max="75" data-desc="Plague Reapers & Wraiths">
-          <span class="floor-node-box"><span class="floor-num">B5</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.61-75</span>
-        </button>
-        <button type="button" class="floor-node" data-floor="6" data-name="Infernal Sanctum" data-min="76" data-max="90" data-desc="Hellfire Fiends & Demons">
-          <span class="floor-node-box"><span class="floor-num">B6</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.76-90</span>
-        </button>
-        <button type="button" class="floor-node" data-floor="7" data-name="Celestial Void" data-min="91" data-max="105" data-desc="Astral Phantoms & Watchers">
-          <span class="floor-node-box"><span class="floor-num">B7</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.91-105</span>
-        </button>
-        <button type="button" class="floor-node" data-floor="8" data-name="Dread Citadel" data-min="106" data-max="120" data-desc="Death Knights & Shadow Lords">
-          <span class="floor-node-box"><span class="floor-num">B8</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.106-120</span>
-        </button>
-        <button type="button" class="floor-node" data-floor="9" data-name="Dragon's Maw" data-min="121" data-max="135" data-desc="Ancient Drakes & Berserkers">
-          <span class="floor-node-box"><span class="floor-num">B9</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.121-135</span>
-        </button>
-        <button type="button" class="floor-node boss-floor" data-floor="10" data-name="Throne of Oblivion" data-min="136" data-max="150" data-desc="Titan of Chaos & Cataclysm">
-          <span class="floor-node-box"><span class="floor-num">B10</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.136-150</span>
-        </button>
+          <button type="button" class="floor-node selected" data-floor="1" data-name="Crypt of Whispers" data-min="1" data-max="15" data-desc="Skeleton & Slime Hordes">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="skull"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B1</span><span class="floor-node-name">Crypt of Whispers</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.1-15</span><span class="floor-node-depth">DEPTH I</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node" data-floor="2" data-name="Sunken Catacombs" data-min="16" data-max="30" data-desc="Tomb Ghouls & Sentinels">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="door"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B2</span><span class="floor-node-name">Sunken Catacombs</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.16-30</span><span class="floor-node-depth">DEPTH II</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node" data-floor="3" data-name="Obsidian Caverns" data-min="31" data-max="45" data-desc="Dark Spiders & Magma Golems">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="fire"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B3</span><span class="floor-node-name">Obsidian Caverns</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.31-45</span><span class="floor-node-depth">DEPTH III</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node" data-floor="4" data-name="Glacial Abyss" data-min="46" data-max="60" data-desc="Frost Elementals & Ice Horrors">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="snow"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B4</span><span class="floor-node-name">Glacial Abyss</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.46-60</span><span class="floor-node-depth">DEPTH IV</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node" data-floor="5" data-name="Toxic Necropolis" data-min="61" data-max="75" data-desc="Plague Reapers & Wraiths">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="poison"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B5</span><span class="floor-node-name">Toxic Necropolis</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.61-75</span><span class="floor-node-depth">DEPTH V</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node" data-floor="6" data-name="Infernal Sanctum" data-min="76" data-max="90" data-desc="Hellfire Fiends & Demons">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="burst"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B6</span><span class="floor-node-name">Infernal Sanctum</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.76-90</span><span class="floor-node-depth">DEPTH VI</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node" data-floor="7" data-name="Celestial Void" data-min="91" data-max="105" data-desc="Astral Phantoms & Watchers">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="star"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B7</span><span class="floor-node-name">Celestial Void</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.91-105</span><span class="floor-node-depth">DEPTH VII</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node" data-floor="8" data-name="Dread Citadel" data-min="106" data-max="120" data-desc="Death Knights & Shadow Lords">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="castle"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B8</span><span class="floor-node-name">Dread Citadel</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.106-120</span><span class="floor-node-depth">DEPTH VIII</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node" data-floor="9" data-name="Dragon's Maw" data-min="121" data-max="135" data-desc="Ancient Drakes & Berserkers">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="fang"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B9</span><span class="floor-node-name">Dragon's Maw</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.121-135</span><span class="floor-node-depth">DEPTH IX</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node boss-floor" data-floor="10" data-name="Throne of Oblivion" data-min="136" data-max="150" data-desc="Titan of Chaos & Cataclysm">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="crown"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B10</span><span class="floor-node-name">Throne of Oblivion</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.136-150</span><span class="floor-node-depth">DEPTH X</span></span>
+            </span>
+          </button>
         </div>
       </div>
       <div class="floor-detail" id="floorDetail" style="flex-direction: column; align-items: stretch;">
@@ -1291,6 +1372,13 @@
             <div class="floor-level-rec" id="floorDetailInfo">Lv. 1 - 15 • Skeleton &amp; Slime Hordes</div>
           </div>
           <div class="floor-detail-status" id="floorDetailStatus"></div>
+        </div>
+        <div class="floor-depth-meter" id="floorDepthMeter" data-floor="1">
+          <span class="floor-depth-cap" id="floorDepthCap">DEPTH 1 / 10</span>
+          <span class="floor-depth-pips" aria-hidden="true">
+            <span class="floor-depth-pip"></span><span class="floor-depth-pip"></span><span class="floor-depth-pip"></span><span class="floor-depth-pip"></span><span class="floor-depth-pip"></span>
+            <span class="floor-depth-pip"></span><span class="floor-depth-pip"></span><span class="floor-depth-pip"></span><span class="floor-depth-pip"></span><span class="floor-depth-pip"></span>
+          </span>
         </div>
         <div class="floor-loot-preview">
           <span class="floor-loot-title">Rewards</span>
@@ -1562,6 +1650,7 @@
   <script src="js/crafting.js"></script>
   <script src="js/passiveTree.js"></script>
   <script src="js/forgeFx.js"></script>
+  <script src="js/loginUi.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>
