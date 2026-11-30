@@ -613,7 +613,7 @@ function chooseFork(gs: any, inst: any, fork: any, pickIdx: number) {
   inst.killPercent = Math.min(100, Math.floor(((inst.killedTrashCount || 0) / inst.requiredKills) * 100));
   const pr = dung.rooms[pickIdx];
   emit(gs, inst, 'dungeon_doors_sealed', { doors: sealed, room: other, chosen: pickIdx });
-  say(gs, inst, pr.cx + 0.5, pr.cy - 1, '🔀 PATH CHOSEN - THE OTHER WAY COLLAPSES', '#c4b5fd', 20);
+  say(gs, inst, pr.cx + 0.5, pr.cy - 1, 'PATH CHOSEN - THE OTHER WAY COLLAPSES', '#c4b5fd', 20);
 }
 // How close a hero has to be to pick a forked door. The doorway sits a couple of tiles
 // inside the wall, so its centre can be out of reach from the corridor in front of it:

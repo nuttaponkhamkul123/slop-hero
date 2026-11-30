@@ -32,8 +32,16 @@ const ANIMATED_TINT_REFRESH_MS = 120;
 // Basic swings closer together than this (after the previous one ends) chain
 // into a combo: they alternate direction and every third is a finisher
 const SWING_COMBO_WINDOW_MS = 650;
-// Warrior basic swing timing (share of the swing): the blade meets the target at
-// SWING_CONTACT, then the pose freezes for a hit-stop if something is in reach
+// Where each class's basic swing beats land inside the swing window (share of it):
+// wind-up ends, the blade meets the target (a hit-stop freezes the pose there when
+// something is in reach), and the follow-through ends. What is left of the window is
+// the recovery, so the pose fills the whole cadence instead of freezing on its last
+// frame while the hero is still rooted.
+const SWING_TIMING = {
+  warrior: { wind: 0.18, contact: 0.26, follow: 0.46 },
+  rogue: { wind: 0.14, contact: 0.20, follow: 0.36 },
+  mage: { wind: 0.20, contact: 0.30, follow: 0.52 }
+};
 // Enhancement glow (gear goes to +15): nothing below +5, then a colour per tier
 // and more layers the higher it goes. Armour uses the average of armour, helmet and boots.
 const ENHANCE_TIERS = [
@@ -45,9 +53,16 @@ const ENHANCE_TIERS = [
 ];
 const ENHANCE_ELEMENT_PARTICLE = { fire: 'fire', ice: 'ice', lightning: 'lightning', dark: 'shadow', holy: 'level', earth: 'earth' };
 const ENHANCE_OTHERS_RATE = 0.5; // other heroes shed half the particles of your own
-const SWING_CONTACT = 0.42;
 const SWING_HIT_STOP_MS = 70, SWING_FINISHER_HIT_STOP_MS = 120;
 const SWING_IMPACT_MS = 190, SWING_FINISHER_IMPACT_MS = 280;
+// A swing lasts one attack cadence: 550 ms / attack speed, floored at 120 ms. The
+// server uses the same clock for the cooldown between swings and for the movement
+// root (CombatSystem.handlePlayerAttack), so the pose, the input prediction and the
+// hero's feet never disagree about when the swing is over.
+function swingWindowMs(atkSpeed) {
+  return Math.round(Math.max(120, 550 / Math.max(0.4, atkSpeed || 1)));
+}
+window.swingWindowMs = swingWindowMs;
 // screen-space direction of each facing (y squashed for the iso view)
 const FACING_SCREEN = {
   N: [0, -0.6], NE: [0.71, -0.42], E: [1, 0], SE: [0.71, 0.42], S: [0, 0.6], SW: [-0.71, 0.42], W: [-1, 0], NW: [-0.71, -0.42]
@@ -912,6 +927,7 @@ class IsometricRenderer {
 
   triggerScreenShake(intensity = 6, duration = 0.16) {
     if (this._fxQuiet) return;   // another hero's skill under Settings > Other Players' Effects
+    if (window.UX && window.UX.reducedMotion) return;   // Settings > Accessibility > Reduced motion
     this.shake.intensity = Math.max(this.shake.intensity, intensity);
     this.shake.duration = duration;
     this.shake.time = duration;
@@ -1046,8 +1062,9 @@ class IsometricRenderer {
     const isMage = data.class === 'mage';
     const isRogue = data.class === 'rogue';
     const atkSpeed = Math.max(0.4, data.attackSpeed || 1.0);
-    const baseDuration = isWarrior ? 300 : isRogue ? 260 : 320;
-    const duration = Math.round(baseDuration / atkSpeed);
+    // The pose fills the whole window (one attack cadence), so it never freezes on its
+    // last frame: the swing beats are shares of this same span (SWING_TIMING).
+    const duration = swingWindowMs(atkSpeed);
 
     // Swings in quick succession alternate direction; every third is a finisher
     const now = performance.now();
@@ -1064,6 +1081,7 @@ class IsometricRenderer {
     this.attacks.set(data.attackerId, {
       time: performance.now(),
       duration: duration,
+      baseDuration: duration,
       class: data.class || 'warrior',
       cardId,
       facing: data.facing || 'SE',
@@ -1598,14 +1616,6 @@ class IsometricRenderer {
   // Sprite look key used for head height: the SP card when transformed, else the gear look
   lookKeyFor(player, cls, spCard) {
     return spCard ? spCard.id : this.gearKeyFor(player, cls);
-  }
-
-  // Swinging on the move: the attack's upper body over the legs of run frame runIdx
-  heroRunAttackFrame(player, view, action, idx, runIdx) {
-    const PH = window.PixelHeroes;
-    const cls = PH.classes.includes(player.characterClass) ? player.characterClass : 'warrior';
-    const card = this.spCardFor(player);
-    return PH.runAttackFrame(cls, card ? card.id : this.gearKeyFor(player, cls), card ? card.palette : null, view, action, idx, runIdx);
   }
 
   // SP wings: every +10 on the card grows a different pair (spWings.js), in the
@@ -15606,15 +15616,18 @@ class IsometricRenderer {
 
   // Hero basic attack swing and spell release beat by beat, tailored by class and SP card:
   // wind-up (anticipation), snap through the strike/cast, class/card hit-stop freeze on contact,
-  // and follow-through. Returns { q: pose progress 0..1, lunge: 0..1 }.
+  // follow-through, then the recovery eases back to guard over the rest of the window.
+  // Returns { q: pose progress 0..1, lunge: 0..1 }.
   heroAttackSwing(player, attack, now, isLocal, cls) {
     const isWarrior = cls === 'warrior';
     const isRogue = cls === 'rogue';
     const isMage = cls === 'mage';
     const cardId = attack.cardId;
 
-    if (attack.baseDuration === undefined) {
-      attack.baseDuration = attack.duration;
+    // baseDuration and duration are the same span now: one attack cadence. The pose
+    // lives across all of it (and is rooted on the server for exactly as long).
+    if (attack.baseDuration === undefined) attack.baseDuration = attack.duration;
+    if (attack.hitStop === undefined) {
       // Something to hit in front of us?
       const fv = FACING_SCREEN[attack.facing] || FACING_SCREEN.SE;
       const mobs = (this.lastGameState && this.lastGameState.mobs) || [];
@@ -15642,59 +15655,61 @@ class IsometricRenderer {
         }
       }
       attack.hitStop = hitStop;
-      attack.duration = attack.baseDuration + attack.hitStop;
     }
 
     const base = attack.baseDuration;
+    const timing = SWING_TIMING[cls] || SWING_TIMING.warrior;
     // Contact point varies by class and SP card
-    const contactRatio = isRogue ? (cardId === 'sp_blade_dancer' ? 0.30 : 0.34)
-      : isMage ? 0.40
-      : (cardId === 'sp_berserker' ? 0.38 : SWING_CONTACT);
+    const contactRatio = cardId === 'sp_blade_dancer' ? timing.contact - 0.04
+      : cardId === 'sp_berserker' ? timing.contact - 0.02
+      : timing.contact;
     const contactMs = contactRatio * base;
     const el = now - attack.time;
     const frozen = Math.max(0, Math.min(attack.hitStop, el - contactMs));
-    const p = Math.max(0, Math.min(1, (el - frozen) / base));
+    // progress through the action only: a hit-stop holds the pose but does not stretch
+    // the swing, so the pose always settles inside the window it was given
+    const p = Math.max(0, Math.min(1, (el - frozen) / Math.max(60, base - attack.hitStop)));
 
-    // Remap swing time onto class-specific pose keys
+    // Pose progress along the class's beat map: ease into the wind-up, snap through
+    // the strike on contact, ride the follow-through, then settle back to guard for the
+    // rest of the window (so a held attack chains swing into swing with no still frame).
+    const seg = (from, to, q0, q1) => q0 + (q1 - q0) * Math.max(0, Math.min(1, (p - from) / Math.max(1e-4, to - from)));
+    const qAt = (windQ, contactQ, followQ) => p < timing.wind ? seg(0, timing.wind, 0, windQ)
+      : p < contactRatio ? seg(timing.wind, contactRatio, windQ, contactQ)
+      : p < timing.follow ? seg(contactRatio, timing.follow, contactQ, followQ)
+      : seg(timing.follow, 1, followQ, 1);
+    const backToGuard = (from, scale) => Math.max(0, scale * (1 - Math.max(0, Math.min(1, (p - from) / Math.max(1e-4, 1 - from)))));
+
     let q;
     let lunge;
     if (isRogue) {
       // Rogue: lightning fast wind-up, sharp snap strike, rapid recovery
-      if (p < 0.22) q = 0.22 * (p / 0.22);
-      else if (p < contactRatio) q = 0.22 + 0.2 * ((p - 0.22) / (contactRatio - 0.22));
-      else if (p < 0.62) q = 0.42 + 0.2 * ((p - contactRatio) / (0.62 - contactRatio));
-      else q = 0.62 + 0.38 * ((p - 0.62) / 0.38);
+      q = qAt(0.22, 0.42, 0.62);
 
       const lungeScale = cardId === 'sp_blade_dancer' ? 1.25 : 1.0;
-      lunge = p < 0.22 ? -0.15 * (p / 0.22)
-        : p < contactRatio ? -0.15 + 1.15 * ((p - 0.22) / (contactRatio - 0.22))
-        : p < 0.62 ? 1.0
-        : Math.max(0, 1 - (p - 0.62) / 0.38);
+      lunge = p < timing.wind ? -0.15 * (p / timing.wind)
+        : p < contactRatio ? -0.15 + 1.15 * ((p - timing.wind) / (contactRatio - timing.wind))
+        : p < timing.follow ? 1.0
+        : backToGuard(timing.follow, 1);
       lunge *= lungeScale;
     } else if (isMage) {
       // Mage: staff raise anticipation, forward thrust casting release, float recoil
-      if (p < 0.26) q = 0.26 * (p / 0.26);
-      else if (p < contactRatio) q = 0.26 + 0.2 * ((p - 0.26) / (contactRatio - 0.26));
-      else if (p < 0.66) q = 0.46 + 0.2 * ((p - contactRatio) / (0.66 - contactRatio));
-      else q = 0.66 + 0.34 * ((p - 0.66) / 0.34);
+      q = qAt(0.26, 0.46, 0.66);
 
       // Mage steps back slightly or hovers on cast
-      lunge = p < 0.26 ? -0.3 * (p / 0.26)
-        : p < contactRatio ? -0.3 + 0.6 * ((p - 0.26) / (contactRatio - 0.26))
-        : p < 0.66 ? 0.3
-        : Math.max(0, 0.3 * (1 - (p - 0.66) / 0.34));
+      lunge = p < timing.wind ? -0.3 * (p / timing.wind)
+        : p < contactRatio ? -0.3 + 0.6 * ((p - timing.wind) / (contactRatio - timing.wind))
+        : p < timing.follow ? 0.3
+        : backToGuard(timing.follow, 0.3);
     } else {
       // Warrior: heavy wind-up, crushing strike snap, follow-through
-      if (p < 0.3) q = 0.24 * (p / 0.3);
-      else if (p < contactRatio) q = 0.24 + 0.2 * ((p - 0.3) / (contactRatio - 0.3));
-      else if (p < 0.64) q = 0.44 + 0.18 * ((p - contactRatio) / (0.64 - contactRatio));
-      else q = 0.62 + 0.38 * ((p - 0.64) / 0.36);
+      q = qAt(0.24, 0.44, 0.62);
 
       const lungeScale = cardId === 'sp_berserker' ? 1.35 : 1.0;
-      lunge = p < 0.3 ? -0.25 * (p / 0.3)
-        : p < contactRatio ? -0.25 + 1.25 * ((p - 0.3) / (contactRatio - 0.3))
-        : p < 0.64 ? 1.0
-        : Math.max(0, 1 - (p - 0.64) / 0.3);
+      lunge = p < timing.wind ? -0.25 * (p / timing.wind)
+        : p < contactRatio ? -0.25 + 1.25 * ((p - timing.wind) / (contactRatio - timing.wind))
+        : p < timing.follow ? 1.0
+        : backToGuard(timing.follow, 1);
       lunge *= lungeScale;
     }
 
@@ -15869,10 +15884,9 @@ class IsometricRenderer {
     // Five drawn views; the west-facing ones mirror their east twins
     const flip = facing === 'W' || facing === 'SW' || facing === 'NW';
     const view = PIXEL_HERO_VIEW[facing] || 'S';
-    // attacking while walking: the legs keep running under the swing instead of sliding
-    const runIdx = PH.loopIndex(cls, 'run', t);
-    const runSwing = player.isMoving && !player.isDead && (action === 'attack' || action === 'attack2') && !spinning && PH.runAttackFrame;
-    const frame = runSwing ? this.heroRunAttackFrame(player, view, action, idx, runIdx) : this.heroFrameFor(player, view, action, idx);
+    // A swing is never mixed with a run cycle: the hero is rooted for exactly this
+    // window (server) and the pose holds its guard frame until the next swing.
+    const frame = this.heroFrameFor(player, view, action, idx);
     const s = PIXEL_HERO_SCALE * z;
     let lx = 0, ly = 0;
     if (swing && swing.lunge) {
@@ -15931,7 +15945,7 @@ class IsometricRenderer {
 
     // Dust kicked up as each foot strikes the ground (the run cycle's first and middle frames)
     const stepEvery = PH.meta(cls, 'run').frames / 2;
-    const footfall = (action === 'run' && idx % stepEvery === 0) ? idx : (runSwing && runIdx % stepEvery === 0 ? runIdx : -1);
+    const footfall = (action === 'run' && idx % stepEvery === 0) ? idx : -1;
     if (footfall >= 0 && player._lastFootfall !== footfall) {
       this.addParticles(player.x, player.y, 'dust', 2, RUN_DUST_OPTS);
     }

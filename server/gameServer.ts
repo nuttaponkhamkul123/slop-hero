@@ -865,6 +865,7 @@ class GameServer {
 
     socket.broadcast.emit('player_joined', player);
     this.broadcastSystemMessage(`⚔️ [${player.name} the ${player.characterClass.toUpperCase()}] entered the realm!`);
+    this.broadcastServerStats();
     if ((player as any).talentRefunded) {
       socket.emit('chat_broadcast', { senderId: 'system', senderName: 'SYSTEM', senderClass: 'system', timestamp: Date.now(), text: `🌳 The passive tree was redesigned: all ${(player as any).talentRefunded} of your passive points were refunded for free. Open the Passive Tree (K) to pick your new path!` });
       (player as any).talentRefunded = 0;
@@ -887,6 +888,7 @@ class GameServer {
       }
       this.io.emit('player_left', socketId);
       this.broadcastSystemMessage(`🚪 [${player.name}] has departed.`);
+      this.broadcastServerStats();
     }
   }
 
@@ -1579,36 +1581,16 @@ class GameServer {
           continue;
         }
         if (player.respawnTimer <= 0) {
-          if (player.zone === 'dungeon') {
-            this.endDungeonRun(player, socket);
-            const prevInstId = player.dungeonInstanceId;
-            player.dungeonInstanceId = null;
-            player.zone = 'town';
-            if (prevInstId) this.cleanupDungeonInstanceIfEmpty(prevInstId);
-          }
-          player.isDead = false;
-          player.hp = player.maxHp;
-          player.mp = player.maxMp;
-          player.zone = 'town';
-          player.x = 20 + (Math.random() - 0.5) * 2;
-          player.y = 23 + (Math.random() - 0.5) * 1.5;
-          this.io.emit('player_respawned', { playerId: player.id, x: player.x, y: player.y });
-          this.sendDirectMessage(player.id, `❤️ [${player.name}] has revived in town.`);
-          if (socket) {
-            socket.emit('zone_change', {
-              zone: 'town',
-              map: this.townMap,
-              player,
-              players: Array.from(this.players.values()).filter(p => p.zone === 'town'),
-              mobs: Array.from(this.townMobs.values()),
-              groundItems: Array.from(this.townGroundItems.values())
-            });
-          }
+          this.respawnInTown(player, socket);
         }
         continue;
       }
 
       if (player.attackCooldown > 0) player.attackCooldown = Math.max(0, player.attackCooldown - dt);
+      if (player.attackRootTimer && player.attackRootTimer > 0) {
+        player.attackRootTimer = Math.max(0, player.attackRootTimer - dt);
+        if (player.attackRootTimer === 0) player.isAttacking = false;
+      }
       if (player.faceLockTimer > 0) player.faceLockTimer = Math.max(0, player.faceLockTimer - dt);
       if (player.skillCooldown > 0) player.skillCooldown = Math.max(0, player.skillCooldown - dt);
       if (player.skillCooldowns) {
@@ -1716,7 +1698,12 @@ class GameServer {
 
       const sprintBonus = (player.sprintTimer && player.sprintTimer > 0) ? 1.35 : 1.0;
 
-      if (player.moveDir.dx !== 0 || player.moveDir.dy !== 0) {
+      // A swing roots the hero: no walking until attackRootTimer runs out
+      const rootedByAttack = (player.attackRootTimer || 0) > 0;
+
+      if (rootedByAttack) {
+        player.isMoving = false;
+      } else if (player.moveDir.dx !== 0 || player.moveDir.dy !== 0) {
         const screenLen = Math.hypot(player.moveDir.dx, player.moveDir.dy);
         const normScreenX = player.moveDir.dx / screenLen;
         const normScreenY = player.moveDir.dy / screenLen;
@@ -2420,8 +2407,93 @@ class GameServer {
     }
   }
 
+  // Stand the hero back up in town: used by the respawn timer and by the
+  // "Return to town" button on the death screen.
+  respawnInTown(player: Player, socket: any) {
+    if (!player.isDead) return;
+    if (player.zone === 'dungeon') {
+      this.endDungeonRun(player, socket);
+      const prevInstId = player.dungeonInstanceId;
+      player.dungeonInstanceId = null;
+      player.zone = 'town';
+      if (prevInstId) this.cleanupDungeonInstanceIfEmpty(prevInstId);
+    }
+    player.isDead = false;
+    player.respawnTimer = 0;
+    player.riftRespawnSet = false;
+    player.hp = player.maxHp;
+    player.mp = player.maxMp;
+    player.attackRootTimer = 0;
+    player.isAttacking = false;
+    player.zone = 'town';
+    player.x = 20 + (Math.random() - 0.5) * 2;
+    player.y = 23 + (Math.random() - 0.5) * 1.5;
+    player.targetX = null;
+    player.targetY = null;
+    player.moveDir = { dx: 0, dy: 0 };
+    player.isMoving = false;
+    this.io.emit('player_respawned', { playerId: player.id, x: player.x, y: player.y });
+    this.sendDirectMessage(player.id, `❤️ [${player.name}] has revived in town.`);
+    if (socket) {
+      socket.emit('zone_change', {
+        zone: 'town',
+        map: this.townMap,
+        player,
+        players: Array.from(this.players.values()).filter(p => p.zone === 'town'),
+        mobs: Array.from(this.townMobs.values()),
+        groundItems: Array.from(this.townGroundItems.values())
+      });
+    }
+  }
+
+  handleRespawnTown(socketId: any) {
+    const player = this.players.get(socketId);
+    if (!player || !player.isDead) return;
+    this.respawnInTown(player, this.io.sockets.sockets.get(socketId));
+  }
+
+  // Quick party signals (a two-key ping wheel) so nobody has to type mid-fight.
+  handlePartyPing(socketId: any, data: any) {
+    const player = this.players.get(socketId);
+    if (!player || player.isDead) return;
+    const KINDS = ['help', 'moving', 'danger', 'thanks'];
+    const kind = data && KINDS.includes(data.kind) ? data.kind : 'help';
+    const payload = { fromId: player.id, name: player.name, kind, x: player.x, y: player.y, zone: player.zone };
+    const party = player.partyId ? this.parties.get(player.partyId) : null;
+    if (party) {
+      for (const memberId of party.memberIds) {
+        const memberSocket = this.io.sockets.sockets.get(memberId);
+        if (memberSocket) memberSocket.emit('party_ping', payload);
+      }
+      return;
+    }
+    // No party: tell everyone sharing the zone, so nearby strangers can help too
+    for (const other of this.players.values()) {
+      if (other.id === player.id || other.zone !== player.zone) continue;
+      const otherSocket = this.io.sockets.sockets.get(other.id);
+      if (otherSocket) otherSocket.emit('party_ping', payload);
+    }
+  }
+
+  // Lobby counters for the login screen.
+  serverStats() {
+    let town = 0;
+    let dungeonRuns = 0;
+    for (const p of this.players.values()) {
+      if (p.zone === 'town') town++;
+      else if (p.zone === 'dungeon') dungeonRuns++;
+    }
+    return { online: this.players.size, town, dungeonRuns };
+  }
+
+  broadcastServerStats() {
+    this.io.emit('server_stats', this.serverStats());
+  }
+
   // Fallen heroes stand up again beside the fountain
   respawnInRift(player: Player, socket: any) {
+    player.attackRootTimer = 0;
+    player.isAttacking = false;
     player.isDead = false;
     player.riftRespawnSet = false;
     player.respawnTimer = 0;

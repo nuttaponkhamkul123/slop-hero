@@ -162,6 +162,20 @@ io.on('connection', (socket: Socket) => {
     gameServer.handleUseRevivalStone(socket.id, !!(data && data.super));
   });
 
+  // Death screen: give up the respawn wait and return to town now
+  socket.on('respawn_town', () => {
+    gameServer.handleRespawnTown(socket.id);
+  });
+
+  // Ping wheel: help / on my way / danger / thanks
+  socket.on('party_ping', (data: any) => {
+    gameServer.handlePartyPing(socket.id, data);
+  });
+
+  socket.on('server_stats_request', () => {
+    socket.emit('server_stats', gameServer.serverStats());
+  });
+
   socket.on('player_input', (input: any) => {
     gameServer.handlePlayerInput(socket.id, input);
   });

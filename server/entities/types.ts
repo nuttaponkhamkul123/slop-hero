@@ -252,6 +252,8 @@ export interface Player {
   sprintTimer: number;
   portalCooldown: number;
   isAttacking: boolean;
+  /** seconds left in the swing that roots the hero in place (no walking mid-attack) */
+  attackRootTimer?: number;
 
   // life and buffs
   isDead: boolean;

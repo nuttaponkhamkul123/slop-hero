@@ -25,8 +25,16 @@ export class CombatSystem {
     if (!player || player.isDead || player.attackCooldown > ATTACK_GRACE_S) return;
 
     const atkSpeed = Math.max(0.4, player.attackSpeed || 1.0);
-    player.attackCooldown = Math.max(0, player.attackCooldown || 0) + Math.max(0.12, 0.55 / atkSpeed);
+    // One clock for a swing: the wait between swings, the client's pose window and the
+    // movement root below are the same duration. The root therefore covers the whole
+    // animation, so the legs can never run under a swing and the hero never stands
+    // free in the middle of one.
+    const swingSec = Math.max(0.12, 0.55 / atkSpeed);
+    player.attackCooldown = Math.max(0, player.attackCooldown || 0) + swingSec;
     player.isAttacking = true;
+    // A swing plants the hero for its whole window. Click-move targets are kept, so
+    // the hero resumes walking the moment the swing ends.
+    player.attackRootTimer = swingSec;
 
     const mobsMap = this.gs.getMobsMap(player.zone);
 

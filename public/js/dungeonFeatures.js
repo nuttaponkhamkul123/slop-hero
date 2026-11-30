@@ -204,7 +204,7 @@
     if (!obs.choice || !obs.icon) return;
     const info = DOOR_ICONS[obs.icon] || DOOR_ICONS.fight;
     const t = R.animations.time;
-    const bob = Math.round(Math.sin(t * 2.5) * 2 * z);
+    const bob = (window.UX && window.UX.reducedMotion) ? 0 : Math.round(Math.sin(t * 2.5) * 2 * z);
     const size = Math.round(12 * Math.max(2, Math.round(z * 2)));
     const bx = Math.round(mx), by = Math.round(my - h - 22 * z + bob);
     ctx.save();
@@ -361,6 +361,7 @@
       const R = deps.renderer();
       if (R) R.triggerScreenShake(5, 0.3);
       if (window.soundEngine) window.soundEngine.playExplosion();
+      if (window.UXFeedback) window.UXFeedback.play('great', 'PATH CHOSEN\nTHE OTHER WAY COLLAPSES', { silent: true });
     });
 
     socket.on('dungeon_secret_found', (d) => {

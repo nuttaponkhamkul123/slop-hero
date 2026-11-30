@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="css/dungeon-features.css">
   <link rel="stylesheet" href="css/wing-wardrobe.css">
   <link rel="stylesheet" href="css/login.css">
+  <link rel="stylesheet" href="css/ux.css">
   <link rel="icon" href="data:,">
 </head>
 <body class="pre-login">
@@ -116,6 +117,20 @@
       <span class="portal-prompt-text" id="portalPromptText">Enter Portal</span>
       <kbd class="portal-prompt-key">F</kbd>
     </button>
+
+    <!-- Transient feedback: one small pixel toast per meaningful event -->
+    <div id="fxToastStack" class="fx-toast-stack" aria-live="polite"></div>
+
+    <!-- Two-key ping wheel: quick party signals without typing -->
+    <div id="pingWheel" class="ping-wheel interactive" role="dialog" aria-label="Quick ping" style="display: none;">
+      <div class="ping-wheel-title">QUICK PING <kbd>X</kbd></div>
+      <div class="ping-wheel-grid">
+        <button type="button" class="ping-btn" data-ping="help"><span data-pxi="help"></span><b>HELP</b><small>1</small></button>
+        <button type="button" class="ping-btn" data-ping="moving"><span data-pxi="boots"></span><b>ON MY WAY</b><small>2</small></button>
+        <button type="button" class="ping-btn" data-ping="danger"><span data-pxi="skull"></span><b>DANGER</b><small>3</small></button>
+        <button type="button" class="ping-btn" data-ping="thanks"><span data-pxi="star"></span><b>THANKS</b><small>4</small></button>
+      </div>
+    </div>
     <!-- Top HUD Row -->
     <div class="top-hud">
       <!-- Top-left column: hero frame with the party list underneath -->
@@ -352,6 +367,11 @@
         </div>
       </div>
 
+      <!-- Touch-only ping opener: the keyboard wheel is X, phones need a button -->
+      <button type="button" id="btnPingWheel" class="ping-fab interactive" title="Quick ping" aria-label="Quick ping">
+        <span data-pxi="chat"></span>
+      </button>
+
       <!-- Quick Menu (Bottom-Right) -->
       <div class="quick-menu-container interactive" id="quickMenuContainer">
         <button class="menu-btn quick-menu-bundle-btn" id="btnQuickMenuBundle" title="Toggle Menu">
@@ -489,7 +509,8 @@
             <li><span class="login-class-icon" data-pxi="staff"></span><span class="login-class-name">Mage<small class="login-class-role">Caster</small></span></li>
             <li><span class="login-class-icon" data-pxi="dagger"></span><span class="login-class-name">Rogue<small class="login-class-role">Assassin</small></span></li>
           </ul>
-          <div class="login-brand-foot"><span class="lb-live"></span> REALM ONLINE</div>
+          <div class="login-brand-foot"><span class="lb-live"></span> <span id="lobbyOnlineLabel">REALM ONLINE</span></div>
+          <div class="login-brand-stats" id="lobbyStats"><span id="lobbyTownCount">0</span> IN TOWN · <span id="lobbyDungeonCount">0</span> IN DUNGEONS</div>
         </aside>
 
         <div class="login-form-pane">
@@ -655,6 +676,19 @@
     </div>
   </div>
 
+  <!-- Shared confirmation for destructive actions (salvage, reforge, leaving a party) -->
+  <div class="modal-overlay" id="confirmModal" style="display: none;">
+    <div class="hud-panel modal-card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="confirm-icon" id="confirmIcon" data-pxi="help"></div>
+      <h2 class="confirm-title" id="confirmTitle">ARE YOU SURE?</h2>
+      <p class="confirm-body" id="confirmBody"></p>
+      <div class="confirm-actions">
+        <button type="button" class="btn-secondary confirm-cancel" id="confirmCancel">CANCEL</button>
+        <button type="button" class="btn-primary confirm-ok" id="confirmOk">CONFIRM</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Game Settings Modal -->
   <div class="modal-overlay" id="settingsModal" style="display: none;">
     <div class="hud-panel modal-card settings-modal-card">
@@ -696,6 +730,33 @@
             <button type="button" class="gui-scale-preset active" data-scale="100">100% Normal</button>
             <button type="button" class="gui-scale-preset" data-scale="115">115% Large</button>
             <button type="button" class="gui-scale-preset" data-scale="125">125% Huge</button>
+          </div>
+        </div>
+
+        <!-- Accessibility: motion, colour and text comfort -->
+        <div class="settings-section" data-settings-pane="interface">
+          <div class="settings-section-title">
+            <span data-pxi="star"></span> ACCESSIBILITY &amp; COMFORT
+          </div>
+          <div class="settings-control-row">
+            <div class="settings-label-col">
+              <span class="settings-label-main">Reduced motion</span>
+              <span class="settings-label-sub">Turns off camera shake, bobbing badges and screen pulses</span>
+            </div>
+          </div>
+          <div class="gui-scale-presets">
+            <button type="button" class="gui-scale-preset active" data-a11y-motion="off">Full motion</button>
+            <button type="button" class="gui-scale-preset" data-a11y-motion="on">Reduced motion</button>
+          </div>
+          <div class="settings-control-row" style="margin-top: 14px;">
+            <div class="settings-label-col">
+              <span class="settings-label-main">Colour-blind friendly markers</span>
+              <span class="settings-label-sub">Adds shapes and patterns to rarity and state colours</span>
+            </div>
+          </div>
+          <div class="gui-scale-presets">
+            <button type="button" class="gui-scale-preset active" data-a11y-color="off">Standard</button>
+            <button type="button" class="gui-scale-preset" data-a11y-color="on">Colour-blind</button>
           </div>
         </div>
 
@@ -1534,6 +1595,9 @@
         <div class="key-row"><span>Trader Shop (Olaf)</span><span class="key-tag">Talk in Town [E]</span></div>
         <div class="key-row"><span>Character Stats / Bag</span><span class="key-tag">C / I Keys</span></div>
         <div class="key-row"><span>Chat with Players</span><span class="key-tag">Enter Key</span></div>
+        <div class="key-row"><span>Quick Ping (help / coming / danger / thanks)</span><span class="key-tag">X then 1-4</span></div>
+        <div class="key-row"><span>Reopen last Character wing</span><span class="key-tag">B Key</span></div>
+        <div class="key-row"><span>Reopen last Forge wing</span><span class="key-tag">N Key</span></div>
         <div class="key-row"><span>Zoom Camera In/Out</span><span class="key-tag">Mouse Scroll Wheel</span></div>
       </div>
     </div>
@@ -1600,7 +1664,7 @@
   <!-- Fallen / Death Screen -->
   <div id="death-screen">
     <h2 class="death-title">YOU HAVE FALLEN</h2>
-    <p class="death-timer">Respawning in <span id="respawnCountdown">5</span> seconds...</p>
+    <p class="death-timer">Respawning in <span id="respawnCountdown">5</span> seconds... or head back now.</p>
     <button id="btnUseRevivalStone" class="btn-revive" style="display: none;">
       <span data-pxi="gem"></span>
       <span class="btn-revive-text">ชุบชีวิตทันที (30% HP)</span>
@@ -1611,7 +1675,11 @@
       <span class="btn-revive-text">ชุบชีวิตระดับซุปเปอร์ (100% HP)</span>
       <span class="btn-revive-count">x<span id="superRevivalStoneCount">0</span></span>
     </button>
-    <p style="color: var(--text-muted); font-size: 14px; margin-top: 12px;">Tip: Watch out for boss monsters and drink potions when low on HP!</p>
+    <button id="btnRespawnTown" class="btn-revive btn-respawn-town">
+      <span data-pxi="whirl"></span>
+      <span class="btn-revive-text">Return to town now</span>
+    </button>
+    <p class="death-tip" id="deathTip">Tip: watch the wind-up before a heavy hit and dodge sideways.</p>
   </div>
 
   <!-- Three.js 3D Town Props Engine -->
@@ -1651,6 +1719,7 @@
   <script src="js/passiveTree.js"></script>
   <script src="js/forgeFx.js"></script>
   <script src="js/loginUi.js"></script>
+  <script src="js/ux.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

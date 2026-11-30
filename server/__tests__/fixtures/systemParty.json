@@ -18,6 +18,8 @@
               "mp": 5,
               "maxMp": 10,
               "zone": "town",
+              "x": 1,
+              "y": 1,
               "isLeader": true
             },
             {
@@ -30,6 +32,8 @@
               "mp": 5,
               "maxMp": 10,
               "zone": "town",
+              "x": 2,
+              "y": 2,
               "isLeader": false
             },
             {
@@ -42,6 +46,8 @@
               "mp": 5,
               "maxMp": 10,
               "zone": "town",
+              "x": 0,
+              "y": 0,
               "isLeader": false
             }
           ]
@@ -115,6 +121,8 @@
             "mp": 5,
             "maxMp": 10,
             "zone": "town",
+            "x": 1,
+            "y": 1,
             "isLeader": true
           },
           {
@@ -127,6 +135,8 @@
             "mp": 5,
             "maxMp": 10,
             "zone": "town",
+            "x": 2,
+            "y": 2,
             "isLeader": false
           }
         ]
@@ -198,6 +208,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 1,
+                "y": 1,
                 "isLeader": true
               },
               {
@@ -210,6 +222,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 2,
+                "y": 2,
                 "isLeader": false
               },
               {
@@ -222,6 +236,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]
@@ -244,6 +260,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 1,
+                "y": 1,
                 "isLeader": true
               },
               {
@@ -256,6 +274,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 2,
+                "y": 2,
                 "isLeader": false
               },
               {
@@ -268,6 +288,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]
@@ -290,6 +312,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 1,
+                "y": 1,
                 "isLeader": true
               },
               {
@@ -302,6 +326,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 2,
+                "y": 2,
                 "isLeader": false
               },
               {
@@ -314,6 +340,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]
@@ -480,6 +508,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 1,
+                "y": 1,
                 "isLeader": true
               }
             ]
@@ -557,6 +587,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 1,
+                "y": 1,
                 "isLeader": true
               }
             ]
@@ -809,6 +841,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 1,
+                "y": 1,
                 "isLeader": true
               }
             ]
@@ -867,6 +901,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 1,
+                "y": 1,
                 "isLeader": true
               },
               {
@@ -879,6 +915,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 2,
+                "y": 2,
                 "isLeader": false
               },
               {
@@ -891,6 +929,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               },
               {
@@ -903,6 +943,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]
@@ -925,6 +967,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 1,
+                "y": 1,
                 "isLeader": true
               },
               {
@@ -937,6 +981,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 2,
+                "y": 2,
                 "isLeader": false
               },
               {
@@ -949,6 +995,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               },
               {
@@ -961,6 +1009,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]
@@ -983,6 +1033,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 1,
+                "y": 1,
                 "isLeader": true
               },
               {
@@ -995,6 +1047,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 2,
+                "y": 2,
                 "isLeader": false
               },
               {
@@ -1007,6 +1061,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               },
               {
@@ -1019,6 +1075,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]
@@ -1041,6 +1099,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 1,
+                "y": 1,
                 "isLeader": true
               },
               {
@@ -1053,6 +1113,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 2,
+                "y": 2,
                 "isLeader": false
               },
               {
@@ -1065,6 +1127,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               },
               {
@@ -1077,6 +1141,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]
@@ -1307,6 +1373,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": true
               }
             ]
@@ -1329,6 +1397,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 1,
+                "y": 1,
                 "isLeader": true
               },
               {
@@ -1341,6 +1411,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 2,
+                "y": 2,
                 "isLeader": false
               },
               {
@@ -1353,6 +1425,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]
@@ -1375,6 +1449,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 1,
+                "y": 1,
                 "isLeader": true
               },
               {
@@ -1387,6 +1463,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 2,
+                "y": 2,
                 "isLeader": false
               },
               {
@@ -1399,6 +1477,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]
@@ -1421,6 +1501,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 1,
+                "y": 1,
                 "isLeader": true
               },
               {
@@ -1433,6 +1515,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 2,
+                "y": 2,
                 "isLeader": false
               },
               {
@@ -1445,6 +1529,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]
@@ -1543,6 +1629,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 2,
+                "y": 2,
                 "isLeader": false
               },
               {
@@ -1555,6 +1643,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]
@@ -1577,6 +1667,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 2,
+                "y": 2,
                 "isLeader": false
               },
               {
@@ -1589,6 +1681,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]
@@ -1700,6 +1794,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 1,
+                "y": 1,
                 "isLeader": true
               },
               {
@@ -1712,6 +1808,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]
@@ -1734,6 +1832,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 1,
+                "y": 1,
                 "isLeader": true
               },
               {
@@ -1746,6 +1846,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]
@@ -1832,6 +1934,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 2,
+                "y": 2,
                 "isLeader": true
               },
               {
@@ -1844,6 +1948,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]
@@ -1866,6 +1972,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 2,
+                "y": 2,
                 "isLeader": true
               },
               {
@@ -1878,6 +1986,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]
@@ -2075,6 +2185,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 1,
+                "y": 1,
                 "isLeader": true
               },
               {
@@ -2087,6 +2199,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]
@@ -2109,6 +2223,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 1,
+                "y": 1,
                 "isLeader": true
               },
               {
@@ -2121,6 +2237,8 @@
                 "mp": 5,
                 "maxMp": 10,
                 "zone": "town",
+                "x": 0,
+                "y": 0,
                 "isLeader": false
               }
             ]

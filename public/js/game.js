@@ -1973,6 +1973,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   socket.on('chest_opened', (data) => {
     window.soundEngine.playLevelUp();
+    feel('good', 'CHEST OPENED');
     if (gameState.chests) {
       const chest = gameState.chests.find(c => c.id === data.chestId);
       if (chest) chest.opened = true;
@@ -2142,9 +2143,41 @@ document.addEventListener('DOMContentLoaded', () => {
     renderer.addFloatingText(data.x, data.y, data.text, data.color, data.size || 16);
   });
 
+  // Lobby counters on the login screen: heroes in town and running dungeons
+  socket.on('server_stats', (s) => {
+    if (!s) return;
+    const town = document.getElementById('lobbyTownCount');
+    const runs = document.getElementById('lobbyDungeonCount');
+    if (town) town.textContent = s.town || 0;
+    if (runs) runs.textContent = s.dungeonRuns || 0;
+  });
+  socket.on('connect', () => socket.emit('server_stats_request'));
+  if (socket.connected) socket.emit('server_stats_request');
+
+  // Quick pings: toast + a marker over the caller when they share your zone
+  const PING_META = {
+    help: ['HELP', '#41a6f6'], moving: ['ON MY WAY', '#a7f070'],
+    danger: ['DANGER', '#ef7d57'], thanks: ['THANKS', '#ffcd75']
+  };
+  socket.on('party_ping', (d) => {
+    if (!d || d.fromId === localPlayerId) return;
+    const meta = PING_META[d.kind] || PING_META.help;
+    if (window.UXFeedback) window.UXFeedback.play('minor', `${d.name}: ${meta[0]}`, { silent: true, color: meta[1] });
+    if (renderer && localPlayer && d.zone === localPlayer.zone) {
+      renderer.addFloatingText(d.x, d.y - 1.3, meta[0], meta[1], 18);
+    }
+  });
+  window.addEventListener('ux:ping', (e) => {
+    const kind = (e.detail && e.detail.kind) || 'help';
+    socket.emit('party_ping', { kind });
+    const meta = PING_META[kind] || PING_META.help;
+    if (window.UXFeedback) window.UXFeedback.play('minor', `PING SENT: ${meta[0]}`, { silent: true, color: meta[1] });
+  });
+
   socket.on('level_up', (data) => {
     if (data.playerId === localPlayerId) {
       window.soundEngine.playLevelUp();
+      if (window.UXFeedback) window.UXFeedback.play('great', 'LEVEL UP', { silent: true });
     }
     renderer.addParticles(data.x, data.y, 'level', 30);
   });
@@ -2156,6 +2189,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
       if (data.success) {
         window.soundEngine.playUpgradeSuccess();
+        feel('great', 'REFORGE SUCCEEDED');
         if (renderer && localPlayer) {
           renderer.addParticles(localPlayer.x, localPlayer.y, 'level', 25);
         }
@@ -2199,6 +2233,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Death screen: skip the respawn wait and go back to town now
+  const btnRespawnTown = document.getElementById('btnRespawnTown');
+  if (btnRespawnTown) {
+    btnRespawnTown.addEventListener('click', () => {
+      socket.emit('respawn_town');
+      btnRespawnTown.disabled = true;
+      setTimeout(() => { btnRespawnTown.disabled = false; }, 1200);
+    });
+  }
+
   // One button per stone the hero carries: normal (30% HP) and super (100% HP)
   function updateDeathScreenRevivalButton() {
     if (!localPlayer) return;
@@ -2218,12 +2262,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (data.playerId === localPlayerId) {
       updateDeathScreenRevivalButton();
       if (deathScreen) deathScreen.classList.add('active');
+      if (window.UXFeedback) window.UXFeedback.play('bad', 'YOU HAVE FALLEN', { silent: true });
     }
   });
 
   socket.on('player_respawned', (data) => {
     if (data.playerId === localPlayerId) {
       if (deathScreen) deathScreen.classList.remove('active');
+      localAttackUntil = 0;
+      if (btnRespawnTown) btnRespawnTown.disabled = false;
     }
   });
 
@@ -2248,8 +2295,12 @@ document.addEventListener('DOMContentLoaded', () => {
     window.DungeonFeatures.bind(socket, { gameState: () => gameState, renderer: () => renderer, localPlayer: () => localPlayer });
   }
 
+  // Shared feedback vocabulary: every door, chest and milestone uses one of four tiers
+  const feel = (tier, text) => { if (window.UXFeedback) window.UXFeedback.play(tier, text, { silent: true }); };
+
   socket.on('dungeon_doors_opened', (data) => {
     const map = gameState.map;
+    feel('good', 'DOOR OPENED');
     if (!map || !map.isDungeon || !data || !data.doors) return;
     for (const d of data.doors) {
       if (map.doors) {
@@ -2735,7 +2786,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const now = performance.now();
         const atkSpeed = Math.max(0.4, (localPlayer && localPlayer.attackSpeed) || 1.0);
-        const cooldownMs = Math.round(550 / atkSpeed);
+        const cooldownMs = window.swingWindowMs ? window.swingWindowMs(atkSpeed) : Math.round(550 / atkSpeed);
 
         if (now - lastBasicAttackTime >= cooldownMs) {
           lastBasicAttackTime = now;
@@ -2949,10 +3000,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if ((code === 'KeyJ' || key === 'j') && window.Crafting) window.Crafting.toggle();
     if (code === 'KeyO' || key === 'o') togglePartyPanel();
     if (code === 'KeyM' || key === 'm') toggleAudio();
+    // Resume the wing you were last in (Character / Forge)
+    if ((code === 'KeyB' || key === 'b') && window.UXHubs && window.UXHubs.openLast('character')) return;
+    if ((code === 'KeyN' || key === 'n') && window.UXHubs && window.UXHubs.openLast('forge')) return;
   });
 
-  // ---- hold the attack key to keep attacking, also while walking (WASD or click-move)
+  // ---- hold the attack key to keep attacking. A swing roots the hero: the server
+  // ignores movement for the length of the animation, and the client stops
+  // predicting a walk so the two never overlap.
   let attackHoldTimer = null;
+  let localAttackUntil = 0;
+  let bufferedAttackAt = 0;
   function stopAttackHold() {
     if (attackHoldTimer) { clearInterval(attackHoldTimer); attackHoldTimer = null; }
   }
@@ -2983,6 +3041,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateWASDInput() {
     let dx = 0;
     let dy = 0;
+    const rootedBySwing = performance.now() < localAttackUntil;
     if (activeKeys.w) { dy -= 1; }
     if (activeKeys.s) { dy += 1; }
     if (activeKeys.a) { dx -= 1; }
@@ -2991,7 +3050,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // First person: W walks where you look, A / D strafe
     if ((dx !== 0 || dy !== 0) && fpView && fpView.active) {
       const mv = fpView.moveVector(dx, dy);
-      if (localPlayer) localPlayer.isMoving = true;
+      if (localPlayer) localPlayer.isMoving = !rootedBySwing;
       syncFirstPersonFacing();
       socket.emit('player_input', { type: 'wasd_move', dx: mv.dx, dy: mv.dy });
       return;
@@ -2999,7 +3058,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (dx !== 0 || dy !== 0) {
       if (localPlayer && faceCursorOn) {
-        localPlayer.isMoving = true;
+        localPlayer.isMoving = !rootedBySwing;
       } else if (localPlayer) {
         if (dx > 0 && dy < 0) localPlayer.facing = 'NE';
         else if (dx < 0 && dy < 0) localPlayer.facing = 'NW';
@@ -3009,7 +3068,7 @@ document.addEventListener('DOMContentLoaded', () => {
         else if (dy > 0) localPlayer.facing = 'S';
         else if (dx > 0) localPlayer.facing = 'E';
         else if (dx < 0) localPlayer.facing = 'W';
-        localPlayer.isMoving = true;
+        localPlayer.isMoving = !rootedBySwing;
       }
       socket.emit('player_input', { type: 'wasd_move', dx, dy });
     } else {
@@ -3078,12 +3137,23 @@ document.addEventListener('DOMContentLoaded', () => {
     // Attacks must strictly respect player attack speed stat!
     const now = performance.now();
     const atkSpeed = Math.max(0.4, localPlayer.attackSpeed || 1.0);
-    const cooldownMs = Math.round(550 / atkSpeed);
+    const cooldownMs = window.swingWindowMs ? window.swingWindowMs(atkSpeed) : Math.round(550 / atkSpeed);
 
     if (now - lastBasicAttackTime < cooldownMs) {
-      // Still on attack cooldown cycle - ignore spacebar spam until ready
+      // Input buffer: a tap in the last 160ms of the cooldown still swings as soon
+      // as the attack is ready, so the game answers the press instead of eating it.
+      const remaining = cooldownMs - (now - lastBasicAttackTime);
+      if (remaining <= 160 && now > bufferedAttackAt) {
+        bufferedAttackAt = now + remaining + 10;
+        setTimeout(() => {
+          if (!localPlayer || localPlayer.isDead) return;
+          useBasicAttack();
+        }, remaining + 8);
+      }
       return;
     }
+
+    localAttackUntil = now + cooldownMs;   // the swing's root: pose, footwork and cadence share one clock
 
     const AUTO_LOCK_RADIUS = 8.5;
     let targetMob = null;
@@ -4280,8 +4350,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnDeclineParty = document.getElementById('btnDeclineParty');
 
   if (btnLeaveParty) {
-    btnLeaveParty.addEventListener('click', () => {
-      socket.emit('party_leave');
+    btnLeaveParty.addEventListener('click', async () => {
+      const ok = window.UXConfirm
+        ? await window.UXConfirm({ title: 'LEAVE PARTY', body: 'Leave this party? You can be invited again later.', confirmLabel: 'LEAVE' })
+        : true;
+      if (ok) socket.emit('party_leave');
     });
   }
 
@@ -4519,6 +4592,15 @@ document.addEventListener('DOMContentLoaded', () => {
         zoneSpan.className = 'party-member-zone';
         zoneSpan.textContent = ` · ${zoneLabel(m.zone)}`;
         lvlSpan.appendChild(zoneSpan);
+      } else if (localPlayer && m.id !== localPlayer.id && m.zone === localPlayer.zone && typeof m.x === 'number') {
+        const me = currentParty.members.find((x) => x.id === localPlayer.id);
+        if (me && typeof me.x === 'number') {
+          const dist = Math.hypot(m.x - me.x, m.y - me.y);
+          const distSpan = document.createElement('span');
+          distSpan.className = 'party-member-zone';
+          distSpan.textContent = ` · ${dist.toFixed(1)}m`;
+          lvlSpan.appendChild(distSpan);
+        }
       }
 
       nameRow.appendChild(nameSpan);
@@ -6661,8 +6743,17 @@ document.addEventListener('DOMContentLoaded', () => {
   if (btnCloseReforge) btnCloseReforge.addEventListener('click', () => reforgeModal.style.display = 'none');
 
   if (btnHammerItem) {
-    btnHammerItem.addEventListener('click', () => {
+    btnHammerItem.addEventListener('click', async () => {
       if (!selectedReforgeTarget || !selectedReforgeTarget.item) return;
+
+      const ok = window.UXConfirm
+        ? await window.UXConfirm({
+          title: 'REFORGE ITEM',
+          body: 'Spend gold to reroll this item? Gold is spent even if the new roll is worse.',
+          confirmLabel: 'REFORGE'
+        })
+        : true;
+      if (!ok) return;
 
       socket.emit('reforge_item', {
         target: selectedReforgeTarget.target,
@@ -7252,6 +7343,33 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // One entry point for the hub rails: switch wings without closing everything first.
+  window.GameUI = {
+    openModal(id) {
+      const modals = {
+        statsModal, inventoryModal, skillTreeModal, effectsModal, attrModal,
+        enchanterModal, reforgeModal, partyModal,
+        craftingModal: document.getElementById('craftingModal')
+      };
+      const modal = modals[id];
+      if (!modal) return;
+      document.querySelectorAll('.modal-overlay').forEach((el) => {
+        if (el === modal || el.id === 'joinModal' || el.id === 'confirmModal') return;
+        el.style.display = 'none';
+      });
+      if (id === 'statsModal' && localPlayer) renderStatsPanel(localPlayer);
+      else if (id === 'inventoryModal') renderInventoryGrid();
+      else if (id === 'skillTreeModal') openSkillTreeModal();
+      else if (id === 'effectsModal') openEffects();
+      else if (id === 'attrModal') openAttrSmith();
+      else if (id === 'enchanterModal') openEnchanter();
+      else if (id === 'reforgeModal') openReforgeModal();
+      else if (id === 'partyModal') openPartyPanel();
+      else if (id === 'craftingModal' && window.Crafting) { window.Crafting.open(); return; }
+      modal.style.display = 'flex';
+    }
+  };
+
   document.getElementById('btnOpenStats').addEventListener('click', () => toggleModal(statsModal));
   document.getElementById('btnCloseStats').addEventListener('click', () => statsModal.style.display = 'none');
 
@@ -7441,18 +7559,49 @@ document.addEventListener('DOMContentLoaded', () => {
   function usePortal() {
     if (nearbyPortal()) socket.emit('use_portal');
   }
+  // Fork doors use the same prompt language as portals: one floating action that
+  // says what is in front of you and how to take it.
+  const DOOR_LABELS = {
+    treasure: 'Treasure', shrine: 'Cursed shrine', spring: 'Healing spring',
+    miniboss: 'Miniboss', elite: 'Elite gauntlet', ward: 'Hold the ward',
+    dark: 'Lights out', fight: 'Monsters'
+  };
+  function nearbyChoiceDoor() {
+    if (!localPlayer || localPlayer.isDead || !gameState.map) return null;
+    for (const o of gameState.map.obstacles || []) {
+      if (o.type !== 'dungeon_door' || !o.choice || o.sealed) continue;
+      if (Math.hypot(o.x - localPlayer.x, o.y - localPlayer.y) <= 2.4) return o;
+      if ((o.tiles || []).some(([x, y]) => Math.hypot(localPlayer.x - (x + 0.5), localPlayer.y - (y + 0.5)) <= 2.1)) return o;
+    }
+    return null;
+  }
+  const portalPromptKey = portalPrompt ? portalPrompt.querySelector('.portal-prompt-key') : null;
   function updatePortalPrompt() {
     if (!portalPrompt) return;
-    const o = nearbyPortal();
-    if (!o) {
+    const portal = nearbyPortal();
+    const door = portal ? null : nearbyChoiceDoor();
+    if (!portal && !door) {
       if (portalPrompt.style.display !== 'none') portalPrompt.style.display = 'none';
       return;
     }
-    const label = portalLabel(o);
+    const mode = portal ? 'portal' : 'door';
+    const label = portal ? portalLabel(portal) : `Choose: ${DOOR_LABELS[door.icon] || 'Path'}`;
+    portalPrompt.dataset.mode = mode;
     if (portalPromptText.textContent !== label) portalPromptText.textContent = label;
+    if (portalPromptKey) portalPromptKey.textContent = mode === 'portal' ? 'F' : 'WALK';
     if (portalPrompt.style.display !== 'inline-flex') portalPrompt.style.display = 'inline-flex';
   }
-  if (portalPrompt) portalPrompt.addEventListener('click', (e) => { e.stopPropagation(); usePortal(); });
+  if (portalPrompt) portalPrompt.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (portalPrompt.dataset.mode === 'door') {
+      // Touch players get a tappable cue: tapping walks the hero into the doorway,
+      // which is what triggers the choice on the server.
+      const door = nearbyChoiceDoor();
+      if (door) socket.emit('player_input', { type: 'click_move', x: door.x, y: door.y });
+      return;
+    }
+    usePortal();
+  });
 
   function updateMobileContextualInteract() {
     if (!mobileBtnInteract || !localPlayer) return;

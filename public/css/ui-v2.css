@@ -1304,7 +1304,6 @@
   padding: 1px 7px; border: 2px solid var(--ink);
 }
 @keyframes portal-prompt-bob { 50% { margin-bottom: 3px; } }
-@media (max-width: 768px) { .portal-prompt { display: none !important; } }
 
 
 /* Potion swap: a pixel two-way arrow icon instead of a text glyph */
