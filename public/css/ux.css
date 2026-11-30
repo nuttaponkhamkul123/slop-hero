@@ -1,0 +1,362 @@
+/* Slop Hero UX layer: feedback toasts, confirmations, hub rails, ping wheel,
+   mobile affordances and accessibility comfort settings. Pixel rules apply:
+   hard 3px bevels, square corners, no blur, no native rounded controls. */
+
+/* ---------------------------------------------------------------- feedback toasts */
+.fx-toast-stack {
+  position: fixed;
+  top: 88px;
+  right: 18px;
+  z-index: 160;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+  max-width: min(340px, 60vw);
+}
+.fx-toast {
+  display: flex;
+  align-items: stretch;
+  background: var(--ink, #1a1c2c);
+  color: var(--white, #f4f4f4);
+  border: 3px solid var(--ink, #1a1c2c);
+  box-shadow:
+    inset 0 0 0 2px rgba(148, 176, 194, 0.28),
+    0 3px 0 rgba(0, 0, 0, 0.55);
+  font-family: var(--font-px, 'DotGothic16', monospace);
+  font-size: 11px;
+  letter-spacing: 1px;
+  line-height: 1.35;
+  padding: 7px 11px 7px 0;
+  opacity: 0;
+  transform: translateX(10px);
+}
+.fx-toast.in { opacity: 1; transform: none; }
+.fx-toast-bar {
+  width: 6px;
+  margin-right: 10px;
+  background: var(--tier, #94b0c2);
+  box-shadow: 0 0 0 2px var(--ink, #1a1c2c);
+}
+.fx-toast-text { white-space: pre-wrap; }
+.fx-toast.tier-great { color: var(--gold, #ffcd75); }
+.fx-toast.tier-bad { color: var(--orange, #ef7d57); }
+
+@media (max-width: 760px) {
+  .fx-toast-stack {
+    top: auto;
+    bottom: calc(300px * var(--gui-scale, 1));
+    right: 10px;
+    left: 10px;
+    align-items: center;
+    max-width: none;
+  }
+  .fx-toast { font-size: 11px; }
+}
+
+/* ---------------------------------------------------------------- confirmation */
+#confirmModal { z-index: 150; }
+.confirm-card {
+  width: min(420px, 92vw);
+  padding: 26px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  border: 3px solid var(--ink, #1a1c2c);
+  box-shadow:
+    0 0 0 3px var(--ink, #1a1c2c),
+    inset 0 0 0 3px var(--slate, #566c86),
+    0 10px 0 rgba(0, 0, 0, 0.45);
+}
+.confirm-card .confirm-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  background: var(--night, #262b44);
+  box-shadow: inset 0 0 0 3px rgba(148, 176, 194, 0.3);
+}
+.confirm-card .confirm-icon img.pxi { width: 36px; height: 36px; }
+.confirm-title {
+  margin: 4px 0 0;
+  font-family: var(--font-display, 'Jersey 10', monospace);
+  font-size: 26px;
+  letter-spacing: 2px;
+  color: var(--gold, #ffcd75);
+  text-shadow: 0 3px 0 var(--ink, #1a1c2c);
+}
+.confirm-body {
+  margin: 0;
+  font-family: var(--font-px, 'DotGothic16', monospace);
+  font-size: 12px;
+  line-height: 1.7;
+  letter-spacing: 1px;
+  color: var(--steel, #94b0c2);
+}
+.confirm-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+}
+.confirm-actions button {
+  flex: 1;
+  min-height: 42px;
+  font-family: var(--font-display, 'Jersey 10', monospace);
+  font-size: 17px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  border: 3px solid var(--ink, #1a1c2c);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08), 0 3px 0 var(--ink, #1a1c2c);
+}
+.confirm-actions button:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08); }
+.confirm-cancel { background: var(--slate, #566c86); color: var(--white, #f4f4f4); }
+.confirm-ok { background: var(--gold, #ffcd75); color: var(--ink, #1a1c2c); }
+#confirmModal.danger .confirm-ok { background: var(--red, #b13e53); color: var(--white, #f4f4f4); }
+
+/* ---------------------------------------------------------------- hub rails */
+.hub-rail {
+  position: fixed;
+  left: max(10px, env(safe-area-inset-left));
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px;
+  background: var(--ink, #1a1c2c);
+  box-shadow:
+    inset 0 0 0 2px var(--slate, #566c86),
+    0 4px 0 rgba(0, 0, 0, 0.5);
+}
+.hub-rail-title {
+  font-family: var(--font-px, 'DotGothic16', monospace);
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--gold, #ffcd75);
+  text-align: center;
+  padding: 4px 2px 6px;
+}
+.hub-rail-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 62px;
+  padding: 7px 4px 6px;
+  background: var(--night, #262b44);
+  border: 0;
+  color: var(--steel, #94b0c2);
+  font-family: var(--font-px, 'DotGothic16', monospace);
+  font-size: 9px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 2px rgba(26, 28, 44, 0.9);
+}
+.hub-rail-btn:hover { color: var(--white, #f4f4f4); background: #303759; }
+.hub-rail-btn.active {
+  color: var(--gold, #ffcd75);
+  background: #171a2c;
+  box-shadow: inset 3px 0 0 var(--gold, #ffcd75), inset 0 0 0 2px rgba(26, 28, 44, 0.9);
+}
+.hub-rail-icon { width: 20px; height: 20px; display: grid; place-items: center; }
+.hub-rail-icon img.pxi { width: 20px; height: 20px; image-rendering: pixelated; }
+
+@media (max-width: 1000px) {
+  .hub-rail {
+    left: 50%;
+    top: auto;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    flex-direction: row;
+    max-width: calc(100vw - 16px);
+    overflow-x: auto;
+  }
+  .hub-rail-title { display: none; }
+  .hub-rail-btn { width: 56px; min-height: 44px; justify-content: center; }
+}
+
+/* ---------------------------------------------------------------- ping wheel */
+.ping-wheel {
+  position: fixed;
+  left: 50%;
+  bottom: calc(150px * var(--gui-scale, 1));
+  transform: translateX(-50%);
+  z-index: 140;
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  background: var(--ink, #1a1c2c);
+  border: 3px solid var(--ink, #1a1c2c);
+  box-shadow:
+    inset 0 0 0 2px var(--gold, #ffcd75),
+    0 6px 0 rgba(0, 0, 0, 0.55);
+}
+.ping-wheel-title {
+  grid-column: 1 / -1;
+  font-family: var(--font-px, 'DotGothic16', monospace);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--gold, #ffcd75);
+  text-align: center;
+}
+.ping-wheel-title kbd {
+  background: var(--gold, #ffcd75);
+  color: var(--ink, #1a1c2c);
+  padding: 0 5px;
+  margin-left: 4px;
+  font-family: var(--font-display, 'Jersey 10', monospace);
+  border: 2px solid var(--ink, #1a1c2c);
+}
+.ping-wheel-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.ping-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 92px;
+  min-height: 64px;
+  padding: 6px;
+  background: var(--night, #262b44);
+  border: 0;
+  color: var(--white, #f4f4f4);
+  font-family: var(--font-px, 'DotGothic16', monospace);
+  box-shadow: inset 0 0 0 2px rgba(148, 176, 194, 0.25);
+  cursor: pointer;
+}
+.ping-btn:hover, .ping-btn:focus-visible { background: #303759; box-shadow: inset 0 0 0 2px var(--gold, #ffcd75); outline: none; }
+.ping-btn img.pxi { width: 22px; height: 22px; }
+.ping-btn b { font-size: 10px; letter-spacing: 1px; }
+.ping-btn small { font-size: 9px; color: var(--steel, #94b0c2); }
+
+/* Ping opener: touch devices only, parked above the quick menu */
+.ping-fab {
+  display: none;
+  position: fixed;
+  right: 14px;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  z-index: 70;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  background: var(--night, #262b44);
+  border: 3px solid var(--ink, #1a1c2c);
+  color: var(--steel, #94b0c2);
+  box-shadow: inset 0 0 0 2px rgba(148, 176, 194, 0.25), 0 4px 0 var(--ink, #1a1c2c);
+  cursor: pointer;
+}
+.ping-fab img.pxi { width: 26px; height: 26px; }
+.ping-fab:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px rgba(148, 176, 194, 0.25); }
+@media (pointer: coarse) {
+  .ping-fab { display: grid; }
+}
+
+/* ---------------------------------------------------------------- death screen */
+#death-screen .btn-respawn-town {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  background: var(--slate, #566c86);
+  color: var(--white, #f4f4f4);
+  border: 3px solid var(--ink, #1a1c2c);
+  box-shadow: inset 0 0 0 2px rgba(244, 244, 244, 0.16), 0 4px 0 var(--ink, #1a1c2c);
+  font-family: var(--font-display, 'Jersey 10', monospace);
+  font-size: 18px;
+  letter-spacing: 1px;
+  padding: 8px 18px;
+  min-height: 44px;
+  cursor: pointer;
+}
+#death-screen .btn-respawn-town:hover { background: var(--gold, #ffcd75); color: var(--ink, #1a1c2c); }
+#death-screen .btn-respawn-town:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px rgba(244, 244, 244, 0.16); }
+.death-tip {
+  margin-top: 14px;
+  font-family: var(--font-px, 'DotGothic16', monospace);
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--steel, #94b0c2);
+  max-width: 42ch;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- lobby counters */
+.login-brand-stats {
+  margin-top: 8px;
+  font-family: var(--font-px, 'DotGothic16', monospace);
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--slate, #566c86);
+}
+.login-brand-stats span { color: var(--gold, #ffcd75); }
+
+/* ---------------------------------------------------------------- interaction prompt */
+/* The old portal prompt is now the general "walk up and press" prompt, so it
+   stays visible on touch screens instead of being hidden below 768px. */
+@media (max-width: 768px) {
+  .portal-prompt {
+    bottom: calc(210px * var(--gui-scale, 1));
+    max-width: calc(100vw - 24px);
+    min-height: 46px;
+    padding: 8px 12px;
+    font-size: 14px;
+    z-index: 60;
+  }
+  .portal-prompt-key { display: none; }
+}
+
+/* ---------------------------------------------------------------- mobile touch targets */
+@media (pointer: coarse) {
+  .quick-menu-group .menu-btn,
+  .quick-menu-bundle-btn,
+  .mobile-util-btn,
+  .mobile-potion-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .quick-menu-group .menu-btn { min-height: 46px; font-size: 13px; }
+  .chat-input { min-height: 44px; font-size: 16px; }
+  .inv-tab, .settings-tab, .ench-tab { min-height: 44px; }
+}
+
+/* Keep the quick menu clear of the thumb cluster on phones */
+@media (max-width: 760px) {
+  .quick-menu-container { bottom: max(10px, env(safe-area-inset-bottom)); }
+  .quick-menu-group { max-height: 52vh; overflow-y: auto; }
+}
+
+/* ---------------------------------------------------------------- comfort settings */
+body.reduce-motion *,
+body.reduce-motion *::before,
+body.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+body.reduce-motion .fx-toast { transform: none; }
+
+/* Colour-blind friendly markers: colour keeps its meaning, but rarity also
+   carries a distinct border pattern so it is readable without hue. */
+body.cb-friendly .rarity-common { box-shadow: inset 0 0 0 2px #94b0c2; }
+body.cb-friendly .rarity-uncommon { box-shadow: inset 0 0 0 2px #a7f070; }
+body.cb-friendly .rarity-rare {
+  box-shadow: inset 0 0 0 2px #41a6f6, inset 0 0 0 5px rgba(26, 28, 44, 0.35);
+}
+body.cb-friendly .rarity-epic {
+  box-shadow: inset 0 0 0 2px #9a5bd6, inset 0 0 0 5px rgba(26, 28, 44, 0.35), inset 0 0 0 7px #9a5bd6;
+}
+body.cb-friendly .rarity-legendary {
+  box-shadow: inset 0 0 0 2px #ffcd75, inset 0 0 0 5px rgba(26, 28, 44, 0.35), inset 0 0 0 7px #ffcd75;
+}
+body.cb-friendly .rarity-divine {
+  box-shadow: inset 0 0 0 2px #ef7d57, inset 0 0 0 5px rgba(26, 28, 44, 0.35), inset 0 0 0 7px #ef7d57, inset 0 0 0 10px #ffcd75;
+}

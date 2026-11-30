@@ -1304,7 +1304,6 @@
   padding: 1px 7px; border: 2px solid var(--ink);
 }
 @keyframes portal-prompt-bob { 50% { margin-bottom: 3px; } }
-@media (max-width: 768px) { .portal-prompt { display: none !important; } }
 
 
 /* Potion swap: a pixel two-way arrow icon instead of a text glyph */
@@ -2097,3 +2096,253 @@
 .fav-badge { position: absolute; top: 1px; left: 1px; width: 14px; height: 14px; pointer-events: none; z-index: 2; }
 .fav-badge img.pxi { width: 14px; height: 14px; display: block; }
 .tip-fav { color: var(--gold); }
+
+/* hotbar: a skill above the hero's level (game.js setupClassSkillHUD) - dimmed, padlocked, "Lv N" */
+.is-level-locked { position: relative; }
+.is-level-locked .slot-icon, .is-level-locked img, .is-level-locked svg { filter: grayscale(1) brightness(0.45); }
+.is-level-locked::after {
+  content: attr(data-req-level); position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  padding: 1px 4px; font-family: var(--font-px); font-size: 11px; line-height: 1.2; color: #ffcd75;
+  background: rgba(26, 28, 44, 0.9); box-shadow: 0 0 0 1px #b13e53; pointer-events: none; white-space: nowrap;
+}
+
+/* ---------- Abyssal expedition: a themed descent map of the ten depths ---------- */
+.portal-modal-card .floor-descend-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.floor-descend-head > span:first-child { letter-spacing: 3px; }
+.floor-descend-hint {
+  font-family: var(--font-px);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  color: var(--slate);
+  text-transform: none;
+}
+
+.floor-path { overflow: visible; padding: 0; margin-bottom: 10px; }
+.floor-path-track {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: auto;
+  margin: 0;
+}
+.floor-node + .floor-node::before { display: none; }
+
+.floor-node {
+  position: relative;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  width: auto;
+  padding: 7px 10px 7px 9px;
+  text-align: left;
+  color: var(--white);
+  background: #262b44;
+  border: 0;
+  box-shadow:
+    0 calc(-1 * var(--px)) 0 0 var(--ink),
+    0 var(--px) 0 0 var(--ink),
+    calc(-1 * var(--px)) 0 0 0 var(--ink),
+    var(--px) 0 0 0 var(--ink),
+    inset var(--px) var(--px) 0 0 #3d4565,
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 0 #1a1c2c;
+  transition: none;
+}
+.floor-node:hover { background: #2e3456; transform: none; }
+
+/* each depth carries its own rune and colour */
+.floor-node[data-floor="1"], .floor-detail[data-floor="1"] { --tint: #94b0c2; --sigil: #29366f; }
+.floor-node[data-floor="2"], .floor-detail[data-floor="2"] { --tint: #38b764; --sigil: #1f3a2a; }
+.floor-node[data-floor="3"], .floor-detail[data-floor="3"] { --tint: #ef7d57; --sigil: #3a1f1a; }
+.floor-node[data-floor="4"], .floor-detail[data-floor="4"] { --tint: #73eff7; --sigil: #1f2f4a; }
+.floor-node[data-floor="5"], .floor-detail[data-floor="5"] { --tint: #a7f070; --sigil: #253a1f; }
+.floor-node[data-floor="6"], .floor-detail[data-floor="6"] { --tint: #b13e53; --sigil: #3a1424; }
+.floor-node[data-floor="7"], .floor-detail[data-floor="7"] { --tint: #9a5bd6; --sigil: #2a1a44; }
+.floor-node[data-floor="8"], .floor-detail[data-floor="8"] { --tint: #94b0c2; --sigil: #2b2148; }
+.floor-node[data-floor="9"], .floor-detail[data-floor="9"] { --tint: #a0603a; --sigil: #33241a; }
+.floor-node[data-floor="10"], .floor-detail[data-floor="10"] { --tint: #ffcd75; --sigil: #3a1424; }
+
+.floor-node-box {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  background: var(--sigil, #29366f);
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    inset 0 0 0 2px var(--tint, var(--steel)),
+    inset var(--px) var(--px) 0 0 rgba(244, 244, 244, 0.18),
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 0 rgba(26, 28, 44, 0.55);
+}
+.floor-node-box::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  right: 5px;
+  height: 2px;
+  background: var(--tint, var(--steel));
+  opacity: 0.55;
+}
+.floor-node-box::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 3px;
+  height: 3px;
+  background: var(--ink);
+}
+.floor-node-emblem { display: grid; place-items: center; }
+.floor-node-emblem img.pxi { width: 22px; height: 22px; }
+.floor-node-lock { display: none; }
+.floor-node-lock img.pxi { width: 18px; height: 18px; }
+
+.floor-node-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.floor-node-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 1.15;
+  color: var(--white);
+}
+.floor-node-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.floor-node .floor-num {
+  font-family: var(--font-title-px);
+  font-size: 22px;
+  line-height: 0.9;
+  min-width: 0;
+  color: var(--tint, var(--cyan));
+  text-shadow: none;
+}
+.floor-node-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--font-px);
+  font-size: 10px;
+  color: var(--steel);
+}
+.floor-node-lv { font-size: 10px; color: inherit; }
+.floor-node-depth { letter-spacing: 1px; color: var(--slate); }
+
+/* selected: a lit rune at the left edge and a gold frame */
+.floor-node.selected {
+  background: #3d4565;
+  box-shadow:
+    0 calc(-1 * var(--px)) 0 0 var(--ink),
+    0 var(--px) 0 0 var(--ink),
+    calc(-1 * var(--px)) 0 0 0 var(--ink),
+    var(--px) 0 0 0 var(--ink),
+    inset var(--px) var(--px) 0 0 var(--gold),
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 0 #1a1c2c,
+    0 0 12px rgba(255, 205, 117, 0.3);
+}
+.floor-node.selected::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  background: var(--gold);
+  box-shadow: 0 0 8px rgba(255, 205, 117, 0.65);
+}
+.floor-node.selected .floor-node-box {
+  transform: none;
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    inset 0 0 0 2px var(--gold),
+    inset var(--px) var(--px) 0 0 rgba(244, 244, 244, 0.2),
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 0 rgba(26, 28, 44, 0.55);
+}
+.floor-node.selected .floor-num,
+.floor-node.selected .floor-node-depth { color: var(--gold); }
+
+/* locked: a sealed gate with the depth's number still readable */
+.floor-node.locked-floor { opacity: 0.72; filter: none; }
+.floor-node.locked-floor .floor-node-box {
+  background: #20243a;
+  filter: none;
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    inset 0 0 0 2px #3d4565;
+}
+.floor-node.locked-floor .floor-node-box::before { opacity: 0.25; }
+.floor-node.locked-floor .floor-node-emblem { display: none; }
+.floor-node.locked-floor .floor-node-lock { display: grid; place-items: center; opacity: 0.75; }
+.floor-node.locked-floor .floor-num { display: inline; color: var(--slate); }
+.floor-node.locked-floor .floor-node-name { color: var(--steel); }
+.floor-node.locked-floor .floor-node-depth { color: var(--slate); }
+
+/* the final depth: a throne of embers */
+.floor-node.boss-floor { --tint: var(--gold); --sigil: #5d275d; }
+.floor-node.boss-floor .floor-node-box {
+  background: #5d275d;
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    inset 0 0 0 2px var(--red),
+    inset var(--px) var(--px) 0 0 rgba(255, 205, 117, 0.25),
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 0 rgba(26, 28, 44, 0.55);
+}
+.floor-node.boss-floor .floor-num,
+.floor-node.boss-floor .floor-node-title { color: var(--gold); }
+.floor-node.boss-floor .floor-node-depth { color: var(--orange); }
+.floor-node.boss-floor.selected::before { background: var(--orange); }
+
+/* the selected depth's detail card takes the same colour */
+.floor-detail { position: relative; }
+.floor-detail::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--tint, var(--gold));
+}
+.floor-detail-num { color: var(--tint, var(--gold)); }
+
+/* depth bar: one pip per floor down to the selected one */
+.floor-depth-meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 2px solid rgba(26, 28, 44, 0.6);
+}
+.floor-depth-cap {
+  font-family: var(--font-px);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--tint, var(--gold));
+  white-space: nowrap;
+}
+.floor-depth-pips { flex: 1; display: flex; gap: 3px; }
+.floor-depth-pip {
+  flex: 1;
+  height: 6px;
+  background: #1a1c2c;
+  box-shadow: inset 0 0 0 1px #3d4565;
+}
+.floor-depth-pip.is-lit {
+  background: var(--tint, var(--gold));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 0 6px rgba(255, 205, 117, 0.25);
+}
+
+@media (max-width: 700px) {
+  .floor-path-track { grid-template-columns: minmax(0, 1fr); }
+  .floor-descend-hint { display: none; }
+}

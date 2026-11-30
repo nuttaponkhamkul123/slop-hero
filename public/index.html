@@ -11,7 +11,10 @@
   <link rel="stylesheet" href="css/pixel-ui.css">
   <link rel="stylesheet" href="css/ui-v2.css">
   <link rel="stylesheet" href="css/rift.css">
+  <link rel="stylesheet" href="css/dungeon-features.css">
+  <link rel="stylesheet" href="css/wing-wardrobe.css">
   <link rel="stylesheet" href="css/login.css">
+  <link rel="stylesheet" href="css/ux.css">
   <link rel="icon" href="data:,">
 </head>
 <body class="pre-login">
@@ -30,31 +33,76 @@
     <div class="lb-sky"></div>
     <div class="lb-stars lb-stars-a"></div>
     <div class="lb-stars lb-stars-b"></div>
-    <div class="lb-moon"></div>
-    <svg class="lb-castle" viewBox="0 0 160 64" preserveAspectRatio="xMidYMax meet" shape-rendering="crispEdges">
-      <g fill="#141629">
-        <rect x="30" y="34" width="100" height="30"/>
-        <rect x="30" y="30" width="4" height="4"/><rect x="40" y="30" width="4" height="4"/><rect x="50" y="30" width="4" height="4"/>
-        <rect x="106" y="30" width="4" height="4"/><rect x="116" y="30" width="4" height="4"/><rect x="126" y="30" width="4" height="4"/>
-        <rect x="20" y="18" width="18" height="46"/><rect x="20" y="14" width="4" height="4"/><rect x="27" y="14" width="4" height="4"/><rect x="34" y="14" width="4" height="4"/>
-        <rect x="122" y="18" width="18" height="46"/><rect x="122" y="14" width="4" height="4"/><rect x="129" y="14" width="4" height="4"/><rect x="136" y="14" width="4" height="4"/>
-        <rect x="62" y="12" width="36" height="52"/><rect x="62" y="8" width="4" height="4"/><rect x="70" y="8" width="4" height="4"/><rect x="86" y="8" width="4" height="4"/><rect x="94" y="8" width="4" height="4"/>
-        <rect x="76" y="2" width="8" height="10"/><rect x="79" y="-6" width="2" height="8"/>
+    <span class="lb-shooting-star"></span>
+    <!-- the whole landscape is one pixel-art SVG, so the theme's square-corner rule can't flatten it -->
+    <svg class="lb-scene" viewBox="0 0 320 180" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges">
+      <defs>
+        <radialGradient id="lbMoonGlow"><stop offset="0" stop-color="#ffcd75" stop-opacity="0.45"/><stop offset="0.5" stop-color="#ef7d57" stop-opacity="0.12"/><stop offset="1" stop-color="#ef7d57" stop-opacity="0"/></radialGradient>
+        <linearGradient id="lbMist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a3a4a" stop-opacity="0"/><stop offset="1" stop-color="#7a3a4a" stop-opacity="0.35"/></linearGradient>
+      </defs>
+      <!-- moon -->
+      <circle cx="262" cy="34" r="34" fill="url(#lbMoonGlow)" shape-rendering="geometricPrecision"/>
+      <g class="lb-moon-g">
+        <circle cx="262" cy="34" r="13" fill="#ffcd75"/>
+        <circle cx="260" cy="32" r="11" fill="#ffe2a0"/>
+        <circle cx="257" cy="29" r="5" fill="#fff3c4"/>
+        <circle cx="266" cy="30" r="2" fill="#f3c27e"/><circle cx="266.5" cy="30.5" r="1" fill="#e9ad6a"/>
+        <circle cx="258" cy="39" r="2.5" fill="#f3c27e"/><circle cx="258.5" cy="39.5" r="1.3" fill="#e9ad6a"/><circle cx="268" cy="38" r="1.2" fill="#f3c27e"/>
       </g>
-      <rect x="81" y="-6" width="7" height="4" fill="#b13e53"/>
+      <!-- far mountains -->
+      <polygon fill="#2b2148" points="0,112 14,100 22,104 38,86 50,96 62,90 80,72 94,88 104,82 118,96 132,90 146,100 160,84 172,92 186,78 198,90 212,86 226,98 240,80 252,92 266,88 280,100 294,90 308,98 320,92 320,180 0,180"/>
+      <polygon fill="#3a2a5a" points="80,72 86,78 82,80 76,76" />
+      <polygon fill="#3a2a5a" points="186,78 191,83 187,84 182,81" />
+      <polygon fill="#3a2a5a" points="240,80 245,85 241,86 236,83" />
+      <rect x="0" y="96" width="320" height="40" fill="url(#lbMist)"/>
+      <!-- mid hills -->
+      <polygon fill="#1f1936" points="0,128 18,122 36,124 56,116 76,118 98,112 118,118 140,122 160,118 182,121 204,116 228,120 250,114 272,118 296,112 320,116 320,180 0,180"/>
+      <!-- castle on the left hill -->
+      <g class="lb-castle-g" fill="#141629">
+        <rect x="22" y="100" width="64" height="22"/>
+        <rect x="22" y="97" width="3" height="3"/><rect x="29" y="97" width="3" height="3"/><rect x="36" y="97" width="3" height="3"/>
+        <rect x="69" y="97" width="3" height="3"/><rect x="76" y="97" width="3" height="3"/><rect x="83" y="97" width="3" height="3"/>
+        <rect x="14" y="88" width="12" height="34"/><rect x="14" y="85" width="3" height="3"/><rect x="18.5" y="85" width="3" height="3"/><rect x="23" y="85" width="3" height="3"/>
+        <rect x="82" y="88" width="12" height="34"/><rect x="82" y="85" width="3" height="3"/><rect x="86.5" y="85" width="3" height="3"/><rect x="91" y="85" width="3" height="3"/>
+        <rect x="42" y="80" width="24" height="42"/><rect x="42" y="77" width="3" height="3"/><rect x="48" y="77" width="3" height="3"/><rect x="57" y="77" width="3" height="3"/><rect x="63" y="77" width="3" height="3"/>
+        <rect x="50" y="70" width="8" height="10"/><polygon points="49,70 54,60 59,70"/>
+        <rect x="53.5" y="54" width="1" height="6"/>
+      </g>
+      <rect x="54.5" y="54" width="5" height="3" fill="#b13e53" class="lb-flag"/>
       <g fill="#ffcd75" class="lb-windows">
-        <rect x="27" y="24" width="4" height="5"/><rect x="129" y="24" width="4" height="5"/>
-        <rect x="69" y="20" width="4" height="6"/><rect x="87" y="20" width="4" height="6"/>
-        <rect x="78" y="30" width="4" height="5"/><rect x="44" y="42" width="3" height="4"/><rect x="113" y="42" width="3" height="4"/>
+        <rect x="18" y="93" width="3" height="4"/><rect x="87" y="93" width="3" height="4"/>
+        <rect x="46" y="86" width="3" height="4"/><rect x="59" y="86" width="3" height="4"/>
+        <rect x="53" y="73" width="2" height="3"/><rect x="31" y="106" width="2" height="3"/><rect x="75" y="106" width="2" height="3"/>
       </g>
-      <rect x="74" y="48" width="12" height="16" fill="#07080f"/>
+      <rect x="50" y="110" width="8" height="12" fill="#07080f"/>
+      <!-- ruined watchtower on the right -->
+      <g fill="#141629">
+        <rect x="270" y="92" width="12" height="26"/><rect x="270" y="89" width="3" height="3"/><rect x="279" y="87" width="3" height="5"/>
+        <rect x="266" y="114" width="20" height="6"/>
+      </g>
+      <rect x="275" y="98" width="2" height="3" fill="#ffcd75" class="lb-windows"/>
+      <!-- near hills with pines -->
+      <polygon fill="#141429" points="0,140 22,134 46,137 70,131 96,135 124,138 150,134 176,137 204,132 232,136 258,130 284,134 320,129 320,180 0,180"/>
+      <g fill="#0f1022">
+        <polygon points="6,140 11,124 16,140"/><polygon points="8,132 11,120 14,132"/>
+        <polygon points="104,138 109,121 114,138"/><polygon points="106,129 109,117 112,129"/>
+        <polygon points="116,139 120,127 124,139"/>
+        <polygon points="196,134 201,117 206,134"/><polygon points="198,125 201,113 204,125"/>
+        <polygon points="208,135 212,123 216,135"/>
+        <polygon points="300,131 305,114 310,131"/><polygon points="302,122 305,110 308,122"/>
+        <polygon points="232,137 236,126 240,137"/>
+      </g>
+      <!-- ground -->
+      <polygon fill="#0b0c18" points="0,156 40,152 90,155 140,151 190,154 240,150 290,153 320,151 320,180 0,180"/>
+      <g fill="#ef7d57" opacity="0.55"><rect x="62" y="158" width="2" height="1"/><rect x="171" y="160" width="1" height="1"/><rect x="248" y="157" width="2" height="1"/></g>
     </svg>
-    <div class="lb-hills lb-hills-back"></div>
-    <div class="lb-hills lb-hills-front"></div>
+    <div class="lb-fog lb-fog-a"></div>
+    <div class="lb-fog lb-fog-b"></div>
     <div class="lb-embers">
       <span></span><span></span><span></span><span></span><span></span><span></span>
       <span></span><span></span><span></span><span></span><span></span><span></span>
     </div>
+    <div class="lb-scanlines"></div>
     <div class="lb-vignette"></div>
   </div>
 
@@ -69,6 +117,20 @@
       <span class="portal-prompt-text" id="portalPromptText">Enter Portal</span>
       <kbd class="portal-prompt-key">F</kbd>
     </button>
+
+    <!-- Transient feedback: one small pixel toast per meaningful event -->
+    <div id="fxToastStack" class="fx-toast-stack" aria-live="polite"></div>
+
+    <!-- Two-key ping wheel: quick party signals without typing -->
+    <div id="pingWheel" class="ping-wheel interactive" role="dialog" aria-label="Quick ping" style="display: none;">
+      <div class="ping-wheel-title">QUICK PING <kbd>X</kbd></div>
+      <div class="ping-wheel-grid">
+        <button type="button" class="ping-btn" data-ping="help"><span data-pxi="help"></span><b>HELP</b><small>1</small></button>
+        <button type="button" class="ping-btn" data-ping="moving"><span data-pxi="boots"></span><b>ON MY WAY</b><small>2</small></button>
+        <button type="button" class="ping-btn" data-ping="danger"><span data-pxi="skull"></span><b>DANGER</b><small>3</small></button>
+        <button type="button" class="ping-btn" data-ping="thanks"><span data-pxi="star"></span><b>THANKS</b><small>4</small></button>
+      </div>
+    </div>
     <!-- Top HUD Row -->
     <div class="top-hud">
       <!-- Top-left column: hero frame with the party list underneath -->
@@ -305,6 +367,11 @@
         </div>
       </div>
 
+      <!-- Touch-only ping opener: the keyboard wheel is X, phones need a button -->
+      <button type="button" id="btnPingWheel" class="ping-fab interactive" title="Quick ping" aria-label="Quick ping">
+        <span data-pxi="chat"></span>
+      </button>
+
       <!-- Quick Menu (Bottom-Right) -->
       <div class="quick-menu-container interactive" id="quickMenuContainer">
         <button class="menu-btn quick-menu-bundle-btn" id="btnQuickMenuBundle" title="Toggle Menu">
@@ -316,7 +383,7 @@
           <button class="menu-btn" id="btnOpenInventory"><span data-pxi="bag"></span> Bag [I]</button>
           <button class="menu-btn" id="btnOpenParty"><span data-pxi="shield"></span> Party [O]</button>
           <button class="menu-btn" id="btnOpenCrafting"><span data-pxi="hammer"></span> Craft [J]</button>
-          <button class="menu-btn" id="btnOpenEffects"><span data-pxi="star"></span> Effects</button>
+          <button class="menu-btn" id="btnOpenEffects"><span data-pxi="star"></span> Customize</button>
           <button class="menu-btn" id="btnOpenHelp"><span data-pxi="help"></span> Help [H]</button>
           <button class="menu-btn" id="btnGameMode" title="Fullscreen with browser shortcuts (Ctrl+W, Ctrl+T...) locked. Hold Esc to leave."><span data-pxi="lock"></span> <span class="game-mode-label">Game Mode [F10]</span></button>
           <button class="menu-btn" id="btnOpenAdmin" style="display: none;"><span data-pxi="crown"></span> Admin [F2]</button>
@@ -412,20 +479,52 @@
 
   <!-- Account Authentication & Character Modal -->
   <div class="modal-overlay" id="joinModal">
-    <div class="login-logo">
-      <div class="login-logo-title">SLOP HERO</div>
-      <div class="login-logo-tag">&#9876; A PERSISTENT ISOMETRIC REALM &#9876;</div>
-    </div>
-    <div class="hud-panel modal-card auth-character-modal">
-      <div class="modal-header login-card-header">
-        <p class="modal-subtitle">Sign in to continue your adventure &middot; Cloud Account Save</p>
-      </div>
+    <!-- Login sound toggle: the choice is remembered for later visits -->
+    <button type="button" class="login-sound-toggle" id="btnLoginSound" aria-pressed="false" title="Toggle sound">
+      <span class="login-sound-icon" data-pxi="sound"></span>
+      <span class="login-sound-label" id="loginSoundLabel">SOUND ON</span>
+    </button>
+    <div class="login-stage">
+      <div class="hud-panel modal-card auth-character-modal login-shell">
+        <!-- Brand panel: the realm's crest, wordmark and roster -->
+        <aside class="login-brand" aria-hidden="true">
+          <svg class="login-crest" viewBox="0 0 32 32" shape-rendering="crispEdges">
+            <path fill="#1a1c2c" d="M4 2h24v15c0 6-6 10.5-12 13C10 27.5 4 23 4 17V2z"/>
+            <path fill="#3b5dc9" d="M6 4h20v13c0 5-5 8.6-10 11C11 25.6 6 22 6 17V4z"/>
+            <path fill="#41a6f6" d="M6 4h20v3H6z"/>
+            <path fill="#29366f" d="M6 24h20v-3c-2 3-6 5.4-10 7.2C12 26.4 8 24 6 21v3z"/>
+            <path fill="#f4f4f4" d="M15 6h2v13h-2z"/>
+            <path fill="#94b0c2" d="M15 6h1v13h-1z"/>
+            <path fill="#f4f4f4" d="M14 6l2-3 2 3z"/>
+            <path fill="#ffcd75" d="M11 18h10v3H11z"/>
+            <path fill="#6b3e2e" d="M15 21h2v5h-2z"/>
+            <path fill="#ffcd75" d="M14.5 26h3v2h-3z"/>
+            <path d="M4 2h24v15c0 6-6 10.5-12 13C10 27.5 4 23 4 17V2z" fill="none" stroke="#1a1c2c" stroke-width="2"/>
+          </svg>
+          <div class="login-wordmark">SLOP<br><span>HERO</span></div>
+          <p class="login-brand-tag">A persistent<br>isometric realm</p>
+          <div class="login-brand-rule"></div>
+          <ul class="login-classes">
+            <li><span class="login-class-icon" data-pxi="sword"></span><span class="login-class-name">Warrior<small class="login-class-role">Vanguard</small></span></li>
+            <li><span class="login-class-icon" data-pxi="staff"></span><span class="login-class-name">Mage<small class="login-class-role">Caster</small></span></li>
+            <li><span class="login-class-icon" data-pxi="dagger"></span><span class="login-class-name">Rogue<small class="login-class-role">Assassin</small></span></li>
+          </ul>
+          <div class="login-brand-foot"><span class="lb-live"></span> <span id="lobbyOnlineLabel">REALM ONLINE</span></div>
+          <div class="login-brand-stats" id="lobbyStats"><span id="lobbyTownCount">0</span> IN TOWN · <span id="lobbyDungeonCount">0</span> IN DUNGEONS</div>
+        </aside>
 
-      <!-- Auth Mode Tabs: Login vs Register -->
-      <div class="auth-tabs-row" id="authTabsRow">
-        <button class="auth-nav-tab active" id="tabAuthLogin">🔑 เข้าสู่ระบบ (LOGIN)</button>
-        <button class="auth-nav-tab" id="tabAuthRegister">📝 สมัครสมาชิก (REGISTER)</button>
-      </div>
+        <div class="login-form-pane">
+          <div class="modal-header login-card-header">
+            <div class="login-eyebrow">Cloud account save</div>
+            <h1 class="login-form-title">Enter the Realm</h1>
+            <p class="modal-subtitle">Sign in to continue your adventure.</p>
+          </div>
+
+          <!-- Auth Mode Tabs: Login vs Register -->
+          <div class="auth-tabs-row" id="authTabsRow">
+            <button class="auth-nav-tab active" id="tabAuthLogin"><span class="auth-tab-label">เข้าสู่ระบบ</span><span class="auth-tab-sub">LOGIN</span></button>
+            <button class="auth-nav-tab" id="tabAuthRegister"><span class="auth-tab-label">สมัครสมาชิก</span><span class="auth-tab-sub">REGISTER</span></button>
+          </div>
 
       <!-- Message Alert / Error Banner -->
       <div id="authAlertBanner" class="auth-alert-banner" style="display: none;"></div>
@@ -433,16 +532,28 @@
       <!-- VIEW 1: Login Form -->
       <div class="auth-view" id="viewAuthLogin">
         <div class="form-group">
-          <label class="field-label">USERNAME</label>
-          <input type="text" class="input-field" id="loginUsername" placeholder="กรอก Username..." maxlength="20">
+          <label class="field-label" for="loginUsername">USERNAME</label>
+          <div class="login-field">
+            <span class="login-field-icon" data-pxi="helmet"></span>
+            <input type="text" class="input-field" id="loginUsername" placeholder="กรอก Username..." maxlength="20" autocomplete="username">
+          </div>
         </div>
-        <div class="form-group" style="margin-top: 10px;">
-          <label class="field-label">PASSWORD</label>
-          <input type="password" class="input-field" id="loginPassword" placeholder="กรอก Password..." maxlength="30">
+        <div class="form-group">
+          <label class="field-label" for="loginPassword">PASSWORD</label>
+          <div class="login-field">
+            <span class="login-field-icon" data-pxi="lock"></span>
+            <input type="password" class="input-field" id="loginPassword" placeholder="กรอก Password..." maxlength="30" autocomplete="current-password">
+            <button type="button" class="login-field-action" data-toggle-password="loginPassword" aria-label="Show password">SHOW</button>
+          </div>
         </div>
-        <button class="btn-primary" id="btnSubmitLogin" style="margin-top: 16px; width: 100%;">
-          เข้าสู่ระบบ (LOGIN)
+        <div class="login-meta-row">
+          <span class="login-meta-item"><span data-pxi="lock"></span> เข้ารหัส &amp; บันทึกบนคลาวด์</span>
+          <span class="login-meta-item"><span data-pxi="online"></span> เล่นได้ทุกอุปกรณ์</span>
+        </div>
+        <button class="btn-primary login-submit" id="btnSubmitLogin">
+          เข้าสู่ระบบ <span class="login-submit-key">ENTER</span>
         </button>
+        <p class="login-switch">ยังไม่มีบัญชี? <button type="button" class="login-link" data-auth-tab="register">สมัครสมาชิก</button></p>
       </div>
 
       <!-- VIEW 2: Character Select / Continue (After Login) -->
@@ -505,7 +616,12 @@
 
         <!-- STEP 2: Choose Class with 3D Preview -->
         <div id="regStepClass" style="display: none;">
-          <div class="join-step-label">STEP 2 / 2 &mdash; เลือกอาชีพตัวละคร</div>
+          <div class="join-step-label" id="regClassStepLabel">STEP 2 / 2 &mdash; เลือกอาชีพตัวละคร</div>
+          <!-- new character on a signed-in account: its name is asked here (register asks it in step 1) -->
+          <div class="form-group cs-full-name" id="csFullNameRow" style="display: none;">
+            <label class="field-label">HERO NAME (ชื่อตัวละคร)</label>
+            <input type="text" class="input-field" id="csFullName" placeholder="ชื่อตัวละคร (2-15 ตัวอักษร)..." maxlength="15">
+          </div>
           <div class="class-select-layout">
             <!-- 3D Hero Preview -->
             <div class="class-preview-pane">
@@ -555,8 +671,22 @@
           </div>
         </div>
       </div>
+        </div>
+      </div>
     </div>
-    <div class="login-footer">Warrior &middot; Mage &middot; Rogue &nbsp;|&nbsp; Dungeons, field raids &amp; the Eternal Rift await</div>
+  </div>
+
+  <!-- Shared confirmation for destructive actions (salvage, reforge, leaving a party) -->
+  <div class="modal-overlay" id="confirmModal" style="display: none;">
+    <div class="hud-panel modal-card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="confirm-icon" id="confirmIcon" data-pxi="help"></div>
+      <h2 class="confirm-title" id="confirmTitle">ARE YOU SURE?</h2>
+      <p class="confirm-body" id="confirmBody"></p>
+      <div class="confirm-actions">
+        <button type="button" class="btn-secondary confirm-cancel" id="confirmCancel">CANCEL</button>
+        <button type="button" class="btn-primary confirm-ok" id="confirmOk">CONFIRM</button>
+      </div>
+    </div>
   </div>
 
   <!-- Game Settings Modal -->
@@ -600,6 +730,33 @@
             <button type="button" class="gui-scale-preset active" data-scale="100">100% Normal</button>
             <button type="button" class="gui-scale-preset" data-scale="115">115% Large</button>
             <button type="button" class="gui-scale-preset" data-scale="125">125% Huge</button>
+          </div>
+        </div>
+
+        <!-- Accessibility: motion, colour and text comfort -->
+        <div class="settings-section" data-settings-pane="interface">
+          <div class="settings-section-title">
+            <span data-pxi="star"></span> ACCESSIBILITY &amp; COMFORT
+          </div>
+          <div class="settings-control-row">
+            <div class="settings-label-col">
+              <span class="settings-label-main">Reduced motion</span>
+              <span class="settings-label-sub">Turns off camera shake, bobbing badges and screen pulses</span>
+            </div>
+          </div>
+          <div class="gui-scale-presets">
+            <button type="button" class="gui-scale-preset active" data-a11y-motion="off">Full motion</button>
+            <button type="button" class="gui-scale-preset" data-a11y-motion="on">Reduced motion</button>
+          </div>
+          <div class="settings-control-row" style="margin-top: 14px;">
+            <div class="settings-label-col">
+              <span class="settings-label-main">Colour-blind friendly markers</span>
+              <span class="settings-label-sub">Adds shapes and patterns to rarity and state colours</span>
+            </div>
+          </div>
+          <div class="gui-scale-presets">
+            <button type="button" class="gui-scale-preset active" data-a11y-color="off">Standard</button>
+            <button type="button" class="gui-scale-preset" data-a11y-color="on">Colour-blind</button>
           </div>
         </div>
 
@@ -685,6 +842,37 @@
             <button type="button" class="gui-scale-preset" data-lighting="smooth">Smooth</button>
             <button type="button" class="gui-scale-preset" data-lighting="simple">Simple</button>
             <button type="button" class="gui-scale-preset" data-lighting="off">Off</button>
+          </div>
+
+          <div class="settings-control-row" style="margin-top: 14px;">
+            <div class="settings-label-col">
+              <span class="settings-label-main">Other Players' Effects</span>
+              <span class="settings-label-sub">Reduced: their skills without particles &amp; shake. Own only: just your skills. Biggest boost in parties</span>
+            </div>
+            <div class="settings-value-col">
+              <span class="settings-badge" id="lblOtherFxVal">All</span>
+            </div>
+          </div>
+          <div class="gui-scale-presets">
+            <button type="button" class="gui-scale-preset active" data-otherfx="all">All</button>
+            <button type="button" class="gui-scale-preset" data-otherfx="reduced">Reduced</button>
+            <button type="button" class="gui-scale-preset" data-otherfx="own">Own Only</button>
+          </div>
+
+          <div class="settings-control-row" style="margin-top: 14px;">
+            <div class="settings-label-col">
+              <span class="settings-label-main">Render Distance</span>
+              <span class="settings-label-sub">Hide other heroes, monsters, townsfolk &amp; loot far from you (bosses and your target always show)</span>
+            </div>
+            <div class="settings-value-col">
+              <span class="settings-badge" id="lblRenderDistVal">Full</span>
+            </div>
+          </div>
+          <div class="gui-scale-presets">
+            <button type="button" class="gui-scale-preset active" data-renderdist="full">Full</button>
+            <button type="button" class="gui-scale-preset" data-renderdist="far">Far</button>
+            <button type="button" class="gui-scale-preset" data-renderdist="medium">Medium</button>
+            <button type="button" class="gui-scale-preset" data-renderdist="near">Near</button>
           </div>
         </div>
 
@@ -977,6 +1165,7 @@
             </div>
           </div>
 
+          <button type="button" class="wing-wardrobe-btn" id="btnWingWardrobe" title="Wings, trails and how your hero looks"><span data-pxi="feather"></span> CUSTOMIZE</button>
           <div class="gear-bonuses-bar" id="gearBonusesSummary"></div>
 
           <div class="quick-potions-row">
@@ -1157,50 +1346,83 @@
         <h2 class="modal-title">ABYSSAL EXPEDITION</h2>
       </div>
 
-      <!-- Floor Selection -->
-      <div class="portal-section-label">FLOOR</div>
+      <!-- Floor Selection: a descent map of the ten abyssal depths -->
+      <div class="portal-section-label floor-descend-head">
+        <span>DESCENT MAP</span>
+        <span class="floor-descend-hint">B1 &rarr; B10 &middot; hover a depth to inspect</span>
+      </div>
       <div class="floor-path">
         <div class="floor-path-track">
-        <button type="button" class="floor-node selected" data-floor="1" data-name="Crypt of Whispers" data-min="1" data-max="15" data-desc="Skeleton & Slime Hordes">
-          <span class="floor-node-box"><span class="floor-num">B1</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.1-15</span>
-        </button>
-        <button type="button" class="floor-node" data-floor="2" data-name="Sunken Catacombs" data-min="16" data-max="30" data-desc="Tomb Ghouls & Sentinels">
-          <span class="floor-node-box"><span class="floor-num">B2</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.16-30</span>
-        </button>
-        <button type="button" class="floor-node" data-floor="3" data-name="Obsidian Caverns" data-min="31" data-max="45" data-desc="Dark Spiders & Magma Golems">
-          <span class="floor-node-box"><span class="floor-num">B3</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.31-45</span>
-        </button>
-        <button type="button" class="floor-node" data-floor="4" data-name="Glacial Abyss" data-min="46" data-max="60" data-desc="Frost Elementals & Ice Horrors">
-          <span class="floor-node-box"><span class="floor-num">B4</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.46-60</span>
-        </button>
-        <button type="button" class="floor-node" data-floor="5" data-name="Toxic Necropolis" data-min="61" data-max="75" data-desc="Plague Reapers & Wraiths">
-          <span class="floor-node-box"><span class="floor-num">B5</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.61-75</span>
-        </button>
-        <button type="button" class="floor-node" data-floor="6" data-name="Infernal Sanctum" data-min="76" data-max="90" data-desc="Hellfire Fiends & Demons">
-          <span class="floor-node-box"><span class="floor-num">B6</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.76-90</span>
-        </button>
-        <button type="button" class="floor-node" data-floor="7" data-name="Celestial Void" data-min="91" data-max="105" data-desc="Astral Phantoms & Watchers">
-          <span class="floor-node-box"><span class="floor-num">B7</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.91-105</span>
-        </button>
-        <button type="button" class="floor-node" data-floor="8" data-name="Dread Citadel" data-min="106" data-max="120" data-desc="Death Knights & Shadow Lords">
-          <span class="floor-node-box"><span class="floor-num">B8</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.106-120</span>
-        </button>
-        <button type="button" class="floor-node" data-floor="9" data-name="Dragon's Maw" data-min="121" data-max="135" data-desc="Ancient Drakes & Berserkers">
-          <span class="floor-node-box"><span class="floor-num">B9</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.121-135</span>
-        </button>
-        <button type="button" class="floor-node boss-floor" data-floor="10" data-name="Throne of Oblivion" data-min="136" data-max="150" data-desc="Titan of Chaos & Cataclysm">
-          <span class="floor-node-box"><span class="floor-num">B10</span><span class="floor-node-lock" data-pxi="lock"></span></span>
-          <span class="floor-node-lv">Lv.136-150</span>
-        </button>
+          <button type="button" class="floor-node selected" data-floor="1" data-name="Crypt of Whispers" data-min="1" data-max="15" data-desc="Skeleton & Slime Hordes">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="skull"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B1</span><span class="floor-node-name">Crypt of Whispers</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.1-15</span><span class="floor-node-depth">DEPTH I</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node" data-floor="2" data-name="Sunken Catacombs" data-min="16" data-max="30" data-desc="Tomb Ghouls & Sentinels">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="door"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B2</span><span class="floor-node-name">Sunken Catacombs</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.16-30</span><span class="floor-node-depth">DEPTH II</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node" data-floor="3" data-name="Obsidian Caverns" data-min="31" data-max="45" data-desc="Dark Spiders & Magma Golems">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="fire"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B3</span><span class="floor-node-name">Obsidian Caverns</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.31-45</span><span class="floor-node-depth">DEPTH III</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node" data-floor="4" data-name="Glacial Abyss" data-min="46" data-max="60" data-desc="Frost Elementals & Ice Horrors">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="snow"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B4</span><span class="floor-node-name">Glacial Abyss</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.46-60</span><span class="floor-node-depth">DEPTH IV</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node" data-floor="5" data-name="Toxic Necropolis" data-min="61" data-max="75" data-desc="Plague Reapers & Wraiths">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="poison"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B5</span><span class="floor-node-name">Toxic Necropolis</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.61-75</span><span class="floor-node-depth">DEPTH V</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node" data-floor="6" data-name="Infernal Sanctum" data-min="76" data-max="90" data-desc="Hellfire Fiends & Demons">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="burst"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B6</span><span class="floor-node-name">Infernal Sanctum</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.76-90</span><span class="floor-node-depth">DEPTH VI</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node" data-floor="7" data-name="Celestial Void" data-min="91" data-max="105" data-desc="Astral Phantoms & Watchers">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="star"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B7</span><span class="floor-node-name">Celestial Void</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.91-105</span><span class="floor-node-depth">DEPTH VII</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node" data-floor="8" data-name="Dread Citadel" data-min="106" data-max="120" data-desc="Death Knights & Shadow Lords">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="castle"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B8</span><span class="floor-node-name">Dread Citadel</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.106-120</span><span class="floor-node-depth">DEPTH VIII</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node" data-floor="9" data-name="Dragon's Maw" data-min="121" data-max="135" data-desc="Ancient Drakes & Berserkers">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="fang"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B9</span><span class="floor-node-name">Dragon's Maw</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.121-135</span><span class="floor-node-depth">DEPTH IX</span></span>
+            </span>
+          </button>
+          <button type="button" class="floor-node boss-floor" data-floor="10" data-name="Throne of Oblivion" data-min="136" data-max="150" data-desc="Titan of Chaos & Cataclysm">
+            <span class="floor-node-box"><span class="floor-node-emblem" data-pxi="crown"></span><span class="floor-node-lock" data-pxi="lock"></span></span>
+            <span class="floor-node-body">
+              <span class="floor-node-title"><span class="floor-num">B10</span><span class="floor-node-name">Throne of Oblivion</span></span>
+              <span class="floor-node-meta"><span class="floor-node-lv">Lv.136-150</span><span class="floor-node-depth">DEPTH X</span></span>
+            </span>
+          </button>
         </div>
       </div>
       <div class="floor-detail" id="floorDetail" style="flex-direction: column; align-items: stretch;">
@@ -1211,6 +1433,13 @@
             <div class="floor-level-rec" id="floorDetailInfo">Lv. 1 - 15 • Skeleton &amp; Slime Hordes</div>
           </div>
           <div class="floor-detail-status" id="floorDetailStatus"></div>
+        </div>
+        <div class="floor-depth-meter" id="floorDepthMeter" data-floor="1">
+          <span class="floor-depth-cap" id="floorDepthCap">DEPTH 1 / 10</span>
+          <span class="floor-depth-pips" aria-hidden="true">
+            <span class="floor-depth-pip"></span><span class="floor-depth-pip"></span><span class="floor-depth-pip"></span><span class="floor-depth-pip"></span><span class="floor-depth-pip"></span>
+            <span class="floor-depth-pip"></span><span class="floor-depth-pip"></span><span class="floor-depth-pip"></span><span class="floor-depth-pip"></span><span class="floor-depth-pip"></span>
+          </span>
         </div>
         <div class="floor-loot-preview">
           <span class="floor-loot-title">Rewards</span>
@@ -1250,6 +1479,9 @@
       <!-- Dungeon modifiers (dungeonMods.ts): optional handicaps for bigger rewards -->
       <div class="portal-section-label" style="margin-top: 12px;">MODIFIERS <span class="dmod-reward" id="dmodReward">No bonus</span></div>
       <div class="dmod-grid" id="dmodGrid"></div>
+
+      <!-- Depth and the weekly challenge (js/dungeonFeatures.js) -->
+      <div id="dfPortalExtras"></div>
 
       <!-- Enter Button -->
       <div class="portal-actions">
@@ -1312,18 +1544,31 @@
     </div>
   </div>
 
-  <!-- Effects: customise how your hero looks in motion (trails for now) -->
+  <!-- Customize: how your hero looks (SP wings, trails). Tabs down the left side;
+       other players see your picks too. -->
   <div class="modal-overlay" id="effectsModal" style="display: none;">
-    <div class="hud-panel modal-card effects-card">
+    <div class="hud-panel modal-card effects-card customize-card">
       <button class="modal-close" id="btnCloseEffects">✕</button>
       <div class="modal-header">
-        <h2 class="modal-title">EFFECTS</h2>
-        <p class="modal-subtitle">Customize how your hero looks in motion. Other players see it too.</p>
+        <h2 class="modal-title">CUSTOMIZE</h2>
+        <p class="modal-subtitle">Customize how your hero looks. Other players see it too.</p>
       </div>
-      <div class="shop-tabs effects-tabs">
-        <button class="shop-tab active" type="button">TRAILING</button>
+      <div class="customize-layout">
+        <nav class="customize-nav" aria-label="Customize categories">
+          <button type="button" class="cz-tab active" data-cz="wings"><span data-pxi="feather"></span><span>Wings</span></button>
+          <button type="button" class="cz-tab" data-cz="trails"><span data-pxi="star"></span><span>Trails</span></button>
+        </nav>
+        <div class="customize-body">
+          <section class="cz-pane" data-cz="wings">
+            <div class="cz-pane-title">SP WINGS <small>worn while transformed with your SP card</small></div>
+            <div class="ww-body" id="customizeWings"></div>
+          </section>
+          <section class="cz-pane" data-cz="trails" style="display: none;">
+            <div class="cz-pane-title">TRAILS <small>what follows your hero as you move</small></div>
+            <div class="effects-grid" id="effectsTrailGrid"></div>
+          </section>
+        </div>
       </div>
-      <div class="effects-grid" id="effectsTrailGrid"></div>
     </div>
   </div>
 
@@ -1350,6 +1595,9 @@
         <div class="key-row"><span>Trader Shop (Olaf)</span><span class="key-tag">Talk in Town [E]</span></div>
         <div class="key-row"><span>Character Stats / Bag</span><span class="key-tag">C / I Keys</span></div>
         <div class="key-row"><span>Chat with Players</span><span class="key-tag">Enter Key</span></div>
+        <div class="key-row"><span>Quick Ping (help / coming / danger / thanks)</span><span class="key-tag">X then 1-4</span></div>
+        <div class="key-row"><span>Reopen last Character wing</span><span class="key-tag">B Key</span></div>
+        <div class="key-row"><span>Reopen last Forge wing</span><span class="key-tag">N Key</span></div>
         <div class="key-row"><span>Zoom Camera In/Out</span><span class="key-tag">Mouse Scroll Wheel</span></div>
       </div>
     </div>
@@ -1416,7 +1664,7 @@
   <!-- Fallen / Death Screen -->
   <div id="death-screen">
     <h2 class="death-title">YOU HAVE FALLEN</h2>
-    <p class="death-timer">Respawning in <span id="respawnCountdown">5</span> seconds...</p>
+    <p class="death-timer">Respawning in <span id="respawnCountdown">5</span> seconds... or head back now.</p>
     <button id="btnUseRevivalStone" class="btn-revive" style="display: none;">
       <span data-pxi="gem"></span>
       <span class="btn-revive-text">ชุบชีวิตทันที (30% HP)</span>
@@ -1427,7 +1675,11 @@
       <span class="btn-revive-text">ชุบชีวิตระดับซุปเปอร์ (100% HP)</span>
       <span class="btn-revive-count">x<span id="superRevivalStoneCount">0</span></span>
     </button>
-    <p style="color: var(--text-muted); font-size: 14px; margin-top: 12px;">Tip: Watch out for boss monsters and drink potions when low on HP!</p>
+    <button id="btnRespawnTown" class="btn-revive btn-respawn-town">
+      <span data-pxi="whirl"></span>
+      <span class="btn-revive-text">Return to town now</span>
+    </button>
+    <p class="death-tip" id="deathTip">Tip: watch the wind-up before a heavy hit and dodge sideways.</p>
   </div>
 
   <!-- Three.js 3D Town Props Engine -->
@@ -1461,9 +1713,13 @@
   <script src="js/fpIsoFx.js"></script>
   <script src="js/firstPerson.js"></script>
   <script src="js/rift.js"></script>
+  <script src="js/dungeonFeatures.js"></script>
+  <script src="js/wingWardrobe.js"></script>
   <script src="js/crafting.js"></script>
   <script src="js/passiveTree.js"></script>
   <script src="js/forgeFx.js"></script>
+  <script src="js/loginUi.js"></script>
+  <script src="js/ux.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

@@ -1,5 +1,8 @@
 import { calculateElementalMultiplier, ELEMENTS, ELEMENT_INFO } from './elements';
 import { MAP_WIDTH, MAP_HEIGHT, TILES, generateMap, generateFrostfellMap } from './mapData';
+import * as DF from './dungeonFeatures';
+import * as WINGS from './wingSkins';
+import { hitsWall } from './townHouses';
 import { generateProceduralDungeon, rollDungeonLoot, DIFFICULTIES, AFFIX_POOL, DUNGEON_FLOORS, DUNGEON_TILES, BLOCKING_FEATURES, DUNGEON_HAZARDS } from './dungeonGenerator';
 import {
   ITEMS,
@@ -421,21 +424,27 @@ class GameServer {
     return this.dungeonRun.getPlayerDungeonInstance(player);
   }
 
-  getOrCreateDungeonInstance(player: Player, floor = 1, difficulty = 'normal', forceRegen = false, mode = 'classic', mods: string[] = []) {
+  getOrCreateDungeonInstance(player: Player, floor = 1, difficulty = 'normal', forceRegen = false, mode = 'classic', mods: string[] = [], extra: { depth?: number; weekly?: string | null } = {}) {
     const instanceId = player.partyId ? `party_${player.partyId}` : `solo_${player.id}`;
     const existing = this.dungeonInstances.get(instanceId);
-    // an unfinished run is resumed, unless the player now asks for the other mode or other modifiers (a fresh dungeon then)
+    const depth = extra.depth || 0, weekly = extra.weekly || null;
+    // an unfinished run is resumed, unless the player now asks for another mode, modifiers, depth or the weekly (a fresh dungeon then)
     const sameMods = (existing && existing.mods || []).join() === mods.join();
-    if (!forceRegen && existing && (existing.mode || 'classic') === mode && sameMods) return existing;
+    const sameRun = existing && existing.df ? (existing.df.depth || 0) === depth && (existing.df.weekly || null) === weekly : !depth && !weekly;
+    if (!forceRegen && existing && (existing.mode || 'classic') === mode && sameMods && sameRun) return existing;
 
-    const dungeonMap = generateProceduralDungeon(floor, difficulty, mode);
+    // the weekly dungeon is the same layout for everyone this week (per floor and difficulty)
+    const seed = weekly ? DF.weeklySeed(weekly, floor, difficulty) : null;
+    const dungeonMap: any = DF.withSeed(seed, () => generateProceduralDungeon(floor, difficulty, mode));
+    const hidden = dungeonMap.hidden;
+    delete dungeonMap.hidden;   // server-only: ambushes, mimics, secret rooms
     // Monsters wait per room and only appear once a door into their room
     // opens (see updateDungeonRooms / spawnDungeonRoom)
     const pendingMobs = new Map<any, any>(); // roomIdx -> mobs
     if (dungeonMap && dungeonMap.mobs) {
       dungeonMap.mobs.forEach((mob: Mob) => {
         if (!pendingMobs.has(mob.roomIdx)) pendingMobs.set(mob.roomIdx, []);
-        pendingMobs.get(mob.roomIdx).push(DMODS.applyModsToMob(MobFactory.dungeonMob(mob, 10), mods));
+        pendingMobs.get(mob.roomIdx).push(DF.applyDepthToMob(DMODS.applyModsToMob(MobFactory.dungeonMob(mob, 10), mods), depth));
       });
     }
 
@@ -462,6 +471,8 @@ class GameServer {
       requiredKills
     });
 
+    inst.totalWeight = totalWeight;
+    DF.setupInstance(inst, hidden, { depth, weekly });
     this.dungeonInstances.set(instanceId, inst);
     // The entrance (no monsters) clears at once, opening its doors and
     // spawning the rooms behind them
@@ -680,6 +691,8 @@ class GameServer {
         const obsRadius = obs.radius || 0.6;
         if (Math.hypot(obs.x - x, obs.y - y) < (radius + obsRadius)) return true;
       }
+      // the walk-in houses' walls (a doorway left open on each; townHouses.ts)
+      if (this.townMap.walls && hitsWall(this.townMap.walls, x, y, radius)) return true;
     } else if (this.fields.has(zone)) {
       const map = this.fields.get(zone).map;
       if (x < 1 || x > map.width - 2 || y < 1 || y > map.height - 2) return true;
@@ -836,6 +849,8 @@ class GameServer {
       socketMax: SOCKET_MAX,
       crafting: CRAFT.craftingCatalog(),
       dungeonMods: DMODS.clientCatalog(),
+      dungeonFeatures: DF.clientCatalog(Object.keys(DMODS.DUNGEON_MODS)),
+      wingSkins: WINGS.clientCatalog(),
       itemNames: Object.fromEntries((Object.values(ARMOR_SETS) as any[]).flatMap(s => s.pieces.map((id: any) => [id, ITEMS[id] && ITEMS[id].name]))),
       enhanceRules: { max: ENHANCE_MAX, safeLevel: ENHANCE_SAFE_LEVEL, base: ENHANCE_BASE_COST, growth: ENHANCE_COST_GROWTH, chance: ENHANCE_CHANCE },
       riftCatalog: {
@@ -850,6 +865,7 @@ class GameServer {
 
     socket.broadcast.emit('player_joined', player);
     this.broadcastSystemMessage(`⚔️ [${player.name} the ${player.characterClass.toUpperCase()}] entered the realm!`);
+    this.broadcastServerStats();
     if ((player as any).talentRefunded) {
       socket.emit('chat_broadcast', { senderId: 'system', senderName: 'SYSTEM', senderClass: 'system', timestamp: Date.now(), text: `🌳 The passive tree was redesigned: all ${(player as any).talentRefunded} of your passive points were refunded for free. Open the Passive Tree (K) to pick your new path!` });
       (player as any).talentRefunded = 0;
@@ -872,6 +888,7 @@ class GameServer {
       }
       this.io.emit('player_left', socketId);
       this.broadcastSystemMessage(`🚪 [${player.name}] has departed.`);
+      this.broadcastServerStats();
     }
   }
 
@@ -1256,6 +1273,11 @@ class GameServer {
     }, V.delayMs);
   }
 
+  // Cursed shrine payout: a gold chest's worth with a guaranteed piece of gear
+  rollDungeonLootForShrine(floor: number, cls: any) {
+    return rollDungeonLoot(true, floor, cls, true);
+  }
+
   handleCraft(socketId: string, data: any) {
     return this.itemUpgrade.handleCraft(socketId, data);
   }
@@ -1559,36 +1581,16 @@ class GameServer {
           continue;
         }
         if (player.respawnTimer <= 0) {
-          if (player.zone === 'dungeon') {
-            this.endDungeonRun(player, socket);
-            const prevInstId = player.dungeonInstanceId;
-            player.dungeonInstanceId = null;
-            player.zone = 'town';
-            if (prevInstId) this.cleanupDungeonInstanceIfEmpty(prevInstId);
-          }
-          player.isDead = false;
-          player.hp = player.maxHp;
-          player.mp = player.maxMp;
-          player.zone = 'town';
-          player.x = 20 + (Math.random() - 0.5) * 2;
-          player.y = 23 + (Math.random() - 0.5) * 1.5;
-          this.io.emit('player_respawned', { playerId: player.id, x: player.x, y: player.y });
-          this.sendDirectMessage(player.id, `❤️ [${player.name}] has revived in town.`);
-          if (socket) {
-            socket.emit('zone_change', {
-              zone: 'town',
-              map: this.townMap,
-              player,
-              players: Array.from(this.players.values()).filter(p => p.zone === 'town'),
-              mobs: Array.from(this.townMobs.values()),
-              groundItems: Array.from(this.townGroundItems.values())
-            });
-          }
+          this.respawnInTown(player, socket);
         }
         continue;
       }
 
       if (player.attackCooldown > 0) player.attackCooldown = Math.max(0, player.attackCooldown - dt);
+      if (player.attackRootTimer && player.attackRootTimer > 0) {
+        player.attackRootTimer = Math.max(0, player.attackRootTimer - dt);
+        if (player.attackRootTimer === 0) player.isAttacking = false;
+      }
       if (player.faceLockTimer > 0) player.faceLockTimer = Math.max(0, player.faceLockTimer - dt);
       if (player.skillCooldown > 0) player.skillCooldown = Math.max(0, player.skillCooldown - dt);
       if (player.skillCooldowns) {
@@ -1696,7 +1698,12 @@ class GameServer {
 
       const sprintBonus = (player.sprintTimer && player.sprintTimer > 0) ? 1.35 : 1.0;
 
-      if (player.moveDir.dx !== 0 || player.moveDir.dy !== 0) {
+      // A swing roots the hero: no walking until attackRootTimer runs out
+      const rootedByAttack = (player.attackRootTimer || 0) > 0;
+
+      if (rootedByAttack) {
+        player.isMoving = false;
+      } else if (player.moveDir.dx !== 0 || player.moveDir.dy !== 0) {
         const screenLen = Math.hypot(player.moveDir.dx, player.moveDir.dy);
         const normScreenX = player.moveDir.dx / screenLen;
         const normScreenY = player.moveDir.dy / screenLen;
@@ -1824,7 +1831,7 @@ class GameServer {
       this.ctxInstanceId = inst.id;
       this.updateMobsList(inst.mobs, 'dungeon', dt, inst.id);
       if (inst.rift) this.updateRift(inst, dt);
-      else this.updateDungeonRooms(inst);
+      else { DF.tick(this, inst, dt); this.updateDungeonRooms(inst); }
       this.ctxInstanceId = null;
     }
 
@@ -2400,8 +2407,93 @@ class GameServer {
     }
   }
 
+  // Stand the hero back up in town: used by the respawn timer and by the
+  // "Return to town" button on the death screen.
+  respawnInTown(player: Player, socket: any) {
+    if (!player.isDead) return;
+    if (player.zone === 'dungeon') {
+      this.endDungeonRun(player, socket);
+      const prevInstId = player.dungeonInstanceId;
+      player.dungeonInstanceId = null;
+      player.zone = 'town';
+      if (prevInstId) this.cleanupDungeonInstanceIfEmpty(prevInstId);
+    }
+    player.isDead = false;
+    player.respawnTimer = 0;
+    player.riftRespawnSet = false;
+    player.hp = player.maxHp;
+    player.mp = player.maxMp;
+    player.attackRootTimer = 0;
+    player.isAttacking = false;
+    player.zone = 'town';
+    player.x = 20 + (Math.random() - 0.5) * 2;
+    player.y = 23 + (Math.random() - 0.5) * 1.5;
+    player.targetX = null;
+    player.targetY = null;
+    player.moveDir = { dx: 0, dy: 0 };
+    player.isMoving = false;
+    this.io.emit('player_respawned', { playerId: player.id, x: player.x, y: player.y });
+    this.sendDirectMessage(player.id, `❤️ [${player.name}] has revived in town.`);
+    if (socket) {
+      socket.emit('zone_change', {
+        zone: 'town',
+        map: this.townMap,
+        player,
+        players: Array.from(this.players.values()).filter(p => p.zone === 'town'),
+        mobs: Array.from(this.townMobs.values()),
+        groundItems: Array.from(this.townGroundItems.values())
+      });
+    }
+  }
+
+  handleRespawnTown(socketId: any) {
+    const player = this.players.get(socketId);
+    if (!player || !player.isDead) return;
+    this.respawnInTown(player, this.io.sockets.sockets.get(socketId));
+  }
+
+  // Quick party signals (a two-key ping wheel) so nobody has to type mid-fight.
+  handlePartyPing(socketId: any, data: any) {
+    const player = this.players.get(socketId);
+    if (!player || player.isDead) return;
+    const KINDS = ['help', 'moving', 'danger', 'thanks'];
+    const kind = data && KINDS.includes(data.kind) ? data.kind : 'help';
+    const payload = { fromId: player.id, name: player.name, kind, x: player.x, y: player.y, zone: player.zone };
+    const party = player.partyId ? this.parties.get(player.partyId) : null;
+    if (party) {
+      for (const memberId of party.memberIds) {
+        const memberSocket = this.io.sockets.sockets.get(memberId);
+        if (memberSocket) memberSocket.emit('party_ping', payload);
+      }
+      return;
+    }
+    // No party: tell everyone sharing the zone, so nearby strangers can help too
+    for (const other of this.players.values()) {
+      if (other.id === player.id || other.zone !== player.zone) continue;
+      const otherSocket = this.io.sockets.sockets.get(other.id);
+      if (otherSocket) otherSocket.emit('party_ping', payload);
+    }
+  }
+
+  // Lobby counters for the login screen.
+  serverStats() {
+    let town = 0;
+    let dungeonRuns = 0;
+    for (const p of this.players.values()) {
+      if (p.zone === 'town') town++;
+      else if (p.zone === 'dungeon') dungeonRuns++;
+    }
+    return { online: this.players.size, town, dungeonRuns };
+  }
+
+  broadcastServerStats() {
+    this.io.emit('server_stats', this.serverStats());
+  }
+
   // Fallen heroes stand up again beside the fountain
   respawnInRift(player: Player, socket: any) {
+    player.attackRootTimer = 0;
+    player.isAttacking = false;
     player.isDead = false;
     player.riftRespawnSet = false;
     player.respawnTimer = 0;
@@ -2549,6 +2641,7 @@ class GameServer {
       spTransformed: !!p.spTransformed,
       spCardId: p.spTransformed && p.equipment && p.equipment.sp ? p.equipment.sp.cardId : null,
       spLevel: p.spTransformed && p.equipment && p.equipment.sp ? (p.equipment.sp.upgradeLevel || 0) : 0,
+      wingStyle: p.wingStyle || 'auto',
       ultCharge: p.spTransformed ? Math.floor(p.ultCharge || 0) : 0,
       shieldHp: Math.round(p.shieldHp || 0),
       es: Math.round(p.es || 0),
@@ -2585,6 +2678,7 @@ class GameServer {
       id: m.id, type: m.type, name: m.name, level: m.level, x: round2(m.x), y: round2(m.y),
       facing: m.facing, hp: Math.round(m.hp), maxHp: m.maxHp, state: m.state, isBoss: m.isBoss, isMiniboss: !!m.isMiniboss,
       buffs: m.buffs || [], isCommander: !!m.isCommander, auraRadius: m.auraRadius || 0, hasCommanderBuff: !!m.hasCommanderBuff,
+      shield: m.shield > 0 ? Math.round(m.shield) : 0, role: m.role || undefined, elite: m.isElite || undefined,
       element: m.element || 'neutral', elementResist: m.elementResist || {},
       hue: m.hue || 0, scale: m.scale || 1,
       frozen: m.frozenTimer > 0 ? (m.frozenKind === 'time' ? 2 : 1) : 0, scorch: m.scorchStacks || 0, frost: m.frostStacks || 0
@@ -2597,6 +2691,7 @@ class GameServer {
       if (m.isCommander) { d.isCommander = true; d.auraRadius = m.auraRadius || 0; }
       if (m.isMiniboss) d.isMiniboss = true;
       if (m.hasCommanderBuff) d.hasCommanderBuff = true;
+      d.shield = m.shield > 0 ? Math.round(m.shield) : 0;
       return d;
     };
     const townMobsArr = Array.from(this.townMobs.values()).map(snapMob);

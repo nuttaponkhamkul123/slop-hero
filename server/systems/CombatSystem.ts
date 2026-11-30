@@ -1,6 +1,8 @@
 // Hero combat: basic attacks and cleave, projectiles, damage to monsters, monster death and drops, and the armor-set combat procs.
 // Moved verbatim out of GameServer (Phase C of docs/REFACTOR_PLAN.md): `this` is the server, reached as this.gs;
 // GameServer keeps one-line forwarding methods, so no call site changed.
+import * as DF from '../dungeonFeatures';
+import * as WINGS from '../wingSkins';
 import type { GameServer } from '../gameServer';
 import { isRangedClass } from '../data/heroClasses';
 import { calculateElementalMultiplier } from '../elements';
@@ -23,8 +25,16 @@ export class CombatSystem {
     if (!player || player.isDead || player.attackCooldown > ATTACK_GRACE_S) return;
 
     const atkSpeed = Math.max(0.4, player.attackSpeed || 1.0);
-    player.attackCooldown = Math.max(0, player.attackCooldown || 0) + Math.max(0.12, 0.55 / atkSpeed);
+    // One clock for a swing: the wait between swings, the client's pose window and the
+    // movement root below are the same duration. The root therefore covers the whole
+    // animation, so the legs can never run under a swing and the hero never stands
+    // free in the middle of one.
+    const swingSec = Math.max(0.12, 0.55 / atkSpeed);
+    player.attackCooldown = Math.max(0, player.attackCooldown || 0) + swingSec;
     player.isAttacking = true;
+    // A swing plants the hero for its whole window. Click-move targets are kept, so
+    // the hero resumes walking the moment the swing ends.
+    player.attackRootTimer = swingSec;
 
     const mobsMap = this.gs.getMobsMap(player.zone);
 
@@ -402,6 +412,8 @@ export class CombatSystem {
       }
     }
     mob.hp -= damage;
+    // Reflector monsters and the Static Arc boon (dungeonFeatures.ts)
+    if (player && player.zone === 'dungeon' && damage > 0 && !isDeflected) DF.onMobHit(this.gs, player, mob, damage, isCritical, isEcho);
     // Duskblade Doom brand soaks up what its owner deals (replayed when it ends)
     if (player && mob.doom && mob.doom.owner === player.id && mob.doom.until > Date.now()) mob.doom.stored += damage;
     mob.state = 'chase';
@@ -735,6 +747,14 @@ export class CombatSystem {
       }
       if (modInst.mods.includes('volatile')) this.gs.scheduleVolatileBurst(modInst, mob);
     }
+    // SP wing skins: a rare drop from dungeon bosses and minibosses
+    if (zone === 'dungeon' && (isBoss || isMiniboss)) {
+      const wing = WINGS.rollWingSkinDrop(isBoss ? 'boss' : 'miniboss', (modInst && modInst.floor) || 1);
+      if (wing) this.gs.spawnGroundItem(zone, 'item', wing, mob.x + 0.4, mob.y + 0.4, 1, null, instId);
+    }
+    // Splitters, illusions, mimics, Corpse Blast (dungeonFeatures.ts)
+    const dfInst = zone === 'dungeon' && instId ? this.gs.dungeonInstances.get(instId) : null;
+    if (dfInst && dfInst.df) DF.onMobDeath(this.gs, dfInst, mob, killerPlayer);
 
     // Defensive armor runes: rarer than gear, far more common than the elemental ones
     if (Math.random() < (isBoss ? ARMOR_RUNE_DROP.boss : ARMOR_RUNE_DROP.normal)) {

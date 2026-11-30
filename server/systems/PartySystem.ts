@@ -29,6 +29,8 @@ export class PartySystem {
           mp: p.mp,
           maxMp: p.maxMp,
           zone: p.zone,
+          x: p.x,
+          y: p.y,
           isLeader: p.id === party.leaderId
         });
       }

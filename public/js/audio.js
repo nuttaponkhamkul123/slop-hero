@@ -13,7 +13,9 @@ const BGM_TRACKS = {
 class SoundFX {
   constructor() {
     this.ctx = null;
-    this.muted = false;
+    let savedMuted = false;
+    try { savedMuted = localStorage.getItem('slop_muted') === '1'; } catch (_) {}
+    this.muted = savedMuted;
     this.bgmVolume = parseFloat(localStorage.getItem('slop_bgm_vol') || '0.6');
     this.sfxVolume = parseFloat(localStorage.getItem('slop_sfx_vol') || '0.7');
     this.masterGain = null;
@@ -56,8 +58,9 @@ class SoundFX {
     }
   }
 
-  toggleMute() {
-    this.muted = !this.muted;
+  setMuted(on) {
+    this.muted = !!on;
+    try { localStorage.setItem('slop_muted', this.muted ? '1' : '0'); } catch (_) {}
     if (this.muted) {
       this.stopAllBgm();
     } else {
@@ -67,6 +70,10 @@ class SoundFX {
       this.masterGain.gain.setValueAtTime(this.muted ? 0 : this.sfxVolume, this.ctx.currentTime);
     }
     return this.muted;
+  }
+
+  toggleMute() {
+    return this.setMuted(!this.muted);
   }
 
   // Play one looping BGM track (key of BGM_TRACKS), pausing all others
