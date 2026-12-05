@@ -907,6 +907,16 @@
     return { root };
   };
 
+  BUILDERS.torch = () => {
+    const root = new THREE.Group();
+    cyl(root, 5.5, 7, 5, '#64748b', 0, 0, 0, 8);
+    cyl(root, 1.8, 2.2, 26, '#2c3038', 0, 5, 0, 8);
+    cyl(root, 3.2, 3.2, 2.5, '#3a3f47', 0, 18, 0, 8);
+    cyl(root, 8.5, 4.2, 8, '#2c3038', 0, 31, 0, 8);
+    cyl(root, 7.2, 7.2, 2, glow('#f97316', 1.2), 0, 38, 0, 8);
+    return { root };
+  };
+
   BUILDERS.crates = (variant = 0) => {
     const root = new THREE.Group();
     const crate = (x, y, z, s) => {
@@ -986,6 +996,96 @@
     box(root, 1.6, 2, 0.4, '#1e293b', 0, 11, 9.1);
     return { root };
   };
+
+  // ---- Hexagon Treasury (walk-in personal storage building) ----
+  const TREASURY_R_3D = 2.4 * TILE;
+  function buildTreasuryHex(interior) {
+    const root = new THREE.Group();
+    const R = TREASURY_R_3D;
+    const F = 6, WALL_H = 54, T = 5;
+    // Hexagonal stone plinth / floor (rotation.y = 0 aligns flat faces on +x/-x, facing right toward the fountain)
+    cyl(root, R + 3, R + 5, F, '#64748b', 0, 0, 0, 6);
+    cyl(root, R - 1, R - 1, 1.5, interior ? '#cbd5e1' : '#94a3b8', 0, F, 0, 6);
+    if (interior) {
+      cyl(root, R * 0.54, R * 0.54, 0.8, '#991b1b', 0, F + 1.5, 0, 6);
+      cyl(root, R * 0.44, R * 0.44, 0.9, '#eab308', 0, F + 1.5, 0, 6);
+    }
+
+    // 6 hexagon vertices (pointy-top in x,z: edge 5 is +x East/right facing the fountain)
+    const verts = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3 + Math.PI / 6;
+      verts.push([Math.cos(a) * R, Math.sin(a) * R]);
+    }
+    const addWallSeg = (x0, z0, x1, z1, h, col) => {
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      const ang = Math.atan2(z1 - z0, x1 - x0);
+      const g = new THREE.Group();
+      g.position.set((x0 + x1) / 2, F, (z0 + z1) / 2);
+      g.rotation.y = -ang;
+      box(g, len, h, T, col, 0, 0, 0);
+      box(g, len + 1, 4, T + 1, '#d97706', 0, h - 4, 0);
+      root.add(g);
+    };
+    // Corner pillars
+    for (let i = 0; i < 6; i++) {
+      const h = interior && (i === 0 || i === 1 || i === 5) ? 14 : WALL_H + 2;
+      cyl(root, 4.5, 5, h, '#e2e8f0', verts[i][0], F, verts[i][1], 6);
+    }
+    // 6 walls: in interior mode, front/street-side walls are low stubs so hero & treasurer stay visible
+    for (let i = 0; i < 6; i++) {
+      const [x0, z0] = verts[i], [x1, z1] = verts[(i + 1) % 6];
+      const isFront = i === 5;
+      const isBack = i === 2 || i === 3 || i === 4;
+      const h = interior ? (isBack ? WALL_H : 12) : WALL_H;
+      if (isFront) {
+        const doorW = 1.3 * TILE;
+        const minZ = Math.min(z0, z1), maxZ = Math.max(z0, z1);
+        const g0 = -doorW / 2, g1 = doorW / 2;
+        if (g0 > minZ) addWallSeg(x0, minZ, x0, g0, h, '#e2e8f0');
+        if (g1 < maxZ) addWallSeg(x0, g1, x0, maxZ, h, '#e2e8f0');
+        if (!interior) {
+          // Golden archway lintel & vault crest above the right (+x) doorway
+          box(root, T + 2, 12, doorW + 10, '#d97706', x0, 42, 0);
+          box(root, T + 3, 8, doorW + 4, '#1e3a8a', x0, 44, 0);
+          box(root, 4, 10, 14, '#facc15', x0 + 2, 45, 0);
+          box(root, 6, 42, 6, '#facc15', x0, F, g0);
+          box(root, 6, 42, 6, '#facc15', x0, F, g1);
+        }
+      } else {
+        addWallSeg(x0, z0, x1, z1, h, '#cbd5e1');
+      }
+    }
+
+    if (interior) {
+      // Vault chests & gold stacks inside along the back (-x / -z) walls
+      const addMiniChest = (cx, cz, rotY) => {
+        const cg = new THREE.Group();
+        cg.position.set(cx, F + 1.5, cz);
+        cg.rotation.y = rotY;
+        box(cg, 20, 12, 14, '#78350f', 0, 0, 0);
+        box(cg, 21, 5, 15, '#92400e', 0, 12, 0);
+        box(cg, 2.2, 17, 15.2, '#facc15', -6, 0, 0);
+        box(cg, 2.2, 17, 15.2, '#facc15', 6, 0, 0);
+        box(cg, 4, 4, 1.2, '#facc15', 0, 10, 7.6);
+        root.add(cg);
+      };
+      addMiniChest(-48, -42, 0.8);
+      addMiniChest(24, -62, 0.0);
+      // Gold coin piles beside the chests
+      cyl(root, 8, 12, 6, '#facc15', -64, F + 1.5, 14, 8);
+      cyl(root, 7, 10, 5, '#eab308', -20, F + 1.5, -66, 8);
+    } else {
+      // Steep hexagonal royal-blue roof with golden trim & spire
+      cyl(root, R + 12, R + 14, 5, '#d97706', 0, F + WALL_H, 0, 6);
+      cyl(root, 14, R + 10, 44, '#1e3a8a', 0, F + WALL_H + 5, 0, 6);
+      cyl(root, 2, 16, 16, '#facc15', 0, F + WALL_H + 49, 0, 6);
+      sphere(root, 5, '#fef08a', 0, F + WALL_H + 67, 0, 8);
+    }
+    return { root };
+  }
+  BUILDERS.treasury = () => buildTreasuryHex(false);
+  BUILDERS.treasury_interior = () => buildTreasuryHex(true);
 
   // Market stalls south of the east-west boulevard (y 18-22) turn to face it
   const BOULEVARD_MID_Y = 20.5;

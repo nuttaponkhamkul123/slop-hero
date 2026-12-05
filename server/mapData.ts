@@ -111,9 +111,22 @@ export function generateMap(): MapData {
   [[16.6, 16.6], [24.4, 16.6], [16.6, 24.4], [24.4, 24.4]].forEach(([x, y], i) => add({ id: `torch_${i + 1}`, x, y, type: 'torch', collidable: false }));
   [[18.3, 18.3], [22.2, 18.3], [18.3, 22.2], [22.2, 22.2]].forEach(([x, y], i) => add({ id: `plaza_flowers_${i}`, x, y, type: 'flower_bed', variant: i % 3, collidable: true, radius: 0.45 }));
 
-  // ---- the three town NPCs & personal storage chest ----
+  // ---- the town NPCs & Hexagon Treasury (walk-in personal storage) ----
   add({ id: 'npc_merchant', x: 16.2, y: 19.6, type: 'merchant', name: 'Olaf the Trader', collidable: true, radius: 1.0 });
-  add({ id: 'town_personal_chest', x: 15.6, y: 17.1, type: 'personal_chest', name: 'Personal Storage Chest', collidable: true, radius: 0.8 });
+  const TREASURY_POS = { x: 14.5, y: 13.6 };
+  add({
+    id: 'town_treasury',
+    x: TREASURY_POS.x,
+    y: TREASURY_POS.y,
+    type: 'treasury',
+    name: 'Royal Treasury',
+    collidable: false,
+    radius: 2.4,
+    rooms: HOUSES.treasuryRooms(TREASURY_POS.x, TREASURY_POS.y),
+    box: HOUSES.treasuryBox(TREASURY_POS.x, TREASURY_POS.y)
+  });
+  for (const s of HOUSES.treasuryWalls(TREASURY_POS.x, TREASURY_POS.y)) walls.push(s);
+  add({ id: 'npc_treasurer', x: TREASURY_POS.x - 0.65, y: TREASURY_POS.y, type: 'treasurer', name: 'Aldric the Treasurer', collidable: true, radius: 0.65 });
   add({ id: 'npc_enchanter', x: 23.8, y: 23.4, type: 'enchanter', name: 'Valka the Enchanter', collidable: true, radius: 1.0 });
   add({ id: 'npc_blacksmith', x: 16.2, y: 23.4, type: 'blacksmith', name: 'Brom the Master Smith', collidable: true, radius: 1.0 });
 

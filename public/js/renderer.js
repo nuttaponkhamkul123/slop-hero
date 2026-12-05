@@ -11762,8 +11762,8 @@ class IsometricRenderer {
         renderList.push({
           type: 'obstacle',
           data: obs,
-          // a walk-in house you stand in is drawn as its room, under everyone in it
-          depth: obs.type === 'house' && this.insideHouse(obs) ? -1e9 : Isometric.getDepth(obs.x, obs.y, 0, 10)
+          // a walk-in house or treasury you stand in is drawn as its room, under everyone in it
+          depth: (obs.type === 'house' || obs.type === 'treasury') && this.insideHouse(obs) ? -1e9 : Isometric.getDepth(obs.x, obs.y, 0, 10)
         });
       }
     }
@@ -13279,11 +13279,12 @@ class IsometricRenderer {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     if (obs.type === 'torch') this.drawFloorFireLight(ctx, screen.x, screen.y, z, obs.x * 3.7 + obs.y * 5.3);
-    if (obs.type === 'house' && obs.rooms) {
-      // Walk-in houses: standing inside, the room shows (floor, back walls, furniture) under
-      // a ghost of the shell; standing behind one, the house turns see-through so you stay in view
+    if ((obs.type === 'house' || obs.type === 'treasury') && obs.rooms) {
+      // Walk-in buildings: standing inside, the room shows (floor, back walls, furniture) under
+      // a ghost of the shell; standing behind one, the building turns see-through so you stay in view
       const inside = this.insideHouse(obs);
-      const room = inside ? PP.sprite('house_interior', variant) : null;
+      const interiorType = obs.type === 'treasury' ? 'treasury_interior' : 'house_interior';
+      const room = inside ? PP.sprite(interiorType, variant) : null;
       if (room) ctx.drawImage(room.img, Math.round(screen.x - room.ax * P), Math.round(screen.y - room.ay * P), room.img.width * P, room.img.height * P);
       const fade = inside ? (room ? 0.14 : 0.35) : this.behindHouse(obs, x0, y0, spr.img.width * P, spr.img.height * P) ? 0.45 : 1;
       if (fade < 1) {
@@ -13295,6 +13296,15 @@ class IsometricRenderer {
       }
       ctx.globalAlpha = obs._fade !== undefined ? obs._fade : 1;
       ctx.drawImage(spr.img, x0, y0, spr.img.width * P, spr.img.height * P);
+      if (obs.type === 'treasury' && !inside) {
+        ctx.globalAlpha = 1;
+        ctx.font = '15px "DotGothic16", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#000';
+        ctx.fillText('Royal Treasury [Personal Storage]', screen.x + 1, y0 - 8 * z + 1);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText('Royal Treasury [Personal Storage]', screen.x, y0 - 8 * z);
+      }
       ctx.restore();
       return;
     }
@@ -13361,6 +13371,31 @@ class IsometricRenderer {
 
     // invisible blockers (e.g. the rock mound of the Eternal Rift cave, drawn by the portal itself)
     if (obs.type === 'collider') return;
+
+    if (obs.type === 'treasurer') {
+      const t = this.animations.time;
+      let top = screen.y - 60 * z;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(screen.x, screen.y, 13 * z, 6.5 * z, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (window.PixelMobs && window.PixelMobs.hasNpc('treasurer')) {
+        const img = window.PixelMobs.npcFrame('treasurer', t, 0);
+        const s = PIXEL_HERO_SCALE * z;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, Math.round(screen.x - img.anchorX * s), Math.round(screen.y - img.anchorY * s), img.width * s, img.height * s);
+        top = screen.y - (img.anchorY - img.top) * s;
+      }
+      ctx.font = '15px "DotGothic16", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#000';
+      ctx.fillText('Aldric the Treasurer [Personal Chest]', screen.x + 1, top - 8 * z + 1);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('Aldric the Treasurer [Personal Chest]', screen.x, top - 8 * z);
+      ctx.restore();
+      return;
+    }
 
     if (obs.type === 'dungeon_door') {
       this.drawDungeonDoor(ctx, obs, z);

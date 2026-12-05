@@ -2659,10 +2659,10 @@ document.addEventListener('DOMContentLoaded', () => {
           else socket.emit('player_input', { type: 'click_move', x: riftGate.x, y: riftGate.y + 1 });
           return;
         }
-        const personalChest = townObstacles.find(o => o.id === 'town_personal_chest' || o.type === 'personal_chest') || { x: 15.6, y: 17.1 };
-        if (Math.hypot(personalChest.x - worldPos.x, personalChest.y - worldPos.y) < 1.3) {
-          if (Math.hypot(personalChest.x - localPlayer.x, personalChest.y - localPlayer.y) <= 3.5) openPersonalChestModal();
-          else socket.emit('player_input', { type: 'click_move', x: personalChest.x, y: personalChest.y + 0.8 });
+        const treasurer = townObstacles.find(o => o.id === 'npc_treasurer' || o.type === 'treasurer');
+        if (treasurer && Math.hypot(treasurer.x - worldPos.x, treasurer.y - worldPos.y) < 1.3) {
+          if (Math.hypot(treasurer.x - localPlayer.x, treasurer.y - localPlayer.y) <= 3.5) openPersonalChestModal();
+          else socket.emit('player_input', { type: 'click_move', x: treasurer.x + 1.0, y: treasurer.y });
           return;
         }
         const clickDistToMerchant = Math.hypot(merchant.x - worldPos.x, merchant.y - worldPos.y);

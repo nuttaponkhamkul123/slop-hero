@@ -650,17 +650,22 @@
 
 
     torch() {
-      const W = 20, H = 40, cx = 9.5;
-      const img = paint(W, H, (x, y) => {
-        const dx = x - cx;
-        if (y >= 3 && y <= 4 && Math.abs(dx) <= 6.5) return q(EMBER, 2 + hash2(x, y) * 2, x, y); // coals
-        if (y >= 4 && y <= 9 && Math.abs(dx) <= 6.5 - (y - 4) * 0.7) return q(IRON, 3 - dx * 0.25 + (y === 4 ? 1 : 0), x, y);
-        if (y >= 22 && y <= 23 && Math.abs(dx) <= 2.5) return IRON[3];
-        if (y >= 10 && y <= 34 && Math.abs(dx) <= 1.2) return q(IRON, 2.6 - dx * 1.2, x, y);
-        if (y >= 34 && y <= 37 && Math.abs(dx) <= 5 - (37 - y) * 0.5) return q(STONE, 2.5 - dx * 0.2, x, y);
-        return null;
-      }, '#08080a', { cx: 10, cy: 37, rx: 7, ry: 2.5 });
-      return { img, ax: 10, ay: 37, flameY: 3 };
+      const s = baked('torch', 0, () => {
+        const W = 20, H = 40, cx = 9.5;
+        const ell = (x, y, ex, ey, rx, ry) => ((x + 0.5 - ex) / rx) ** 2 + ((y + 0.5 - ey) / ry) ** 2;
+        const img = paint(W, H, (x, y) => {
+          const dx = x - cx;
+          if (ell(x, y, cx + 0.5, 5, 6.5, 3) <= 1) return q(EMBER, 2.5 + hash2(x, y) * 1.8, x, y);
+          if (y >= 5 && y <= 11 && Math.abs(dx) <= 6.5 - (y - 5) * 0.65) return q(IRON, 3 - dx * 0.25 + (y === 5 ? 1 : 0), x, y);
+          if (ell(x, y, cx + 0.5, 23, 2.6, 1.3) <= 1) return IRON[3];
+          if (y >= 11 && y <= 34 && Math.abs(dx) <= 1.2) return q(IRON, 2.6 - dx * 1.2, x, y);
+          if (ell(x, y, cx + 0.5, 36, 5.2, 2.6) <= 1) return q(STONE, 2.8 - dx * 0.2 - (y > 36 ? 0.8 : 0), x, y);
+          return null;
+        }, '#08080a', { cx: 10, cy: 37, rx: 7, ry: 3 });
+        return { img, ax: 10, ay: 37, flameY: 4 };
+      });
+      if (s && s.flameY === undefined) s.flameY = Math.max(2, s.ay - 35);
+      return s;
     },
 
     fountain() {
@@ -1101,6 +1106,8 @@
     house(v) { return baked('house', v, buildHouse); },
     // the room inside a walk-in house (shown while you stand in it); no 2D fallback
     house_interior(v) { return baked('house_interior', v, () => null); },
+    treasury(v) { return baked('treasury', v, buildHouse); },
+    treasury_interior(v) { return baked('treasury_interior', v, () => null); },
 
     gate_tower() {
       const W = 38, H = 88, cx = 18.5;
@@ -1154,22 +1161,23 @@
     },
 
     lamp_post() {
-      const W = 18, H = 52, cx = 8.5;
-      const img = paint(W, H, (x, y) => {
-        const dx = x - cx;
-        if (y >= 3 && y <= 4 && Math.abs(dx) <= 5) return q(IRON, 4, x, y);                         // cap
-        if (y >= 5 && y <= 7 && Math.abs(dx) <= 3 - (y - 5) * 0.2) return q(IRON, 3, x, y);
-        if (y >= 8 && y <= 19 && Math.abs(dx) <= 5) {                                              // lantern box
-          if (Math.abs(dx) >= 4.5 || y === 19) return q(IRON, 3.4 - dx * 0.2, x, y);
-          return q(WARM, 3.4 + (1 - Math.abs(dx) / 5) * 1.2, x, y);
-        }
-        if (y >= 20 && y <= 22 && Math.abs(dx) <= 4) return q(IRON, 3 - dx * 0.2, x, y);
-        if (y >= 23 && y <= 44 && Math.abs(dx) <= 1.2) return q(IRON, 3 - dx * 1.2, x, y);         // post
-        if (y >= 38 && y <= 40 && Math.abs(dx) <= 2.6) return q(IRON, 3.6, x, y);
-        if (y >= 45 && y <= 48 && Math.abs(dx) <= 4.6 - (48 - y) * 0.4) return q(STONE, 3 - dx * 0.2, x, y);
-        return null;
-      }, '#08080a', { cx: 9, cy: 47, rx: 7, ry: 2.5 });
-      return { img, ax: 9, ay: 47, flameY: 12 };
+      return baked('lamp_post', 0, () => {
+        const W = 24, H = 54, cx = 8.5;
+        const ell = (x, y, ex, ey, rx, ry) => ((x + 0.5 - ex) / rx) ** 2 + ((y + 0.5 - ey) / ry) ** 2;
+        const img = paint(W, H, (x, y) => {
+          const dx = x - cx;
+          if (y >= 6 && y <= 8 && x >= 9 && x <= 18) return q(IRON, 3.6, x, y);
+          if (y >= 9 && y <= 13 && Math.abs(x - 16.5) <= (y - 8) * 0.9) return q(IRON, 3.4 - (x - 16.5) * 0.2, x, y);
+          if (y >= 14 && y <= 23 && Math.abs(x - 16.5) <= 3.5) {
+            if (Math.abs(x - 16.5) >= 2.8 || y === 23) return q(IRON, 3.2 - (x - 16.5) * 0.2, x, y);
+            return q(WARM, 3.6 + (1 - Math.abs(x - 16.5) / 3.5) * 1.2, x, y);
+          }
+          if (y >= 8 && y <= 46 && Math.abs(dx) <= 1.2) return q(IRON, 3 - dx * 1.2, x, y);
+          if (ell(x, y, cx + 0.5, 48, 4.8, 2.4) <= 1) return q(STONE, 3 - dx * 0.2 - (y > 48 ? 0.7 : 0), x, y);
+          return null;
+        }, '#08080a', { cx: 9, cy: 49, rx: 7, ry: 3 });
+        return { img, ax: 9, ay: 49 };
+      });
     },
 
     crates(v) {
@@ -1508,8 +1516,8 @@
   for (const t of Object.keys(ISO)) for (let v = 0; v < 3; v++) warm.push(() => sprite(t, v));
   for (const t of ['oak_tree', 'pine_tree']) for (let v = 0; v < 3; v++) warm.push(() => isoTree(t, v));
   // the town's baked structures (10-40 ms each): the booths, towers and furniture, then every house build
-  for (const [t, vs] of [['merchant', [0]], ['blacksmith', [0]], ['enchanter', [0]], ['market_stall', [0, 1, 2, 3, 4, 5, 6, 7]],
-    ['gate_tower', [0]], ['corner_keep', [0]], ['crates', [0, 1]], ['flower_bed', [0, 1, 2]], ['bench', [0]], ['well', [0]]]) {
+  for (const [t, vs] of [['merchant', [0]], ['blacksmith', [0]], ['enchanter', [0]], ['treasury', [0]], ['treasury_interior', [0]], ['market_stall', [0, 1, 2, 3, 4, 5, 6, 7]],
+    ['gate_tower', [0]], ['corner_keep', [0]], ['crates', [0, 1]], ['flower_bed', [0, 1, 2]], ['bench', [0]], ['well', [0]], ['lamp_post', [0]], ['torch', [0]]]) {
     for (const v of vs) warm.push(() => sprite(t, v));
   }
   for (let v = 0; v < 18; v++) warm.push(() => sprite('house', v));

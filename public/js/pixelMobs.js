@@ -952,6 +952,30 @@
           far: [6, -19, -7]
         });
       }
+    },
+    // Aldric the Treasurer: royal-blue & gold-trimmed robes, holding a golden vault key
+    treasurer: {
+      W: 64, H: 92, AX: 32, AY: 84, view: 'front', period: 4, frames: 16,
+      draw(S, t) {
+        const w = t * Math.PI * 2;
+        human(S, {
+          broad: 1.06, robe: M.robe, hairBack: true,
+          skin: M.skinOlaf, hair: M.silver, brow: M.silver.d, beard: M.silver, moustache: M.silver,
+          torso: M.robe, sleeve: M.robe, apron: M.gemGold, belt: M.gemGold, buckle: M.gemGold.h,
+          hat: (S2, head) => {
+            S2.ball(V3(head, [0, -3.4, 0], 1), 6.2, M.hatPurple, { sy: 0.72, spec: true, bias: 0.45 });
+            S2.ball(V3(head, [0, -1.6, 0], 1), 6.8, M.gemGold, { sy: 0.25, spec: true, bias: 0.5 });
+          },
+          tool: (S2, hand) => {
+            S2.limb(V3(hand, [0, -10, 0], 1), V3(hand, [0, 8, 0], 1), 1.0, 1.0, M.gemGold, { spec: true, bias: 0.4 });
+            S2.ball(V3(hand, [0, -12 + Math.sin(w * 2) * 0.4, 0], 1), 2.8, M.gemGold.h, { spec: true, bias: 0.5 });
+          }
+        }, {
+          bob: Math.sin(w) * 0.4, glow: true,
+          near: [8, -22, 6],
+          far: [6, -19, -6]
+        });
+      }
     }
   };
 
