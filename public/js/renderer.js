@@ -1877,7 +1877,7 @@ class IsometricRenderer {
       colossus_strike: 0.85,
       death_blossom: 0.85,
       chain_lightning: 0.55,
-      blade_charge: 0.45,
+      blade_charge: 0.28,
       arcane_blink: 0.5,
       shadow_dash: 0.45,
       shadowstep: 0.45,
@@ -1985,12 +1985,9 @@ class IsometricRenderer {
       this.addParticles(fx.x, fx.y, 'dust', 22);
       this.triggerScreenShake(11, 0.26);
     } else if (fx.type === 'blade_charge') {
-      if (fx.playerId) this.triggerDashAnimation({ playerId: fx.playerId, duration: 350, facing: fx.facing });
-      this.addParticles(fx.startX || fx.x, fx.startY || fx.y, 'slash', 32);
-      this.addParticles(fx.startX || fx.x, fx.startY || fx.y, 'wind', 24);
-      this.addParticles(fx.x, fx.y, 'spark', 36);
-      this.addParticles(fx.x, fx.y, 'slash', 28);
-      this.triggerScreenShake(9, 0.22);
+      if (fx.playerId) this.triggerDashAnimation({ playerId: fx.playerId, duration: 240, facing: fx.facing });
+      this.addParticles(fx.startX || fx.x, fx.startY || fx.y, 'dust', 6, { speed: 1.2 });
+      this.addParticles(fx.x, fx.y, 'dust', 6, { speed: 1.4 });
     } else if (fx.type === 'earthshaker') {
       this.addParticles(fx.x, fx.y, 'earth', 55);
       this.addParticles(fx.x, fx.y, 'spark', 38);
@@ -11094,10 +11091,12 @@ class IsometricRenderer {
       this.addParticles(px, py, 'fire', 2, { speed: 1.2, z: 0.1 });
       if (Math.random() < 0.6) this.addParticles(px, py, 'spark', 1, { speed: 2.0 });
     } else if (fx.type === 'blade_charge') {
-      const p = Math.random();
-      const px = (fx.startX || fxX) * (1 - p) + fxX * p;
-      const py = (fx.startY || fxY) * (1 - p) + fxY * p;
-      this.addParticles(px, py, 'spark', 1, { speed: 1.5 });
+      if (Math.random() < 0.35) {
+        const p = Math.random();
+        const px = (fx.startX || fxX) * (1 - p) + fxX * p;
+        const py = (fx.startY || fxY) * (1 - p) + fxY * p;
+        this.addParticles(px, py, 'dust', 1, { speed: 0.8 });
+      }
     } else if (fx.type === 'earthshaker') {
       const angle = Math.random() * Math.PI * 2;
       const r = (fx.radius || 3.4) * Math.random();
@@ -21108,59 +21107,7 @@ class IsometricRenderer {
           ctx.restore();
 
         } else if (fx.type === 'blade_charge') {
-          // Warrior Blade Charge - Golden Steel Rush Streak & Sonic Boom
-          const p1 = Isometric.worldToScreen(fx.startX || fx.x, fx.startY || fx.y, 0.4, this.camera, this.viewW, this.viewH);
-          const p2 = Isometric.worldToScreen(fx.x, fx.y, 0.4, this.camera, this.viewW, this.viewH);
-
-          ctx.save();
-          // Outer Gold Glow Speed Tunnel
-          ctx.beginPath();
-          ctx.moveTo(p1.x, p1.y);
-          ctx.lineTo(p2.x, p2.y);
-          ctx.strokeStyle = `rgba(245, 158, 11, ${alpha * 0.85})`;
-          ctx.lineWidth = 14 * z;
-          ctx.lineCap = 'round';
-          ctx.stroke();
-
-          // Inner Gleaming Steel Laser Beam
-          ctx.beginPath();
-          ctx.moveTo(p1.x, p1.y);
-          ctx.lineTo(p2.x, p2.y);
-          ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.98})`;
-          ctx.lineWidth = 5 * z;
-          ctx.stroke();
-
-          // Sonic Boom Rings along the dash path
-          const midX = (p1.x + p2.x) * 0.5;
-          const midY = (p1.y + p2.y) * 0.5;
-          const dx = p2.x - p1.x;
-          const dy = p2.y - p1.y;
-          const len = Math.hypot(dx, dy) || 1;
-          const px = -dy / len;
-          const py = dx / len;
-          const cutSize = 18 * z;
-
-          for (let c = -1; c <= 1; c++) {
-            const cx = midX + (dx / len) * (c * 15 * z);
-            const cy = midY + (dy / len) * (c * 15 * z);
-            ctx.beginPath();
-            ctx.moveTo(cx - px * cutSize, cy - py * cutSize);
-            ctx.lineTo(cx + px * cutSize, cy + py * cutSize);
-            ctx.strokeStyle = `rgba(254, 240, 138, ${alpha * 0.95})`;
-            ctx.lineWidth = 3.5 * z;
-            ctx.stroke();
-          }
-
-          // Impact shockwave flare at destination
-          const flareRad = 28 * z * progress;
-          ctx.beginPath();
-          ctx.ellipse(p2.x, p2.y, flareRad, flareRad * 0.5, 0, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(251, 191, 36, ${alpha * 0.7})`;
-          ctx.fill();
-          ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.9})`;
-          ctx.lineWidth = 2.5 * z;
-          ctx.stroke();
-          ctx.restore();
+          // Roll skill: no beam effect
 
         } else if (fx.type === 'earthshaker') {
           // Warrior Earthshaker Slam - Molten Magma Fissures & Ground Shatter

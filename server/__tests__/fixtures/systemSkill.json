@@ -3604,13 +3604,13 @@
       }
     },
     "blade_charge dash none none": {
-      "hash": "46b8cf2fb4e179",
-      "events": 14,
-      "mobHp": 124346,
+      "hash": "b5596210f94f5a",
+      "events": 12,
+      "mobHp": 124714,
       "dead": 2,
       "mp": 490,
       "hpP": 250,
-      "x": 14.75,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,
@@ -3620,13 +3620,13 @@
       }
     },
     "blade_charge dash none mob": {
-      "hash": "5bd3dd7fb00cf4",
-      "events": 15,
-      "mobHp": 124331,
+      "hash": "87007049a0cd97",
+      "events": 13,
+      "mobHp": 124726,
       "dead": 2,
       "mp": 490,
       "hpP": 250,
-      "x": 14.75,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,
@@ -3636,13 +3636,13 @@
       }
     },
     "blade_charge dash none ground": {
-      "hash": "3f670696262a14",
-      "events": 15,
-      "mobHp": 124335,
+      "hash": "bf593ef1c0f78d",
+      "events": 13,
+      "mobHp": 124708,
       "dead": 2,
       "mp": 490,
       "hpP": 250,
-      "x": 14.75,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,
@@ -3652,13 +3652,13 @@
       }
     },
     "blade_charge dash flame mob": {
-      "hash": "3211880c99a73b",
-      "events": 15,
-      "mobHp": 124120,
+      "hash": "c5eaf80665afc4",
+      "events": 13,
+      "mobHp": 124641,
       "dead": 2,
       "mp": 490,
       "hpP": 250,
-      "x": 14.75,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,
@@ -3668,13 +3668,13 @@
       }
     },
     "blade_charge dash flame ground": {
-      "hash": "54731b5e6bf0ae",
-      "events": 15,
-      "mobHp": 124238,
+      "hash": "a91b3641cd21be",
+      "events": 13,
+      "mobHp": 124683,
       "dead": 2,
       "mp": 490,
       "hpP": 250,
-      "x": 14.75,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,
@@ -3684,13 +3684,13 @@
       }
     },
     "blade_charge dash frost mob": {
-      "hash": "ece3623a2a66d1",
-      "events": 15,
-      "mobHp": 124318,
+      "hash": "24a18954fc03b0",
+      "events": 13,
+      "mobHp": 124714,
       "dead": 2,
       "mp": 490,
       "hpP": 250,
-      "x": 14.75,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,
@@ -3700,13 +3700,13 @@
       }
     },
     "blade_charge dash frost ground": {
-      "hash": "c376dfb7ce85a1",
-      "events": 15,
-      "mobHp": 124283,
+      "hash": "f9103d53675730",
+      "events": 13,
+      "mobHp": 124703,
       "dead": 2,
       "mp": 490,
       "hpP": 250,
-      "x": 14.75,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,
@@ -3716,13 +3716,13 @@
       }
     },
     "blade_charge dash tempest mob": {
-      "hash": "f1bd5f72ba5d76",
-      "events": 15,
-      "mobHp": 124231,
+      "hash": "10940e17613be7",
+      "events": 13,
+      "mobHp": 124670,
       "dead": 2,
       "mp": 490,
       "hpP": 250,
-      "x": 14.75,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,
@@ -3732,13 +3732,13 @@
       }
     },
     "blade_charge dash tempest ground": {
-      "hash": "564af65167b140",
-      "events": 15,
-      "mobHp": 124202,
+      "hash": "185e5cd245b08c",
+      "events": 13,
+      "mobHp": 124683,
       "dead": 2,
       "mp": 490,
       "hpP": 250,
-      "x": 14.75,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,
@@ -3748,13 +3748,13 @@
       }
     },
     "blade_charge dash vampiric mob": {
-      "hash": "51f413fc72f9a3",
-      "events": 16,
-      "mobHp": 124403,
+      "hash": "20f6e8b0198cdb",
+      "events": 14,
+      "mobHp": 124758,
       "dead": 2,
       "mp": 490,
-      "hpP": 282,
-      "x": 14.75,
+      "hpP": 273,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,
@@ -3764,13 +3764,13 @@
       }
     },
     "blade_charge dash vampiric ground": {
-      "hash": "27792162d73010",
-      "events": 16,
-      "mobHp": 124392,
+      "hash": "b31609c12560bc",
+      "events": 14,
+      "mobHp": 124745,
       "dead": 2,
       "mp": 490,
-      "hpP": 282,
-      "x": 14.75,
+      "hpP": 273,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,
@@ -3780,13 +3780,13 @@
       }
     },
     "blade_charge slot2 low mana": {
-      "hash": "47a55302ec7f57",
-      "events": 15,
-      "mobHp": 124399,
+      "hash": "cbca77090fb63f",
+      "events": 13,
+      "mobHp": 124747,
       "dead": 2,
       "mp": 10,
       "hpP": 250,
-      "x": 14.75,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,
@@ -3796,13 +3796,13 @@
       }
     },
     "blade_charge alone, no ally": {
-      "hash": "4560950c55b23a",
-      "events": 15,
-      "mobHp": 124339,
+      "hash": "abd076c2b512c1",
+      "events": 13,
+      "mobHp": 124728,
       "dead": 2,
       "mp": 490,
       "hpP": 250,
-      "x": 14.75,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,
@@ -3812,13 +3812,13 @@
       }
     },
     "blade_charge in a party": {
-      "hash": "7aacd8d1d571e7",
-      "events": 15,
-      "mobHp": 124179,
+      "hash": "cb3e72149d428f",
+      "events": 13,
+      "mobHp": 124647,
       "dead": 2,
       "mp": 490,
       "hpP": 250,
-      "x": 14.75,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 1.2,
@@ -3828,14 +3828,14 @@
       }
     },
     "blade_charge moving, with talents and gear": {
-      "hash": "454f4bc4577309",
+      "hash": "3250e013e1fb86",
       "events": 10,
-      "mobHp": 124139,
+      "mobHp": 124386,
       "dead": 1,
       "mp": 490,
       "hpP": 274,
-      "x": 8.49791811142002,
-      "y": 5.4937543342600605,
+      "x": 9.209430584957905,
+      "y": 7.628291754873716,
       "cds": {
         "slot1": 0,
         "slot2": 0,

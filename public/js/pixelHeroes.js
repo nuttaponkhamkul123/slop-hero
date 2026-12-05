@@ -317,10 +317,15 @@
   function projectSkeleton(sk, p, phi) {
     const c = Math.cos(phi), s = Math.sin(phi);
     const twoHand = !!p.twoHand;
+    const hasHandZ = p.handZ !== undefined;
+    const wTilt = p.wpnZ !== undefined ? p.wpnZ : WEAPON_TILT;
     // legs a little wider than the hips so they read as two legs, not one column
     const Z = {
-      shF: 3.6, shB: -3.6, elbowF: 4.4, elbowB: twoHand ? 2.4 : -4.4,
-      handF: twoHand ? 1.2 : 4.2, handB: twoHand ? 0.6 : -4.2,
+      shF: 3.6, shB: -3.6,
+      elbowF: hasHandZ ? p.handZ + 2.5 : 4.4,
+      elbowB: twoHand ? (hasHandZ ? p.handZ - 1.5 : 2.4) : -4.4,
+      handF: hasHandZ ? p.handZ : (twoHand ? 1.2 : 4.2),
+      handB: twoHand ? (hasHandZ ? p.handZ - wTilt * 1.5 : 0.6) : -4.2,
       hipF: 2.9, hipB: -2.9, kneeF: 3.3, kneeB: -3.3, ankleF: 3.5, ankleB: -3.5
     };
     const LEG = { kneeF: 1, ankleF: 1, kneeB: 1, ankleB: 1 };
@@ -333,7 +338,7 @@
     }
     // how long a unit weapon still looks after the turn (1 = side-on)
     const fore = (v, z) => Math.max(MIN_FORESHORTEN, Math.min(1, Math.hypot(...P(v, z))));
-    sk.wlen = fore(sk.wdir, WEAPON_TILT);
+    sk.wlen = fore(sk.wdir, wTilt);
     sk.wlenB = fore(sk.wdirB, -WEAPON_TILT);
     sk.up = D(sk.up, 0);
     sk.side = [-sk.up[1], sk.up[0]];
@@ -341,7 +346,7 @@
     sk.hlat = [-sk.hup[1], sk.hup[0]];   // true left-right axis of the head
     sk.phi = phi;
     sk.hside = isFrontal(sk) ? [sk.hlat[0] * HEAD_TURN_SQUASH, sk.hlat[1] * HEAD_TURN_SQUASH] : sk.hlat;
-    sk.wdir = D(sk.wdir, WEAPON_TILT);
+    sk.wdir = D(sk.wdir, wTilt);
     sk.wdirB = D(sk.wdirB, -WEAPON_TILT);
     sk.fwd = norm([c, s * DEPTH_K]); // where a planted boot points
   }
@@ -3811,7 +3816,7 @@
       const base = { hip: [0, -19], lean: 0.06, head: 0, footF: [5, 0], footB: [-4, 0], handF: [6, -17.5], twoHand: true, wpn: 0.85, cape: 0.15 };
       const P = o => Object.assign({}, base, o);
       return {
-        idle: { frames: 12, loop: true, pose: ph => idleBreath(P, base, ph, (w, br) => ({ wpn: base.wpn + 0.025 * br, cape: 0.15 + 0.05 * Math.sin(w + 1) })) },
+        idle: { frames: 12, loop: true, pose: ph => idleBreath(P, base, ph, (w, br) => ({ wpn: base.wpn + 0.025 * br, handZ: 2.6, wpnZ: 0.45, cape: 0.15 + 0.05 * Math.sin(w + 1) })) },
         // hip drops on each footfall and rises in flight; the free arm pumps hard
         run: { frames: 12, loop: true, pose: ph => { const s = Math.sin(ph * Math.PI * 2); return P(Object.assign(runFeet(ph, 8.5, 8), { hip: [1, -17.6 + 1.3 * Math.cos(ph * Math.PI * 4)], lean: 0.42 + 0.04 * Math.cos(ph * Math.PI * 4), head: -0.12 - 0.05 * Math.cos(ph * Math.PI * 4 - 0.8), twoHand: false, handF: [2 + s * 3.5, -19.5 - s], wpn: 0.75 + s * 0.2, handB: [4 - s * 7.5, -23.5 + Math.abs(s) * 2 - Math.max(0, -s) * 2], cape: 1 })); } },
         // Overhead diagonal cleave: coil onto the back foot with the greatsword
@@ -3819,24 +3824,22 @@
         // through the cut and let the blade carry past the target into a low
         // follow-through before the guard comes back up.
         attack: { frames: 12, smear: [0.28, 0.72], keys: [
-          { t: 0, pose: P({}) },
-          { t: 0.22, ease: 'out', pose: P({ hip: [-3, -19.6], lean: -0.32, head: -0.14, footF: [3, 0], footB: [-7, 0], handF: [-7, -42], wpn: 4.05, wBack: true, cape: 0.28 }) },
-          { t: 0.42, ease: 'in', pose: P({ hip: [4.5, -16], lean: 0.7, head: 0.2, footF: [14, 0], footB: [-5, 0], handF: [13, -20], wpn: 1.55, cape: 0.9 }) },
-          { t: 0.58, ease: 'out', pose: P({ hip: [5, -15.3], lean: 0.78, head: 0.24, footF: [13, 0], footB: [-4.5, 0], handF: [7, -9], wpn: 0.35, cape: 0.72 }) },
-          { t: 0.76, ease: 'in', pose: P({ hip: [3, -17], lean: 0.45, head: 0.08, footF: [9, 0], footB: [-5, 0], handF: [2, -13], wpn: 0.2, cape: 0.45 }) },
-          { t: 1, pose: P({}) }
+          { t: 0, pose: P({ handZ: 2.6, wpnZ: 0.45 }) },
+          { t: 0.22, ease: 'out', pose: P({ hip: [-3, -19.6], lean: -0.3, head: -0.14, footF: [3, 0], footB: [-7, 0], handF: [-4, -37], wpn: 3.75, handZ: -4.5, wpnZ: -0.65, wBack: true, cape: 0.28 }) },
+          { t: 0.42, ease: 'in', pose: P({ hip: [4.5, -16], lean: 0.7, head: 0.2, footF: [14, 0], footB: [-5, 0], handF: [13, -20], wpn: 1.55, handZ: 2.0, wpnZ: 0.95, cape: 0.9 }) },
+          { t: 0.58, ease: 'out', pose: P({ hip: [5, -15.3], lean: 0.78, head: 0.24, footF: [13, 0], footB: [-4.5, 0], handF: [7, -9], wpn: 0.35, handZ: 6.5, wpnZ: 0.75, cape: 0.72 }) },
+          { t: 0.76, ease: 'in', pose: P({ hip: [3, -17], lean: 0.45, head: 0.08, footF: [9, 0], footB: [-5, 0], handF: [2, -13], wpn: 0.2, handZ: 4.0, wpnZ: 0.75, cape: 0.45 }) },
+          { t: 1, pose: P({ handZ: 2.6, wpnZ: 0.45 }) }
         ] },
         // Return swing for combos: crouch low with the blade trailing behind,
         // then rip a rising cut up through the target and settle back to guard
-        // (wpn past 2*PI so the frames sweep forward instead of spinning back)
         attack2: { frames: 12, smear: [0.28, 0.72], keys: [
-          { t: 0, pose: P({}) },
-          { t: 0.22, ease: 'out', pose: P({ hip: [-2.5, -16.6], lean: 0.5, head: 0.12, footF: [4, 0], footB: [-7, 0], handF: [-8, -13], wpn: 5.5, wBack: true, cape: 0.55 }) },
-          { t: 0.46, ease: 'in', pose: P({ hip: [4.5, -17.4], lean: 0.05, head: -0.12, footF: [14, 0], footB: [-5, 0], handF: [14, -27], wpn: 8.2, cape: 0.9 }) },
-          { t: 0.64, ease: 'out', pose: P({ hip: [3.5, -18.6], lean: -0.28, head: -0.24, footF: [13, 0], footB: [-4, 0], handF: [9, -37], wpn: 8.9, cape: 0.7 }) },
-          { t: 0.8, ease: 'in', pose: P({ hip: [2, -18], lean: 0.02, head: -0.05, footF: [9, 0], footB: [-4, 0], handF: [4, -33], wpn: 9.2, cape: 0.45 }) },
-          { t: 0.87, ease: 'in', pose: P({ hip: [1.5, -18.2], lean: 0.1, head: 0, footF: [7, 0], footB: [-4, 0], handF: [4, -21], wpn: 0.85 + Math.PI * 2, cape: 0.3 }) },
-          { t: 1, pose: P({ wpn: 0.85 + Math.PI * 2 }) }
+          { t: 0, pose: P({ handZ: 2.6, wpnZ: 0.45 }) },
+          { t: 0.22, ease: 'out', pose: P({ hip: [-2.5, -16.6], lean: 0.45, head: 0.12, footF: [4, 0], footB: [-7, 0], handF: [-7, -14], wpn: -0.75, handZ: 6.5, wpnZ: 0.8, wBack: true, cape: 0.55 }) },
+          { t: 0.46, ease: 'in', pose: P({ hip: [4.5, -17.4], lean: 0.05, head: -0.12, footF: [14, 0], footB: [-5, 0], handF: [14, -26], wpn: 1.85, handZ: -3.0, wpnZ: -0.95, cape: 0.9 }) },
+          { t: 0.64, ease: 'out', pose: P({ hip: [3.5, -18.6], lean: -0.24, head: -0.2, footF: [13, 0], footB: [-4, 0], handF: [9, -35], wpn: 2.55, handZ: -5.5, wpnZ: -0.65, cape: 0.7 }) },
+          { t: 0.82, ease: 'in', pose: P({ hip: [1.5, -18.2], lean: 0.08, head: -0.04, footF: [8, 0], footB: [-4, 0], handF: [6, -24], wpn: 1.65, handZ: -0.5, wpnZ: 0.35, cape: 0.4 }) },
+          { t: 1, pose: P({ handZ: 2.6, wpnZ: 0.45 }) }
         ] },
         dash: { frames: 9, keys: [
           { t: 0, pose: P({ hip: [-1, -15.5], lean: 0.45, footF: [5, 0], footB: [-6, 0], twoHand: false, handF: [1, -17], wpn: -1.2, handB: [-4, -20], cape: 0.3 }) },

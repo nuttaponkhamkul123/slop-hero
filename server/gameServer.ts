@@ -892,7 +892,7 @@ class GameServer {
     }
   }
 
-  // Handle using Revival Stone (หินชุบชีวิต); superStone picks the Super Revival Stone
+  // Handle using Revival Stone; superStone picks the Super Revival Stone
   handleUseRevivalStone(socketId: any, superStone = false) {
     const player = this.players.get(socketId);
     if (!player || !player.isDead) return;
@@ -905,7 +905,7 @@ class GameServer {
         socket.emit('floating_text', {
           x: player.x,
           y: player.y - 0.7,
-          text: '⚠️ ไม่มีหินชุบชีวิตในกระเป๋า!',
+          text: '⚠️ No Revival Stone in your bag!',
           color: '#ef4444'
         });
       }
@@ -926,13 +926,13 @@ class GameServer {
           socket.emit('floating_text', {
             x: player.x,
             y: player.y - 0.7,
-            text: `⚠️ ใช้หินชุบในดันเจี้ยนครบโควต้าแล้ว (${used}/${maxRev} ก้อน)!`,
+            text: `⚠️ Dungeon Revival Stone limit reached (${used}/${maxRev})!`,
             color: '#ef4444',
             size: 18
           });
           socket.emit('chat_message', {
             sender: 'System',
-            text: `⚠️ ไม่สามารถชุบชีวิตได้: โควต้าหินชุบชีวิตในดันเจี้ยนจำกัดไม่เกิน ${maxRev} ก้อนต่อรอบ (ใช้ครบ ${used}/${maxRev} แล้ว)`,
+            text: `⚠️ Cannot revive: Dungeon Revival Stone limit is ${maxRev} per run (${used}/${maxRev} used).`,
             color: '#ef4444'
           });
         }
@@ -963,8 +963,8 @@ class GameServer {
       socket.emit('player_respawned', { playerId: player.id, x: player.x, y: player.y, onSpot: true });
       socket.emit('player_updated', player);
       const revMsg = player.zone === 'dungeon' && !inRift && player.dungeonRun
-        ? `✨ ชุบชีวิตสำเร็จ! (หินชุบในดัน: ${player.dungeonRun.revivalsUsed}/${player.dungeonRun.maxRevivals || 10})`
-        : `✨ ชุบชีวิตสำเร็จ! (${superStone ? 'Super Revival Stone' : 'Revival Stone'} - ${Math.round(share * 100)}% HP)`;
+        ? `✨ Revived! (Dungeon Revival Stones: ${player.dungeonRun.revivalsUsed}/${player.dungeonRun.maxRevivals || 10})`
+        : `✨ Revived! (${superStone ? 'Super Revival Stone' : 'Revival Stone'} - ${Math.round(share * 100)}% HP)`;
       socket.emit('floating_text', {
         x: player.x,
         y: player.y - 0.9,
@@ -981,7 +981,7 @@ class GameServer {
       radius: 2.5,
       playerId: player.id
     });
-    this.sendDirectMessage(player.id, `🌟 [${player.name}] ได้ใช้หินชุบชีวิต ฟื้นคืนชีพขึ้นมา ณ จุดเดิม!`);
+    this.sendDirectMessage(player.id, `🌟 [${player.name}] used a ${superStone ? 'Super Revival Stone' : 'Revival Stone'} and revived on the spot!`);
     this.savePlayerAccount(socketId);
   }
 

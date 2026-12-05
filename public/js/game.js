@@ -1208,7 +1208,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (slotDashIcon) SkillIcons.apply(slotDashIcon, 'blade_charge');
       if (mobileDashIcon) SkillIcons.apply(mobileDashIcon, 'blade_charge');
-      if (slotDash) slotDash.title = 'Blade Charge Dash [Shift] (10 MP) - Pierce Dash & Slice Forward';
+      if (slotDash) slotDash.title = 'Blade Charge [Shift] (10 MP) - Short Dodge Roll';
 
       skill1CooldownMax = 1.4;
       skill2CooldownMax = 1.8;
@@ -5070,9 +5070,23 @@ document.addEventListener('DOMContentLoaded', () => {
     return val + 'g';
   }
 
+  let buySearch = '';
+  let sellSearch = '';
+
+  function itemMatchesSearch(item, query) {
+    const q = (query || '').trim().toLowerCase();
+    if (!q) return true;
+    if (!item) return false;
+    const hay = [item.name, item.rarity, item.type, item.slot, item.element, item.cls]
+      .filter(Boolean).join(' ').toLowerCase();
+    return hay.includes(q);
+  }
+
   function renderShopBuyList() {
     if (!shopBuyList || !shopItemsCatalog.length) return;
     shopBuyList.innerHTML = '';
+
+    const visibleItems = shopItemsCatalog.filter(it => itemMatchesSearch(it, buySearch));
 
     const grid = document.createElement('div');
     grid.className = 'inventory-grid-compact buy-grid';
@@ -5083,7 +5097,7 @@ document.addEventListener('DOMContentLoaded', () => {
     shopBuyList.appendChild(detail);
 
     const cells = [];
-    const totalSlots = Math.max(18, Math.ceil(shopItemsCatalog.length / 6) * 6);
+    const totalSlots = Math.max(18, Math.ceil(visibleItems.length / 6) * 6);
 
     const renderDetail = () => {
       if (!buySelectedId) {
@@ -5207,11 +5221,17 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     };
 
-    // Build the inventory layout grid
-    for (let i = 0; i < totalSlots; i++) {
-      const cell = document.createElement('div');
-      cell.className = 'inv-slot-compact';
-      const item = shopItemsCatalog[i];
+    if (visibleItems.length === 0) {
+      const emptyMsg = document.createElement('div');
+      emptyMsg.className = 'item-search-empty';
+      emptyMsg.textContent = `No items match "${buySearch.trim()}".`;
+      grid.appendChild(emptyMsg);
+    } else {
+      // Build the inventory layout grid
+      for (let i = 0; i < totalSlots; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'inv-slot-compact';
+        const item = visibleItems[i];
 
       if (!item) {
         cell.classList.add('empty');
@@ -5247,6 +5267,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       cells.push(cell);
       grid.appendChild(cell);
+      }
     }
 
     renderDetail();
@@ -5324,6 +5345,10 @@ document.addEventListener('DOMContentLoaded', () => {
     detail.className = 'sell-detail';
     shopSellList.appendChild(detail);
 
+    const visibleEntries = items
+      .map((item, index) => ({ item, index }))
+      .filter(e => itemMatchesSearch(e.item, sellSearch));
+
     const cells = [];
     const refreshBulk = () => {
       let total = 0;
@@ -5332,8 +5357,9 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       bulkBtn.textContent = `Sell selected (${sellSelected.size}) +${total}g`;
       bulkBtn.disabled = sellSelected.size === 0;
-      const sellableCount = items.filter(it => !skipInSelectAll(it)).length;
-      allBox.checked = sellableCount > 0 && sellSelected.size === sellableCount;
+      const sellableEntries = visibleEntries.filter(e => !skipInSelectAll(e.item));
+      const selectedVisible = sellableEntries.filter(e => sellSelected.has(e.index)).length;
+      allBox.checked = sellableEntries.length > 0 && selectedVisible === sellableEntries.length;
       cells.forEach((cell, index) => cell.classList.toggle('selected', sellSelected.has(index)));
     };
 
@@ -5399,8 +5425,8 @@ document.addEventListener('DOMContentLoaded', () => {
     allBox.addEventListener('change', () => {
       sellSelected.clear();
       if (allBox.checked) {
-        items.forEach((it, i) => {
-          if (!skipInSelectAll(it)) sellSelected.set(i, it.id);
+        visibleEntries.forEach(({ item, index }) => {
+          if (!skipInSelectAll(item)) sellSelected.set(index, item.id);
         });
       }
       refreshBulk();
@@ -5420,16 +5446,23 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const curCap = getBagCapacity();
-    const slots = Math.max(curCap, Math.ceil(items.length / 6) * 6);
-    for (let i = 0; i < slots; i++) {
-      const cell = document.createElement('div');
-      cell.className = 'inv-slot-compact';
-      const item = items[i];
-      if (!item) {
-        cell.classList.add('empty');
-        grid.appendChild(cell);
-        continue;
-      }
+    const slots = Math.max(curCap, Math.ceil(visibleEntries.length / 6) * 6);
+    if (visibleEntries.length === 0) {
+      const emptyMsg = document.createElement('div');
+      emptyMsg.className = 'item-search-empty';
+      emptyMsg.textContent = `No items match "${sellSearch.trim()}".`;
+      grid.appendChild(emptyMsg);
+    } else {
+      for (let slotPos = 0; slotPos < slots; slotPos++) {
+        const cell = document.createElement('div');
+        cell.className = 'inv-slot-compact';
+        const entry = visibleEntries[slotPos];
+        if (!entry) {
+          cell.classList.add('empty');
+          grid.appendChild(cell);
+          continue;
+        }
+        const { item, index: i } = entry;
       const isSp = isSpecialCard(item);
       cell.classList.add(`rarity-${item.rarity || 'common'}`);
       if (isSp) cell.classList.add('sp-card-protected');
@@ -5466,6 +5499,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       cells[i] = cell;
       grid.appendChild(cell);
+      }
     }
 
     renderDetail();
@@ -5474,6 +5508,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let invFilter = 'all';
   let invSorted = false;
+  let invSearch = '';
   const BAG_CAPACITY = 150;
   function getBagCapacity(p) {
     const player = p || localPlayer;
@@ -5492,6 +5527,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function itemMatchesFilter(item) {
+    if (!itemMatchesSearch(item, invSearch)) return false;
     if (invFilter === 'gear') return (item.type === 'equipment' || item.type === 'sp_card') && !isOtherClassGear(item);
     if (invFilter === 'other') return isOtherClassGear(item);
     if (invFilter === 'use') return item.type === 'consumable';
@@ -5687,6 +5723,30 @@ document.addEventListener('DOMContentLoaded', () => {
       invSortBtn.classList.toggle('active', invSorted);
       renderInventoryGrid();
     });
+  }
+  const invSearchInput = document.getElementById('invSearchInput');
+  const invSearchClear = document.getElementById('invSearchClear');
+  if (invSearchInput) {
+    const applyInvSearch = (val) => {
+      invSearch = val;
+      if (invSearchClear) invSearchClear.style.display = invSearch ? 'inline-block' : 'none';
+      renderInventoryGrid();
+    };
+    invSearchInput.addEventListener('input', () => applyInvSearch(invSearchInput.value));
+    invSearchInput.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape' && invSearchInput.value) {
+        invSearchInput.value = '';
+        applyInvSearch('');
+      }
+    });
+    if (invSearchClear) {
+      invSearchClear.addEventListener('click', () => {
+        invSearchInput.value = '';
+        applyInvSearch('');
+        invSearchInput.focus();
+      });
+    }
   }
 
   // ---------------------------------------------------------------- Valka's rune forge
@@ -6236,12 +6296,50 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Shop Tabs
+  // Shop Tabs & Search
+  const shopSearchInput = document.getElementById('shopSearchInput');
+  const shopSearchClear = document.getElementById('shopSearchClear');
+  const isShopSellActive = () => tabShopSell && tabShopSell.classList.contains('active');
+  const syncShopSearchBar = () => {
+    if (!shopSearchInput) return;
+    const val = isShopSellActive() ? sellSearch : buySearch;
+    shopSearchInput.value = val;
+    if (shopSearchClear) shopSearchClear.style.display = val ? 'inline-block' : 'none';
+  };
+  if (shopSearchInput) {
+    const applyShopSearch = (val) => {
+      if (isShopSellActive()) {
+        sellSearch = val;
+        renderShopSellList();
+      } else {
+        buySearch = val;
+        renderShopBuyList();
+      }
+      if (shopSearchClear) shopSearchClear.style.display = val ? 'inline-block' : 'none';
+    };
+    shopSearchInput.addEventListener('input', () => applyShopSearch(shopSearchInput.value));
+    shopSearchInput.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape' && shopSearchInput.value) {
+        shopSearchInput.value = '';
+        applyShopSearch('');
+      }
+    });
+    if (shopSearchClear) {
+      shopSearchClear.addEventListener('click', () => {
+        shopSearchInput.value = '';
+        applyShopSearch('');
+        shopSearchInput.focus();
+      });
+    }
+  }
+
   tabShopBuy.addEventListener('click', () => {
     tabShopBuy.classList.add('active');
     tabShopSell.classList.remove('active');
     shopBuyList.style.display = 'flex';
     shopSellList.style.display = 'none';
+    syncShopSearchBar();
     renderShopBuyList();
   });
 
@@ -6250,6 +6348,7 @@ document.addEventListener('DOMContentLoaded', () => {
     tabShopBuy.classList.remove('active');
     shopBuyList.style.display = 'none';
     shopSellList.style.display = 'flex';
+    syncShopSearchBar();
     renderShopSellList();
   });
 

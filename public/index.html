@@ -504,11 +504,6 @@
           <div class="login-wordmark">SLOP<br><span>HERO</span></div>
           <p class="login-brand-tag">A persistent<br>isometric realm</p>
           <div class="login-brand-rule"></div>
-          <ul class="login-classes">
-            <li><span class="login-class-icon" data-pxi="sword"></span><span class="login-class-name">Warrior<small class="login-class-role">Vanguard</small></span></li>
-            <li><span class="login-class-icon" data-pxi="staff"></span><span class="login-class-name">Mage<small class="login-class-role">Caster</small></span></li>
-            <li><span class="login-class-icon" data-pxi="dagger"></span><span class="login-class-name">Rogue<small class="login-class-role">Assassin</small></span></li>
-          </ul>
           <div class="login-brand-foot"><span class="lb-live"></span> <span id="lobbyOnlineLabel">REALM ONLINE</span></div>
           <div class="login-brand-stats" id="lobbyStats"><span id="lobbyTownCount">0</span> IN TOWN · <span id="lobbyDungeonCount">0</span> IN DUNGEONS</div>
         </aside>
@@ -1043,9 +1038,17 @@
       </div>
 
       <!-- Shop Balance Info -->
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 13px; color: var(--gold-light);">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; color: var(--gold-light);">
         <span>Merchant: <strong style="color: #fff;">Olaf the Trader</strong></span>
         <span>Your Gold: <strong id="shopPlayerGold" style="color: var(--gold);">50</strong> <span data-pxi="coin"></span></span>
+      </div>
+
+      <!-- Shop Search -->
+      <div class="shop-search-row">
+        <div class="item-search-wrap">
+          <input type="text" class="item-search-input" id="shopSearchInput" placeholder="Search shop items (name, rarity, type)..." autocomplete="off">
+          <button type="button" class="item-search-clear" id="shopSearchClear" title="Clear search" style="display: none;">✕</button>
+        </div>
       </div>
 
       <!-- Buy Items Container -->
@@ -1195,6 +1198,10 @@
               <button class="inv-tab" data-filter="other">OTHER</button>
             </div>
             <button class="inv-sort" id="invSortBtn" title="Sort by rarity / type">SORT</button>
+            <div class="item-search-wrap">
+              <input type="text" class="item-search-input" id="invSearchInput" placeholder="Search bag..." autocomplete="off">
+              <button type="button" class="item-search-clear" id="invSearchClear" title="Clear search" style="display: none;">✕</button>
+            </div>
             <span id="invCapacityText" class="inv-capacity">0 / 30</span>
           </div>
           <div class="inventory-grid-compact" id="invItemsGrid"></div>

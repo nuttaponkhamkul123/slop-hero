@@ -11,9 +11,9 @@ export const ALL_CLASS_SKILLS = {
     desc: 'Spin continuously dealing 2.0x Physical damage in a 360° cyclone around you.'
   },
   blade_charge: {
-    id: 'blade_charge', class: 'warrior', reqLevel: 1, isDash: true, name: 'Blade Charge', icon: '⚔️', category: 'Mobility Rush', fxType: 'blade_charge',
-    mpCost: 10, cooldown: 3.0, distance: 4.8, dmgMult: 1.8, damageMultiplier: 1.8,
-    desc: 'Rush forward piercing enemies for 1.8x damage and knocking them back.'
+    id: 'blade_charge', class: 'warrior', reqLevel: 1, isDash: true, name: 'Blade Charge', icon: '⚔️', category: 'Mobility Roll', fxType: 'blade_charge',
+    mpCost: 10, cooldown: 3.0, distance: 2.5, dmgMult: 1.0, damageMultiplier: 1.0,
+    desc: 'Roll a short distance to reposition, grazing enemies along the way for 1.0x damage.'
   },
   shield_slam: {
     id: 'shield_slam', class: 'warrior', reqLevel: 5, name: 'Aegis Shield Bash', icon: '🛡️', category: 'Stun & Shield', fxType: 'shield_slam',

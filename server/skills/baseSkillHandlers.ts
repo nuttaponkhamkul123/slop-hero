@@ -69,7 +69,7 @@ export const BASE_SKILL_HANDLERS: Record<string, SkillHandler> = {
     const { gs, skill, player, slot, cooldown, runeId, mobsMap, playerTalents, applySkillDamage, computeDashVector } = c;
     const { normX, normY } = computeDashVector();
     const startX = player.x, startY = player.y;
-    const dashDist = skill.distance || 4.8;
+    const dashDist = skill.distance || 2.5;
     let newX = startX, newY = startY;
     const steps = Math.floor(dashDist / 0.25);
     for (let s = 1; s <= steps; s++) {
@@ -85,11 +85,8 @@ export const BASE_SKILL_HANDLERS: Record<string, SkillHandler> = {
     for (const mob of mobsMap.values()) {
       if (mob.state === 'dead') continue;
       const dist = gs.distToSegment(mob.x, mob.y, startX, startY, newX, newY);
-      if (dist <= 1.4) {
+      if (dist <= 1.2) {
         applySkillDamage(mob, Math.round(player.dmg * chargeDmgMult), true);
-        const kx = mob.x + normX * 0.8;
-        const ky = mob.y + normY * 0.8;
-        if (!gs.isColliding(kx, ky, player.zone)) { mob.x = kx; mob.y = ky; }
       }
     }
     gs.emitZone(player.zone, 'skill_fx', { rune: runeId, type: 'blade_charge', skillSlot: slot, cooldown, startX, startY, x: newX, y: newY, playerId: player.id });

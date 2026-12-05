@@ -3735,14 +3735,14 @@
       }
     },
     "sp_crusader/sp_angel_step locked at level 0": {
-      "hash": "b73f399731466f",
-      "events": 15,
+      "hash": "a4a196f5004f45",
+      "events": 13,
       "fx": 1,
-      "mobHp": 1349349,
+      "mobHp": 1349720,
       "dead": 2,
       "mp": 890,
       "hp": 250,
-      "x": 14.75,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,
@@ -5421,14 +5421,14 @@
       }
     },
     "sp_berserker/sp_blood_leap locked at level 0": {
-      "hash": "e103ca32155d9f",
-      "events": 15,
+      "hash": "f17a2044a5f7e6",
+      "events": 13,
       "fx": 1,
-      "mobHp": 1349249,
+      "mobHp": 1349689,
       "dead": 2,
       "mp": 890,
       "hp": 250,
-      "x": 14.75,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,
@@ -8793,14 +8793,14 @@
       }
     },
     "sp_storm_herald/sp_storm_dash locked at level 0": {
-      "hash": "0dd74569b50323",
-      "events": 19,
+      "hash": "7f70b49a452e2f",
+      "events": 17,
       "fx": 3,
-      "mobHp": 1348837,
+      "mobHp": 1349457,
       "dead": 2,
       "mp": 890,
       "hp": 250,
-      "x": 14.75,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,
@@ -10479,14 +10479,14 @@
       }
     },
     "sp_dread_lord/sp_void_step locked at level 0": {
-      "hash": "b4f41f976c6483",
-      "events": 15,
+      "hash": "41772970a53cd3",
+      "events": 13,
       "fx": 1,
-      "mobHp": 1349300,
+      "mobHp": 1349692,
       "dead": 2,
       "mp": 890,
       "hp": 250,
-      "x": 14.75,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,
@@ -20595,14 +20595,14 @@
       }
     },
     "sp_duskblade/sp_duskblade_soul_mirror locked at level 0": {
-      "hash": "1442677a75e8b9",
-      "events": 15,
+      "hash": "10963a291b6649",
+      "events": 13,
       "fx": 1,
-      "mobHp": 1349178,
+      "mobHp": 1349701,
       "dead": 2,
       "mp": 890,
       "hp": 250,
-      "x": 14.75,
+      "x": 12.5,
       "y": 10,
       "cds": {
         "slot1": 0,

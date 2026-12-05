@@ -74,15 +74,15 @@
         },
         {
           "id": "revival_stone",
-          "name": "หินชุบชีวิต (Revival Stone)",
+          "name": "Revival Stone",
           "type": "consumable",
           "icon": "💎",
-          "iconKey": "gem",
+          "iconKey": "revive_stone",
           "rarity": "legendary",
           "buyPrice": 5000,
           "sellPrice": 1500,
           "reviveShare": 0.3,
-          "desc": "หินเวทมนตร์ศักดิ์สิทธิ์ ชุบชีวิตฟื้นคืนชีพ ณ จุดที่ตาย พร้อม 30% HP & MP โดยไม่ถูกส่งกลับเมืองและไม่สูญเสียความคืบหน้าดันเจี้ยน",
+          "desc": "A sacred stone that revives you on the spot with 30% HP & MP without returning to town or losing dungeon progress.",
           "count": 1
         }
       ]
@@ -176,15 +176,15 @@
         },
         {
           "id": "revival_stone",
-          "name": "หินชุบชีวิต (Revival Stone)",
+          "name": "Revival Stone",
           "type": "consumable",
           "icon": "💎",
-          "iconKey": "gem",
+          "iconKey": "revive_stone",
           "rarity": "legendary",
           "buyPrice": 5000,
           "sellPrice": 1500,
           "reviveShare": 0.3,
-          "desc": "หินเวทมนตร์ศักดิ์สิทธิ์ ชุบชีวิตฟื้นคืนชีพ ณ จุดที่ตาย พร้อม 30% HP & MP โดยไม่ถูกส่งกลับเมืองและไม่สูญเสียความคืบหน้าดันเจี้ยน",
+          "desc": "A sacred stone that revives you on the spot with 30% HP & MP without returning to town or losing dungeon progress.",
           "count": 1
         }
       ]
@@ -273,15 +273,15 @@
         },
         {
           "id": "revival_stone",
-          "name": "หินชุบชีวิต (Revival Stone)",
+          "name": "Revival Stone",
           "type": "consumable",
           "icon": "💎",
-          "iconKey": "gem",
+          "iconKey": "revive_stone",
           "rarity": "legendary",
           "buyPrice": 5000,
           "sellPrice": 1500,
           "reviveShare": 0.3,
-          "desc": "หินเวทมนตร์ศักดิ์สิทธิ์ ชุบชีวิตฟื้นคืนชีพ ณ จุดที่ตาย พร้อม 30% HP & MP โดยไม่ถูกส่งกลับเมืองและไม่สูญเสียความคืบหน้าดันเจี้ยน",
+          "desc": "A sacred stone that revives you on the spot with 30% HP & MP without returning to town or losing dungeon progress.",
           "count": 1
         }
       ]
@@ -369,15 +369,15 @@
         },
         {
           "id": "revival_stone",
-          "name": "หินชุบชีวิต (Revival Stone)",
+          "name": "Revival Stone",
           "type": "consumable",
           "icon": "💎",
-          "iconKey": "gem",
+          "iconKey": "revive_stone",
           "rarity": "legendary",
           "buyPrice": 5000,
           "sellPrice": 1500,
           "reviveShare": 0.3,
-          "desc": "หินเวทมนตร์ศักดิ์สิทธิ์ ชุบชีวิตฟื้นคืนชีพ ณ จุดที่ตาย พร้อม 30% HP & MP โดยไม่ถูกส่งกลับเมืองและไม่สูญเสียความคืบหน้าดันเจี้ยน",
+          "desc": "A sacred stone that revives you on the spot with 30% HP & MP without returning to town or losing dungeon progress.",
           "count": 1
         }
       ]
@@ -465,15 +465,15 @@
         },
         {
           "id": "revival_stone",
-          "name": "หินชุบชีวิต (Revival Stone)",
+          "name": "Revival Stone",
           "type": "consumable",
           "icon": "💎",
-          "iconKey": "gem",
+          "iconKey": "revive_stone",
           "rarity": "legendary",
           "buyPrice": 5000,
           "sellPrice": 1500,
           "reviveShare": 0.3,
-          "desc": "หินเวทมนตร์ศักดิ์สิทธิ์ ชุบชีวิตฟื้นคืนชีพ ณ จุดที่ตาย พร้อม 30% HP & MP โดยไม่ถูกส่งกลับเมืองและไม่สูญเสียความคืบหน้าดันเจี้ยน",
+          "desc": "A sacred stone that revives you on the spot with 30% HP & MP without returning to town or losing dungeon progress.",
           "count": 1
         }
       ]
@@ -567,15 +567,15 @@
         },
         {
           "id": "revival_stone",
-          "name": "หินชุบชีวิต (Revival Stone)",
+          "name": "Revival Stone",
           "type": "consumable",
           "icon": "💎",
-          "iconKey": "gem",
+          "iconKey": "revive_stone",
           "rarity": "legendary",
           "buyPrice": 5000,
           "sellPrice": 1500,
           "reviveShare": 0.3,
-          "desc": "หินเวทมนตร์ศักดิ์สิทธิ์ ชุบชีวิตฟื้นคืนชีพ ณ จุดที่ตาย พร้อม 30% HP & MP โดยไม่ถูกส่งกลับเมืองและไม่สูญเสียความคืบหน้าดันเจี้ยน",
+          "desc": "A sacred stone that revives you on the spot with 30% HP & MP without returning to town or losing dungeon progress.",
           "count": 1
         }
       ]
@@ -664,15 +664,15 @@
         },
         {
           "id": "revival_stone",
-          "name": "หินชุบชีวิต (Revival Stone)",
+          "name": "Revival Stone",
           "type": "consumable",
           "icon": "💎",
-          "iconKey": "gem",
+          "iconKey": "revive_stone",
           "rarity": "legendary",
           "buyPrice": 5000,
           "sellPrice": 1500,
           "reviveShare": 0.3,
-          "desc": "หินเวทมนตร์ศักดิ์สิทธิ์ ชุบชีวิตฟื้นคืนชีพ ณ จุดที่ตาย พร้อม 30% HP & MP โดยไม่ถูกส่งกลับเมืองและไม่สูญเสียความคืบหน้าดันเจี้ยน",
+          "desc": "A sacred stone that revives you on the spot with 30% HP & MP without returning to town or losing dungeon progress.",
           "count": 1
         }
       ]

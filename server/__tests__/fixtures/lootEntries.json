@@ -63,15 +63,15 @@
     },
     "knownItemNoAmount": {
       "id": "revival_stone",
-      "name": "หินชุบชีวิต (Revival Stone)",
+      "name": "Revival Stone",
       "type": "consumable",
       "icon": "💎",
-      "iconKey": "gem",
+      "iconKey": "revive_stone",
       "rarity": "legendary",
       "buyPrice": 5000,
       "sellPrice": 1500,
       "reviveShare": 0.3,
-      "desc": "หินเวทมนตร์ศักดิ์สิทธิ์ ชุบชีวิตฟื้นคืนชีพ ณ จุดที่ตาย พร้อม 30% HP & MP โดยไม่ถูกส่งกลับเมืองและไม่สูญเสียความคืบหน้าดันเจี้ยน",
+      "desc": "A sacred stone that revives you on the spot with 30% HP & MP without returning to town or losing dungeon progress.",
       "count": 1
     },
     "unknownItem": {
@@ -102,7 +102,7 @@
     "customData": "Custom Card",
     "customDataBig": "Stack Thing x4",
     "knownItem": "Ancient Ruby x2",
-    "knownItemNoAmount": "หินชุบชีวิต (Revival Stone)",
+    "knownItemNoAmount": "Revival Stone",
     "unknownItem": "does_not_exist x5",
     "unknownNoAmount": "does_not_exist",
     "noItemId": null
