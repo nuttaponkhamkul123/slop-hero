@@ -200,6 +200,10 @@ io.on('connection', (socket: Socket) => {
     gameServer.handleUsePortal(socket.id);
   });
 
+  socket.on('use_field_feature', (data: any) => {
+    gameServer.handleUseFieldFeature(socket.id, data && data.id);
+  });
+
   socket.on('spawn_boss_portal', () => {
     gameServer.handleSpawnBossPortal(socket.id);
   });

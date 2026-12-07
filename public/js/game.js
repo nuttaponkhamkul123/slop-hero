@@ -1587,6 +1587,14 @@ document.addEventListener('DOMContentLoaded', () => {
       renderer.addParticles(d.x, d.y, 'spark', 6, { speed: 1, z: 0.4 });   // it grows back with a little glint
     }
   });
+  socket.on('field_feature_state', (d) => {
+    if (!d) return;
+    const o = ((gameState.map && gameState.map.obstacles) || []).find(p => p.id === d.id);
+    if (o) {
+      if (d.opened !== undefined) o.opened = d.opened;
+      if (d.used !== undefined) o.used = d.used;
+    }
+  });
 
   socket.on('zone_change', (data) => {
     window.RiftUI.onZoneChange(data);
@@ -2748,6 +2756,22 @@ document.addEventListener('DOMContentLoaded', () => {
             socket.emit('open_chest', { chestId: chest.id });
             return;
           }
+        }
+      }
+
+      // 2.5. Check if clicked on a Field Chest or Field Buff Shrine
+      if (localPlayer.zone !== 'town' && localPlayer.zone !== 'dungeon') {
+        const feat = ((gameState.map && gameState.map.obstacles) || []).find(o =>
+          ((o.type === 'field_chest' && !o.opened) || (o.type === 'field_shrine' && !o.used)) &&
+          Math.hypot(o.x - worldPos.x, o.y - worldPos.y) < 1.6
+        );
+        if (feat) {
+          if (Math.hypot(feat.x - localPlayer.x, feat.y - localPlayer.y) <= 2.8) {
+            socket.emit('use_field_feature', { id: feat.id });
+          } else {
+            socket.emit('player_input', { type: 'click_move', x: feat.x, y: feat.y + 0.8 });
+          }
+          return;
         }
       }
 
@@ -7802,13 +7826,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
     } else {
-      const fieldPortal = ((gameState.map && gameState.map.obstacles) || []).find(o =>
+      const obsList = (gameState.map && gameState.map.obstacles) || [];
+      const fieldPortal = obsList.find(o =>
         o.type === 'field_portal' && Math.hypot(o.x - localPlayer.x, o.y - localPlayer.y) <= 2.5);
+      const fieldFeature = obsList.find(o =>
+        ((o.type === 'field_chest' && !o.opened) || (o.type === 'field_shrine' && !o.used)) &&
+        Math.hypot(o.x - localPlayer.x, o.y - localPlayer.y) <= 2.6);
       if (fieldPortal) {
         targetInteract = {
           icon: 'door',
           label: 'ENTER',
           action: () => socket.emit('use_portal')
+        };
+      } else if (fieldFeature) {
+        targetInteract = {
+          icon: fieldFeature.type === 'field_chest' ? 'chest' : 'chalice',
+          label: fieldFeature.type === 'field_chest' ? 'OPEN' : 'SHRINE',
+          action: () => socket.emit('use_field_feature', { id: fieldFeature.id })
         };
       }
     }

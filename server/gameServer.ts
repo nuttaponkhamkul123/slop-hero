@@ -661,19 +661,110 @@ class GameServer {
     }
   }
 
-  // Bring broken props back once their time is up (never on top of someone standing there)
+  // Bring broken props back once their time is up (never on top of someone standing there),
+  // respawn opened field chests / used shrines, and apply Waypoint Campfire healing & shrine expiry.
   updateFieldProps(field: any, zoneId: any) {
-    const list = field.destroyedProps;
-    if (!list || !list.length) return;
     const now = Date.now();
-    for (let i = list.length - 1; i >= 0; i--) {
-      const e = list[i];
-      if (now < e.at) continue;
-      const blocked = Array.from(this.players.values()).some((p: any) => p.zone === zoneId && !p.isDead && Math.hypot(p.x - e.o.x, p.y - e.o.y) < (e.o.radius || 0.5) + 0.9);
-      if (blocked) { e.at = now + 1000; continue; }
-      delete e.o.destroyed;
-      list.splice(i, 1);
-      this.emitZone(zoneId, 'prop_state', { id: e.o.id, destroyed: false, x: e.o.x, y: e.o.y, type: e.o.type });
+    const list = field.destroyedProps;
+    if (list && list.length) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        const e = list[i];
+        if (now < e.at) continue;
+        const blocked = Array.from(this.players.values()).some((p: any) => p.zone === zoneId && !p.isDead && Math.hypot(p.x - e.o.x, p.y - e.o.y) < (e.o.radius || 0.5) + 0.9);
+        if (blocked) { e.at = now + 1000; continue; }
+        delete e.o.destroyed;
+        list.splice(i, 1);
+        this.emitZone(zoneId, 'prop_state', { id: e.o.id, destroyed: false, x: e.o.x, y: e.o.y, type: e.o.type });
+      }
+    }
+
+    // Respawn field chests & shrines after cooldown
+    const respawns = field.featureRespawns;
+    if (respawns && respawns.length) {
+      for (let i = respawns.length - 1; i >= 0; i--) {
+        const e = respawns[i];
+        if (now < e.at) continue;
+        if (e.o.type === 'field_chest') e.o.opened = false;
+        if (e.o.type === 'field_shrine') e.o.used = false;
+        respawns.splice(i, 1);
+        this.emitZone(zoneId, 'field_feature_state', { id: e.o.id, opened: !!e.o.opened, used: !!e.o.used });
+      }
+    }
+
+    // Waypoint Campfire gentle HP/MP recovery (~1 Hz) & Shrine buff expiration
+    if (!field._campTickAt || now >= field._campTickAt) {
+      field._campTickAt = now + 1000;
+      const camp = field.map && field.map.camp;
+      for (const p of this.players.values()) {
+        if (p.zone !== zoneId || p.isDead) continue;
+        if (p.fieldShrineBuff && now >= p.fieldShrineBuff.expiresAt) {
+          delete p.fieldShrineBuff;
+          this.recalculatePlayerStats(p);
+          const sock = this.io.sockets.sockets.get(p.id);
+          if (sock) sock.emit('player_updated', p);
+        }
+        if (camp && Math.hypot(p.x - camp.x, p.y - camp.y) <= 3.5 && (p.hp < p.maxHp || p.mp < p.maxMp)) {
+          const healHp = Math.min(p.maxHp - p.hp, Math.max(8, Math.round(p.maxHp * 0.06)));
+          const healMp = Math.min(p.maxMp - p.mp, Math.max(5, Math.round(p.maxMp * 0.08)));
+          p.hp += healHp;
+          p.mp += healMp;
+          if (healHp > 0) this.emitZone(zoneId, 'floating_text', { x: p.x, y: p.y - 0.9, text: `+${healHp} HP 🔥`, color: '#4ade80' });
+        }
+      }
+    }
+  }
+
+  handleUseFieldFeature(socketId: any, featureId: any) {
+    const player = this.players.get(socketId);
+    const socket = this.io.sockets.sockets.get(socketId);
+    if (!player || !socket || player.isDead || !this.fields.has(player.zone)) return;
+    const field = this.fields.get(player.zone);
+    const obs = (field.map.obstacles || []).find((o: any) => o.id === featureId && (o.type === 'field_chest' || o.type === 'field_shrine'));
+    if (!obs) return;
+    if (Math.hypot(player.x - obs.x, player.y - obs.y) > 3.0) return;
+
+    const now = Date.now();
+    if (!field.featureRespawns) field.featureRespawns = [];
+
+    if (obs.type === 'field_chest') {
+      if (obs.opened) return;
+      obs.opened = true;
+      field.featureRespawns.push({ o: obs, at: now + 90000 });
+      const lvl = Math.max(1, field.zone.minLevel || 1);
+      const goldMult = obs.isGold ? 2.2 : 1.0;
+      const gold = Math.round((45 + lvl * 28) * goldMult);
+      const exp = Math.round((30 + lvl * 22) * (obs.isGold ? 2.0 : 1.2));
+      player.gold = (player.gold || 0) + gold;
+      this.awardExp(player, exp);
+      // Drop a couple of potions (plus a rolled gear piece for gilded chests) right at the chest
+      this.spawnGroundItem(player.zone, 'item', 'health_potion', obs.x + 0.3, obs.y + 0.2, obs.isGold ? 3 : 2);
+      if (obs.isGold || Math.random() < 0.45) {
+        const gearPool = ['iron_sword', 'steel_blade', 'hunter_bow', 'apprentice_staff', 'leather_armor', 'chainmail', 'iron_helm', 'swift_boots'];
+        const baseId = gearPool[Math.floor(Math.random() * gearPool.length)];
+        const rolled = ItemFactory.gear(baseId, Math.min(100, lvl + (obs.isGold ? 3 : 1)), !!obs.isGold);
+        if (rolled) this.spawnGroundItem(player.zone, 'item', rolled.id || baseId, obs.x - 0.3, obs.y + 0.25, 1, rolled);
+      }
+      this.emitZone(player.zone, 'floating_text', { x: obs.x, y: obs.y - 1.1, text: `💰 +${gold} Gold!`, color: '#facc15', size: 18 });
+      this.emitZone(player.zone, 'field_feature_state', { id: obs.id, opened: true, used: false });
+      socket.emit('player_updated', player);
+      this.saveCharacterState(player, false);
+    } else if (obs.type === 'field_shrine') {
+      if (obs.used) return;
+      obs.used = true;
+      field.featureRespawns.push({ o: obs, at: now + 60000 });
+      const kind = obs.shrineKind || 'might';
+      player.fieldShrineBuff = { kind, expiresAt: now + 45000 };
+      const healHp = Math.round(player.maxHp * 0.4);
+      const healMp = Math.round(player.maxMp * 0.4);
+      player.hp = Math.min(player.maxHp, player.hp + healHp);
+      player.mp = Math.min(player.maxMp, player.mp + healMp);
+      this.recalculatePlayerStats(player);
+      const msg = kind === 'might' ? '⚔️ Shrine of Might! +20% ATK (45s)'
+        : kind === 'swiftness' ? '💨 Shrine of Swiftness! +20% SPD (45s)'
+        : '✨ Shrine of Fortune! +35% EXP (45s)';
+      this.emitZone(player.zone, 'floating_text', { x: obs.x, y: obs.y - 1.2, text: msg, color: '#38bdf8', size: 17 });
+      this.emitZone(player.zone, 'field_feature_state', { id: obs.id, opened: false, used: true });
+      socket.emit('player_updated', player);
     }
   }
 

@@ -11729,6 +11729,8 @@ class IsometricRenderer {
     // Town spawn pad: subtle carved stone & aged-brass compass inlay on the plaza floor at (20, 23)
     if (this.currentTheme === 'town') {
       this.drawTownSpawnPad(ctx);
+    } else if (map && map.bossArena) {
+      this.drawFieldBossArena(ctx, map.bossArena);
     }
 
     // Town ambience (cosmetic): cloud and bird shadows lie on the ground
@@ -13377,6 +13379,54 @@ class IsometricRenderer {
     ctx.restore();
   }
 
+  // Carved stone & runic sigil ring inlaid on a Field Zone's Boss Arena floor
+  drawFieldBossArena(ctx, arena) {
+    const z = this.camera.zoom;
+    const s = Isometric.worldToScreen(arena.x, arena.y, 0, this.camera, this.viewW, this.viewH);
+    const R = (arena.r || 6.5) * TILE_WIDTH * 0.44 * z;
+    if (s.x + R * 1.4 < 0 || s.x - R * 1.4 > this.viewW || s.y + R < 0 || s.y - R > this.viewH) return;
+
+    const pulse = (this.potatoMode || this.lowEffects) ? 0.5 : (0.5 + 0.5 * Math.sin(this.animations.time * 2.2));
+    const accent = arena.color || '#f97316';
+
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.scale(1, 0.5);
+
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(15, 18, 28, 0.16)';
+    ctx.fill();
+    ctx.lineWidth = 3 * z;
+    ctx.strokeStyle = 'rgba(20, 24, 34, 0.55)';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, R * 0.86, 0, Math.PI * 2);
+    ctx.lineWidth = 1.6 * z;
+    ctx.strokeStyle = accent;
+    ctx.globalAlpha = 0.28 + pulse * 0.14;
+    ctx.stroke();
+
+    // 8 radial rune notches
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * R * 0.72, Math.sin(a) * R * 0.72);
+      ctx.lineTo(Math.cos(a) * R * 0.94, Math.sin(a) * R * 0.94);
+      ctx.lineWidth = 2 * z;
+      ctx.stroke();
+    }
+
+    // Inner boss crest ring
+    ctx.beginPath();
+    ctx.arc(0, 0, R * 0.34, 0, Math.PI * 2);
+    ctx.lineWidth = 1.8 * z;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   drawPixelProp(ctx, obs, screen, z) {
     const PP = window.PixelProps;
     // town props carry their own variant (roof colour, awning); decorations pick one by position
@@ -14414,6 +14464,94 @@ class IsometricRenderer {
     } else if (obs.type === 'field_portal') {
       // Gateway between field zones (colour/label from the destination)
       this.drawPortalGate(ctx, screen, z, obs.color || '#facc15', '#ffffff', obs.label || 'Portal', obs.x * 7 + obs.y);
+    } else if (obs.type === 'field_chest') {
+      this.drawChest(ctx, obs);
+    } else if (obs.type === 'campfire') {
+      // Cozy roadside waypoint campfire: stone ring, crossed logs, warm ground light & flickering flame
+      this.drawFloorFireLight(ctx, screen.x, screen.y, z, obs.x * 3.1 + obs.y * 2.7);
+      ctx.save();
+      // Stone firepit ring
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const rx = screen.x + Math.cos(a) * 11 * z;
+        const ry = screen.y + Math.sin(a) * 5.5 * z;
+        ctx.fillStyle = i % 2 ? '#64748b' : '#475569';
+        ctx.beginPath();
+        ctx.ellipse(rx, ry, 3.6 * z, 2.4 * z, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 0.8 * z;
+        ctx.stroke();
+      }
+      // Crossed charred logs
+      ctx.strokeStyle = '#5c3a21';
+      ctx.lineWidth = 3.2 * z;
+      ctx.beginPath();
+      ctx.moveTo(screen.x - 8 * z, screen.y - 2 * z);
+      ctx.lineTo(screen.x + 8 * z, screen.y + 2 * z);
+      ctx.moveTo(screen.x - 7 * z, screen.y + 3 * z);
+      ctx.lineTo(screen.x + 7 * z, screen.y - 3 * z);
+      ctx.stroke();
+      ctx.restore();
+      this.drawTorchFlame(ctx, screen.x, screen.y - 4 * z, z, 1.55, obs.x * 3.1 + obs.y * 2.7);
+      if (obs.label && this._me && Math.hypot(this._me.x - obs.x, this._me.y - obs.y) < 4.2) {
+        ctx.save();
+        ctx.font = '12px "DotGothic16", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(0,0,0,0.85)';
+        ctx.fillText(obs.label, screen.x + 1, screen.y - 28 * z + 1);
+        ctx.fillStyle = '#fde68a';
+        ctx.fillText(obs.label, screen.x, screen.y - 28 * z);
+        ctx.restore();
+      }
+    } else if (obs.type === 'field_shrine') {
+      // Field Buff Shrine: carved stone plinth with floating pulsing crystal
+      const kind = obs.shrineKind || 'might';
+      const col = kind === 'might' ? '#f97316' : kind === 'swiftness' ? '#38bdf8' : '#facc15';
+      const bob = obs.used ? 0 : Math.sin(this.animations.time * 3 + obs.x) * 3.5 * z;
+      ctx.save();
+      // Ground shadow & subtle aura
+      ctx.beginPath();
+      ctx.ellipse(screen.x, screen.y, 18 * z, 9 * z, 0, 0, Math.PI * 2);
+      ctx.fillStyle = obs.used ? 'rgba(0,0,0,0.35)' : 'rgba(15,23,42,0.45)';
+      ctx.fill();
+      if (!obs.used) {
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = 0.4 + 0.2 * Math.sin(this.animations.time * 3.2);
+        ctx.lineWidth = 1.6 * z;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      // Stone pedestal
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(screen.x - 10 * z, screen.y - 12 * z, 20 * z, 12 * z);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(screen.x - 12 * z, screen.y - 15 * z, 24 * z, 4 * z);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.2 * z;
+      ctx.strokeRect(screen.x - 10 * z, screen.y - 12 * z, 20 * z, 12 * z);
+      // Floating crystal diamond
+      const cy = screen.y - 28 * z + bob;
+      ctx.beginPath();
+      ctx.moveTo(screen.x, cy - 11 * z);
+      ctx.lineTo(screen.x + 7 * z, cy);
+      ctx.lineTo(screen.x, cy + 11 * z);
+      ctx.lineTo(screen.x - 7 * z, cy);
+      ctx.closePath();
+      ctx.fillStyle = obs.used ? '#475569' : col;
+      ctx.fill();
+      ctx.strokeStyle = obs.used ? '#1e293b' : '#ffffff';
+      ctx.lineWidth = 1.3 * z;
+      ctx.stroke();
+      if (!obs.used && obs.label) {
+        ctx.font = '12px "DotGothic16", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(0,0,0,0.85)';
+        ctx.fillText(obs.label, screen.x + 1, cy - 16 * z + 1);
+        ctx.fillStyle = col;
+        ctx.fillText(obs.label, screen.x, cy - 16 * z);
+      }
+      ctx.restore();
     } else if (obs.type === 'dungeon_boss_portal') {
       const accent = obs.isReturn ? '#38bdf8' : '#f43f5e';
       const second = obs.isReturn ? '#a78bfa' : '#fb923c';
@@ -17294,6 +17432,19 @@ class IsometricRenderer {
       ctx.lineWidth = 2 * z;
       ctx.stroke();
       ctx.fillStyle = 'rgba(236, 72, 153, 0.1)';
+      ctx.fill();
+      ctx.restore();
+    } else if (mob.isElite) {
+      // Rare Elite Golden Aura Ring
+      const elPulse = Math.sin(this.animations.time * 3.5) * 0.12 + 0.88;
+      const elR = 22 * z * elPulse;
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(screen.x, screen.y, elR, elR * 0.5, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.82)';
+      ctx.lineWidth = 2 * z;
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.12)';
       ctx.fill();
       ctx.restore();
     }
@@ -23363,12 +23514,30 @@ class IsometricRenderer {
       }
     }
 
-    // Draw Mobs as Red Dots
+    // Draw Field POIs (Chests, Shrines, Campfire) on minimap
+    if (gameState.map && gameState.map.obstacles) {
+      for (const o of gameState.map.obstacles) {
+        if (o.type === 'field_chest' && !o.opened) {
+          mctx.fillStyle = o.isGold ? '#fde047' : '#f59e0b';
+          mctx.fillRect(o.x * scaleX - 2.5, o.y * scaleY - 2.5, 5, 5);
+        } else if (o.type === 'field_shrine' && !o.used) {
+          mctx.fillStyle = '#38bdf8';
+          mctx.fillRect(o.x * scaleX - 2.5, o.y * scaleY - 2.5, 5, 5);
+        } else if (o.type === 'campfire') {
+          mctx.fillStyle = '#fb923c';
+          mctx.beginPath();
+          mctx.arc(o.x * scaleX, o.y * scaleY, 3, 0, Math.PI * 2);
+          mctx.fill();
+        }
+      }
+    }
+
+    // Draw Mobs as Red Dots (Gold for Rare Elites, Orange for Bosses)
     if (gameState.mobs) {
       for (const mob of gameState.mobs) {
         if (mob.state === 'dead') continue;
-        mctx.fillStyle = mob.isBoss ? '#f97316' : mob.isMiniboss ? '#ec4899' : '#ef4444';
-        const size = mob.isBoss ? 5 : mob.isMiniboss ? 4 : 3;
+        mctx.fillStyle = mob.isBoss ? '#f97316' : mob.isMiniboss ? '#ec4899' : mob.isElite ? '#facc15' : '#ef4444';
+        const size = mob.isBoss ? 5 : (mob.isMiniboss || mob.isElite) ? 4 : 3;
         mctx.fillRect(mob.x * scaleX - size / 2, mob.y * scaleY - size / 2, size, size);
       }
     }

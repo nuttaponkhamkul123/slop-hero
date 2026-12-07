@@ -200,6 +200,10 @@ export class StatsSystem {
     totalThorns += Math.max(0, player.def) * talentPct.thornsPct;
     player.manaCostMult = Number((MANA_COST_SCALE * (1 + MANA_COST_PER_LEVEL * ((player.level || 1) - 1))).toFixed(3));
     player.speed = Number((player.baseStats.speed + totalBonusSpeed).toFixed(2));
+    if (player.fieldShrineBuff && player.fieldShrineBuff.expiresAt > Date.now()) {
+      if (player.fieldShrineBuff.kind === 'might') player.dmg = Math.round(player.dmg * 1.2);
+      else if (player.fieldShrineBuff.kind === 'swiftness') player.speed = Number((player.speed * 1.2).toFixed(2));
+    }
     player.attackSpeed = Number(((player.baseStats.attackSpeed || 1.0) + totalBonusAttackSpeed).toFixed(2));
     player.swipe = Math.round((player.baseStats.swipe || 0) + totalBonusSwipe);
     player.critChanceBonus = Math.min(0.75, Number(totalCritChanceBonus.toFixed(3)));

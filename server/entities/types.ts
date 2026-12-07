@@ -319,6 +319,7 @@ export interface Player {
   minionRage?: any;
   timeTrail?: any;
   bloodlust?: any;
+  fieldShrineBuff?: { kind: string; expiresAt: number };
   // misc
   potionCdUntil?: Record<string, number>;
   effects?: any;
@@ -381,6 +382,7 @@ export interface Mob {
   hue?: number;
   scale?: number;
   isBoss?: boolean;
+  isElite?: boolean;
   exp?: number;
   gold?: number;
   element?: string;
