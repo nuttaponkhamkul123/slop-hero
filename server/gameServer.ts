@@ -1698,12 +1698,11 @@ class GameServer {
 
       const sprintBonus = (player.sprintTimer && player.sprintTimer > 0) ? 1.35 : 1.0;
 
-      // A swing roots the hero: no walking until attackRootTimer runs out
-      const rootedByAttack = (player.attackRootTimer || 0) > 0;
-
-      if (rootedByAttack) {
-        player.isMoving = false;
-      } else if (player.moveDir.dx !== 0 || player.moveDir.dy !== 0) {
+      // A swing no longer roots the hero: he walks and swings at the same time.
+      // The cadence is paced by attackCooldown (checked in
+      // CombatSystem.handlePlayerAttack), and the client keeps the pose window
+      // (localAttackUntil) for the animation only.
+      if (player.moveDir.dx !== 0 || player.moveDir.dy !== 0) {
         const screenLen = Math.hypot(player.moveDir.dx, player.moveDir.dy);
         const normScreenX = player.moveDir.dx / screenLen;
         const normScreenY = player.moveDir.dy / screenLen;

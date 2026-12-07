@@ -32,9 +32,10 @@ export class CombatSystem {
     const swingSec = Math.max(0.12, 0.55 / atkSpeed);
     player.attackCooldown = Math.max(0, player.attackCooldown || 0) + swingSec;
     player.isAttacking = true;
-    // A swing plants the hero for its whole window. Click-move targets are kept, so
-    // the hero resumes walking the moment the swing ends.
-    player.attackRootTimer = swingSec;
+    // The swing no longer plants the hero: he walks and swings at the same time.
+    // attackCooldown alone paces the swings (checked above), and the client keeps
+    // the pose window (localAttackUntil) for the animation only.
+    player.attackRootTimer = 0;
 
     const mobsMap = this.gs.getMobsMap(player.zone);
 

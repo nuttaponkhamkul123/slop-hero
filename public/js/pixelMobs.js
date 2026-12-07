@@ -968,7 +968,7 @@
           },
           tool: (S2, hand) => {
             S2.limb(V3(hand, [0, -10, 0], 1), V3(hand, [0, 8, 0], 1), 1.0, 1.0, M.gemGold, { spec: true, bias: 0.4 });
-            S2.ball(V3(hand, [0, -12 + Math.sin(w * 2) * 0.4, 0], 1), 2.8, M.gemGold.h, { spec: true, bias: 0.5 });
+            S2.ball(V3(hand, [0, -12 + Math.sin(w * 2) * 0.4, 0], 1), 2.8, M.gemGold, { spec: true, bias: 0.5 });
           }
         }, {
           bob: Math.sin(w) * 0.4, glow: true,

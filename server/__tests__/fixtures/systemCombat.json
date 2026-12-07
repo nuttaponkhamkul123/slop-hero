@@ -9649,7 +9649,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -9885,7 +9885,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -10121,7 +10121,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -10357,7 +10357,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -10593,7 +10593,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -10827,7 +10827,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -11026,7 +11026,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -11254,7 +11254,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -11485,7 +11485,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -11716,7 +11716,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -11949,7 +11949,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -12180,7 +12180,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -12412,7 +12412,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -12616,7 +12616,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -12882,7 +12882,7 @@
           "sweepArc": 200
         },
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -13120,7 +13120,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 1.375,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -13356,7 +13356,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.12,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -13591,7 +13591,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -13828,7 +13828,7 @@
         "equipment": {},
         "berserkTimer": 5,
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -14068,7 +14068,7 @@
           "thirst": 2
         },
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -14317,7 +14317,7 @@
         "equipment": {},
         "smokeScreenTimer": 0,
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -14556,7 +14556,7 @@
         "targetY": null,
         "isMoving": false,
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -14796,7 +14796,7 @@
           "dy": 0
         },
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -15041,7 +15041,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -15286,7 +15286,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -15469,7 +15469,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -15707,7 +15707,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -15910,7 +15910,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -16184,7 +16184,7 @@
         },
         "spTransformed": true,
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -16499,7 +16499,7 @@
           }
         },
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -16740,7 +16740,7 @@
         },
         "spTransformed": true,
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -16939,7 +16939,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -17136,7 +17136,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -17320,7 +17320,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -17530,7 +17530,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -17740,7 +17740,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -17952,7 +17952,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -18206,7 +18206,7 @@
           "fireChannel": 3
         },
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -18488,7 +18488,7 @@
           "fireChannel": 2
         },
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -18724,7 +18724,7 @@
           "fireChannel": 2
         },
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -18834,7 +18834,7 @@
           "fireChannel": 2
         },
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -18978,7 +18978,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,

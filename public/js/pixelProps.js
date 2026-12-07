@@ -1108,6 +1108,19 @@
     house_interior(v) { return baked('house_interior', v, () => null); },
     treasury(v) { return baked('treasury', v, buildHouse); },
     treasury_interior(v) { return baked('treasury_interior', v, () => null); },
+    signpost() {
+      return baked('signpost', 0, () => {
+        const W = 28, H = 48, cx = 12;
+        const img = paint(W, H, (x, y) => {
+          if (y >= 41 && y <= 45 && Math.abs(x - cx) <= 5) return q(STONE, 3.2 - (x - cx) * 0.15, x, y);
+          if (y >= 8 && y <= 41 && Math.abs(x - cx) <= 1.5) return q(WOOD, 2.4 - (x - cx) * 0.4, x, y);
+          if (y >= 12 && y <= 17 && x >= cx - 1 && x <= cx + 11) return q(WOOD, 3.6, x, y);
+          if (y >= 20 && y <= 25 && x >= cx - 8 && x <= cx + 1) return q(WOOD, 3.1, x, y);
+          return null;
+        }, '#12100c', { cx, cy: 45, rx: 7, ry: 3 });
+        return { img, ax: cx, ay: 45 };
+      });
+    },
 
     gate_tower() {
       const W = 38, H = 88, cx = 18.5;
@@ -1517,7 +1530,7 @@
   for (const t of ['oak_tree', 'pine_tree']) for (let v = 0; v < 3; v++) warm.push(() => isoTree(t, v));
   // the town's baked structures (10-40 ms each): the booths, towers and furniture, then every house build
   for (const [t, vs] of [['merchant', [0]], ['blacksmith', [0]], ['enchanter', [0]], ['treasury', [0]], ['treasury_interior', [0]], ['market_stall', [0, 1, 2, 3, 4, 5, 6, 7]],
-    ['gate_tower', [0]], ['corner_keep', [0]], ['crates', [0, 1]], ['flower_bed', [0, 1, 2]], ['bench', [0]], ['well', [0]], ['lamp_post', [0]], ['torch', [0]]]) {
+    ['gate_tower', [0]], ['corner_keep', [0]], ['crates', [0, 1]], ['flower_bed', [0, 1, 2]], ['bench', [0]], ['well', [0]], ['lamp_post', [0]], ['torch', [0]], ['signpost', [0]]]) {
     for (const v of vs) warm.push(() => sprite(t, v));
   }
   for (let v = 0; v < 18; v++) warm.push(() => sprite('house', v));

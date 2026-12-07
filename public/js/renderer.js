@@ -330,7 +330,7 @@ const RIFT_PROPS = new Set(['gatekeeper', 'holy_fountain', 'rift_gate', 'rift_tu
 
 // Obstacle types rendered by townProps3D.js
 const TOWN_PROPS_3D = new Set(['merchant', 'blacksmith', 'enchanter', 'house', 'gate_tower', 'corner_keep',
-  'market_stall', 'lamp_post', 'crates', 'flower_bed', 'bench', 'well', 'personal_chest']);
+  'market_stall', 'lamp_post', 'crates', 'flower_bed', 'bench', 'well', 'personal_chest', 'signpost']);
 
 // Unique visual themes for all 10 Dungeon Floors
 const DUNGEON_THEME_WALLS = {
@@ -1607,6 +1607,17 @@ class IsometricRenderer {
     return PH.frame(cls, view, action, idx);
   }
 
+  // The look key for a hero's appearance (SP card id, gear key, or null):
+  // shared by heroFrameFor and the run-blend swing frames, so a transformed
+  // hero's swing-while-running frame keeps its card's look.
+  heroLookKey(player) {
+    const PH = window.PixelHeroes;
+    const cls = PH.classes.includes(player.characterClass) ? player.characterClass : 'warrior';
+    const card = this.spCardFor(player);
+    if (card) return card.id;
+    return this.gearKeyFor(player, cls);
+  }
+
   // Look key for a hero's equipped items (pixelHeroes gear looks), or null
   gearKeyFor(player, cls) {
     const PH = window.PixelHeroes;
@@ -1862,7 +1873,7 @@ class IsometricRenderer {
     }
     // Casting a non-movement skill plays the hero's cast pose
     const isSpMove = fx.type === 'sp_skill' && (fx.shape === 'dash' || fx.shape === 'blink' || fx.shape === 'rewind');
-    if (fx.playerId && !PIXEL_HERO_DASH_SKILLS.has(fx.type) && !isSpMove) {
+    if (fx.playerId && !PIXEL_HERO_DASH_SKILLS.has(fx.type) && !isSpMove && fx.type !== 'whirlwind' && fx.type !== 'bladestorm_frenzy') {
       this.casts.set(fx.playerId, { time: performance.now(), duration: 520 });
     }
 
@@ -1964,6 +1975,10 @@ class IsometricRenderer {
       this.spSkillBurst(fx, isSpMove);
       if (fx.skillId === 'wpn_riftwalker_edge') this.riftStepBurst(fx);
     } else if (fx.type === 'whirlwind') {
+      if (fx.playerId) {
+        if (!this.spins) this.spins = new Map();
+        this.spins.set(fx.playerId, { time: performance.now(), duration: 850, speed: 11 });
+      }
       const wr = fx.radius || 3.2;
       for (let k = 0; k < 18; k++) {
         const theta = (k / 18) * Math.PI * 2 + Math.random() * 0.2;
@@ -2034,10 +2049,15 @@ class IsometricRenderer {
       this.addParticles(fx.x, fx.y, 'dust', 40);
       this.triggerScreenShake(18, 0.35);
     } else if (fx.type === 'shield_slam') {
-      this.addParticles(fx.x, fx.y, 'spark', 40);
-      this.addParticles(fx.x, fx.y, 'wind', 32);
-      this.addParticles(fx.x, fx.y, 'dust', 22);
-      this.triggerScreenShake(9, 0.20);
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2;
+        this.addParticles(fx.x + Math.cos(a) * 0.65, fx.y + Math.sin(a) * 0.65, k % 2 ? 'spark' : 'gold', 1, { speed: 1.5, angle: a, spread: 0.2, z: 0.45, sizeScale: 0.75 });
+      }
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        this.addParticles(fx.x + Math.cos(a) * 0.5, fx.y + Math.sin(a) * 0.5, 'dust', 1, { speed: 1.2, angle: a, spread: 0.25, z: 0.08, sizeScale: 0.9 });
+      }
+      this.triggerScreenShake(5, 0.14);
     } else if (fx.type === 'blood_rage') {
       this.addParticles(fx.x, fx.y, 'fire', 55);
       this.addParticles(fx.x, fx.y, 'spark', 35);
@@ -2113,6 +2133,10 @@ class IsometricRenderer {
       this.addParticles(fx.x, fx.y, 'dust', 40);
       this.triggerScreenShake(18, 0.35);
     } else if (fx.type === 'bladestorm_frenzy') {
+      if (fx.playerId) {
+        if (!this.spins) this.spins = new Map();
+        this.spins.set(fx.playerId, { time: performance.now(), duration: 1250, speed: 15 });
+      }
       this.addParticles(fx.x, fx.y, 'wind', 70);
       this.addParticles(fx.x, fx.y, 'slash', 50);
       this.addParticles(fx.x, fx.y, 'spark', 35);
@@ -11702,6 +11726,11 @@ class IsometricRenderer {
       }
     }
 
+    // Town spawn pad: subtle carved stone & aged-brass compass inlay on the plaza floor at (20, 23)
+    if (this.currentTheme === 'town') {
+      this.drawTownSpawnPad(ctx);
+    }
+
     // Town ambience (cosmetic): cloud and bird shadows lie on the ground
     let townLife = null;
     if (this.currentTheme === 'town' && window.TownLife) {
@@ -12174,23 +12203,29 @@ class IsometricRenderer {
   // projection the other props use) with a swirling vortex in the plane of the
   // arch, rune grooves pulsing in the portal's colour, a column of light and
   // motes rising from the dais into the vortex
-  drawPortalGate(ctx, screen, z, accent, second, label, seed, style = 'arch') {
+  drawPortalGate(ctx, screen, z, accent, second, label, seed, style = 'arch', flip = false) {
     const t = this.animations.time + seed;
     const x = Math.round(screen.x), y = Math.round(screen.y);
     const P = 1.3 * z;                     // one sprite pixel / model unit on screen
     const px = Math.max(1, Math.round(1.5 * z));
     // potato: a lighter gate (no light beam, thinner spiral, fewer motes, flat core)
     const lite = this.potatoMode;
-    // 'arch': the stone gate; 'cave': a tunnel mouth in a rocky mound (the Eternal Rift)
+    // 'arch': the stone gate; 'cave': a tunnel mouth in a rocky mound; 'particles': pure floating particle vortex (no platform/arch)
     const PP = window.PixelProps;
-    const spr = PP ? (style === 'cave' && PP.caveMouth ? PP.caveMouth(accent) : PP.portalGate ? PP.portalGate(accent) : null) : null;
-    const G = spr ? spr.geo : { half: 13, z0: 5, inner: 10.4, top: 34.4 };
+    const noPlatform = style === 'particles';
+    const spr = noPlatform ? null : (PP ? (style === 'cave' && PP.caveMouth ? PP.caveMouth(accent) : PP.portalGate ? PP.portalGate(accent) : null) : null);
+    const G = spr ? spr.geo : (noPlatform ? { half: 12, z0: 4, inner: 10.5, top: 32, labelZ: 40 } : { half: 13, z0: 5, inner: 10.4, top: 34.4 });
     const V = G.v || 0;            // the vortex plane sits this far toward +y (inside a cave mouth)
     // model point (u along the arch, w up, v across) -> screen
     const proj = (u, w, v = 0) => ({ x: x + (u - v) * P, y: y + ((u + v) / 2 - w) * P });
     const zc = (G.z0 + G.top) / 2, RX = G.inner * 0.94, RZ = (G.top - G.z0) / 2 * 0.95;
     const pv = (u, w) => proj(u, w, V);   // a point in the vortex plane
     ctx.save();
+    if (flip) {
+      ctx.translate(x, 0);
+      ctx.scale(-1, 1);
+      ctx.translate(-x, 0);
+    }
 
     // soft glow pooled on the ground around the dais
     ctx.globalCompositeOperation = 'lighter';
@@ -12279,16 +12314,17 @@ class IsometricRenderer {
       ctx.fillRect(sx - 2 * px, sy - px / 2, 4 * px, px);
     }
 
-    // motes drifting up off the dais and spiralling into the vortex
-    const MOTES = lite ? 5 : 14;
+    // motes drifting up and spiralling into the vortex
+    const MOTES = noPlatform ? (lite ? 10 : 28) : (lite ? 5 : 14);
     for (let i = 0; i < MOTES; i++) {
-      const ph = (t * 0.45 + i / MOTES) % 1;
-      const a = i * 2.39 + ph * 3;
-      const r = 1 - ph;
-      const q = proj(Math.cos(a) * 14 * r, G.z0 + (zc - G.z0) * ph, V + (style === 'cave' ? 6 + Math.abs(Math.sin(a)) * 6 : Math.sin(a) * 10) * r);
+      const ph = (t * (noPlatform ? 0.55 : 0.45) + i / MOTES) % 1;
+      const a = i * 2.39 + ph * (noPlatform ? 4.2 : 3);
+      const r = noPlatform ? (1.15 - ph * 0.85) : (1 - ph);
+      const q = proj(Math.cos(a) * 14 * r, G.z0 + (zc - G.z0 + (noPlatform ? 12 : 0)) * ph, V + (style === 'cave' ? 6 + Math.abs(Math.sin(a)) * 6 : Math.sin(a) * 10) * r);
       const alpha = Math.min(1, ph * 4, (1 - ph) * 3);
-      ctx.fillStyle = hexAlpha(i % 3 ? accent : second, 0.9 * alpha);
-      ctx.fillRect(Math.round(q.x) - px, Math.round(q.y) - px, 2 * px, 2 * px);
+      ctx.fillStyle = hexAlpha(i % 3 ? accent : second, (noPlatform ? 0.95 : 0.9) * alpha);
+      const msz = (noPlatform && i % 4 === 0 ? 3 : 2) * px;
+      ctx.fillRect(Math.round(q.x) - msz / 2, Math.round(q.y) - msz / 2, msz, msz);
     }
     ctx.restore();
 
@@ -13260,6 +13296,87 @@ class IsometricRenderer {
     return s.x > x0 && s.x < x0 + w && s.y - 30 * zoom > y0 && s.y - 30 * zoom < y0 + h * 0.85;
   }
 
+  // Subtle carved stone & aged-brass compass medallion inlaid on the town plaza floor at spawn (20, 23)
+  drawTownSpawnPad(ctx) {
+    const z = this.camera.zoom;
+    const s = Isometric.worldToScreen(20, 23, 0, this.camera, this.viewW, this.viewH);
+    const R = 34 * z;
+    if (s.x + R * 1.4 < 0 || s.x - R * 1.4 > this.viewW || s.y + R < 0 || s.y - R > this.viewH) return;
+
+    const pulse = (this.potatoMode || this.lowEffects) ? 0.5 : (0.5 + 0.5 * Math.sin(this.animations.time * 1.8));
+
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.scale(1, 0.5); // project flat onto the 2:1 isometric ground plane
+
+    // Soft stone base disc & recessed chisel groove
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(205, 194, 170, 0.13)';
+    ctx.fill();
+    ctx.lineWidth = 2.4 * z;
+    ctx.strokeStyle = 'rgba(28, 32, 42, 0.42)';
+    ctx.stroke();
+
+    // Subtle outer bevel highlight
+    ctx.beginPath();
+    ctx.arc(0, 0, R + 1.6 * z, 0, Math.PI * 2);
+    ctx.lineWidth = 1.1 * z;
+    ctx.strokeStyle = 'rgba(235, 224, 200, 0.22)';
+    ctx.stroke();
+
+    // Inner aged-brass ring
+    const rIn = R * 0.76;
+    ctx.beginPath();
+    ctx.arc(0, 0, rIn, 0, Math.PI * 2);
+    ctx.lineWidth = 1.4 * z;
+    ctx.strokeStyle = `rgba(206, 170, 92, ${0.30 + pulse * 0.08})`;
+    ctx.stroke();
+
+    // 8 carved perimeter ticks (4 cardinal + 4 intercardinal)
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      const isCardinal = i % 2 === 1; // pi/4 + k*pi/2 aligns with world E/S/W/N
+      const r0 = isCardinal ? rIn * 0.88 : rIn * 0.94;
+      const r1 = isCardinal ? R * 0.96 : rIn * 1.08;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+      ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+      ctx.lineWidth = (isCardinal ? 1.8 : 1.1) * z;
+      ctx.strokeStyle = isCardinal ? 'rgba(216, 180, 98, 0.44)' : 'rgba(42, 46, 56, 0.34)';
+      ctx.stroke();
+    }
+
+    // 4-point carved compass star aligned with world N (-pi/4), E (+pi/4), S (+3pi/4), W (-3pi/4)
+    const starOuter = rIn * 0.86;
+    const starInner = rIn * 0.24;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = Math.PI / 4 + (i * Math.PI) / 4;
+      const rad = i % 2 === 0 ? starOuter : starInner;
+      const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = `rgba(206, 170, 92, ${0.18 + pulse * 0.06})`;
+    ctx.fill();
+    ctx.lineWidth = 1.2 * z;
+    ctx.strokeStyle = 'rgba(54, 42, 24, 0.42)';
+    ctx.stroke();
+
+    // Center carved stone & warm brass medallion
+    ctx.beginPath();
+    ctx.arc(0, 0, starInner * 0.72, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(232, 198, 118, ${0.26 + pulse * 0.10})`;
+    ctx.fill();
+    ctx.lineWidth = 1.1 * z;
+    ctx.strokeStyle = 'rgba(28, 32, 42, 0.40)';
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   drawPixelProp(ctx, obs, screen, z) {
     const PP = window.PixelProps;
     // town props carry their own variant (roof colour, awning); decorations pick one by position
@@ -13296,15 +13413,6 @@ class IsometricRenderer {
       }
       ctx.globalAlpha = obs._fade !== undefined ? obs._fade : 1;
       ctx.drawImage(spr.img, x0, y0, spr.img.width * P, spr.img.height * P);
-      if (obs.type === 'treasury' && !inside) {
-        ctx.globalAlpha = 1;
-        ctx.font = '15px "DotGothic16", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#000';
-        ctx.fillText('Royal Treasury [Personal Storage]', screen.x + 1, y0 - 8 * z + 1);
-        ctx.fillStyle = '#fde047';
-        ctx.fillText('Royal Treasury [Personal Storage]', screen.x, y0 - 8 * z);
-      }
       ctx.restore();
       return;
     }
@@ -13329,6 +13437,15 @@ class IsometricRenderer {
         ctx.fillStyle = tag[1];
         ctx.fillText(tag[0], screen.x, y0 + 6 * z);
       }
+    }
+    if (obs.type === 'signpost' && obs.label && this._me && Math.hypot(this._me.x - obs.x, this._me.y - obs.y) < 3.4) {
+      ctx.font = '12px "DotGothic16", monospace';
+      ctx.textAlign = 'center';
+      const ly = y0 - 4 * z;
+      ctx.fillStyle = 'rgba(0,0,0,0.85)';
+      ctx.fillText(obs.label, screen.x + 1, ly + 1);
+      ctx.fillStyle = '#f5e1a4';
+      ctx.fillText(obs.label, screen.x, ly);
     }
     if (spr.glow) {
       // carved runes pulse
@@ -13373,6 +13490,9 @@ class IsometricRenderer {
     if (obs.type === 'collider') return;
 
     if (obs.type === 'treasurer') {
+      const treasury = this.lastGameState && this.lastGameState.map && this.lastGameState.map.obstacles
+        && this.lastGameState.map.obstacles.find(o => o.type === 'treasury');
+      if (treasury && !this.insideHouse(treasury)) return;
       const t = this.animations.time;
       let top = screen.y - 60 * z;
       ctx.save();
@@ -13811,7 +13931,7 @@ class IsometricRenderer {
       ctx.restore();
     } else if (obs.type === 'portal') {
       // Abyssal dungeon portal on the plaza
-      this.drawPortalGate(ctx, screen, z, obs.color || '#a855f7', '#22d3ee', obs.label || '🌀 Dungeon Portal', obs.x * 7 + obs.y, obs.style);
+      this.drawPortalGate(ctx, screen, z, obs.color || '#a855f7', '#22d3ee', obs.label || '🌀 Dungeon Portal', obs.x * 7 + obs.y, obs.style, !!(obs.flip || obs.facing === 'W'));
     } else if (obs.type === 'blacksmith') {
       // NPC Brom the Master Smith (Reforge / Item Enhancement)
       // Ground Shadow
@@ -14298,7 +14418,7 @@ class IsometricRenderer {
       const accent = obs.isReturn ? '#38bdf8' : '#f43f5e';
       const second = obs.isReturn ? '#a78bfa' : '#fb923c';
       const label = obs.isReturn ? 'Return to Dungeon' : 'Boss Chamber Portal';
-      this.drawPortalGate(ctx, screen, z, accent, second, label, obs.x * 7 + obs.y);
+      this.drawPortalGate(ctx, screen, z, accent, second, label, obs.x * 7 + obs.y, obs.style || 'particles');
     } else if (obs.type === 'town_portal') {
       // Gateway from Frostfell returning to Town
       const rot = this.animations.time * 2.2;
@@ -15891,22 +16011,31 @@ class IsometricRenderer {
       const n = PH.meta(cls, action).frames;
       return Math.min(n - 1, Math.floor(((now - start) / dur) * n));
     };
-    // Blade Whirl (toggled spin): hold the mid-swing frame and turn through all
-    // eight facings in step with the blade arcs drawn by drawSpToggles
-    const spinning = !player.isDead && player.spToggles && player.spToggles.some(a => a.spin);
+    // Blade Whirl (toggled spin) or Whirlwind / Bladestorm skill: hold the horizontal
+    // mid-swing frame and turn through all eight facings in step with the slash arcs
+    const spinFx = this.spins && this.spins.get(player.id);
+    const isSpinSkill = !!spinFx && (now - spinFx.time < spinFx.duration);
+    const spinning = !player.isDead && (isSpinSkill || (player.spToggles && player.spToggles.some(a => a.spin)));
     let spinFacing = null;
     let action, idx;
     let swing = null; // warrior swing state: { q, lunge, impact }
     if (player.isDead) { action = 'death'; idx = progIdx('death', player._deathAt, PIXEL_HERO_DEATH_MS); }
     else if (isDashing && !dash.blink) { action = 'dash'; idx = progIdx('dash', dash.time, dash.duration); }
     else if (spinning) {
-      action = 'attack'; idx = Math.floor(PH.meta(cls, 'attack').frames / 2);
-      spinFacing = SPIN_FACINGS[((Math.round((t * 14) / (Math.PI / 4)) % 8) + 8) % 8];
+      action = 'attack'; idx = Math.floor(PH.meta(cls, 'attack').frames * 0.42);
+      const spinSpeed = isSpinSkill ? (spinFx.speed || 11) : 14;
+      spinFacing = SPIN_FACINGS[((Math.round((t * spinSpeed) / (Math.PI / 4)) % 8) + 8) % 8];
     }
     else if (isAttacking) {
       action = attack.side < 0 ? 'attack2' : 'attack';
       swing = this.heroAttackSwing(player, attack, now, isLocal, cls);
       idx = Math.min(PH.meta(cls, action).frames - 1, Math.floor(swing.q * PH.meta(cls, action).frames));
+      // Attacking while walking: the run blend layers the swing's upper body
+      // over the run cycle's legs, so the legs keep moving under the swing.
+      if (player.isMoving && !isDashing && PH.runAttackFrame) {
+        action = 'runBlend';
+        idx = PH.loopIndex(cls, 'run', t);
+      }
     }
     else if (isCasting) { action = 'cast'; idx = progIdx('cast', cast.time, cast.duration); }
     else if (hurtAge < PIXEL_HERO_HURT_MS) { action = 'hurt'; idx = progIdx('hurt', player._hurtAt, PIXEL_HERO_HURT_MS); }
@@ -15918,9 +16047,12 @@ class IsometricRenderer {
     // Five drawn views; the west-facing ones mirror their east twins
     const flip = facing === 'W' || facing === 'SW' || facing === 'NW';
     const view = PIXEL_HERO_VIEW[facing] || 'S';
-    // A swing is never mixed with a run cycle: the hero is rooted for exactly this
-    // window (server) and the pose holds its guard frame until the next swing.
-    const frame = this.heroFrameFor(player, view, action, idx);
+    // Attacking on the move: the swing's upper body rides the run cycle's legs
+    // (PH.runAttackFrame), so the hero strides while he swings. Standing still,
+    // the plain attack pose is used instead.
+    const frame = action === 'runBlend'
+      ? PH.runAttackFrame(cls, this.heroLookKey(player), null, view, attack.side < 0 ? 'attack2' : 'attack', idx, PH.loopIndex(cls, 'run', t))
+      : this.heroFrameFor(player, view, action, idx);
     const s = PIXEL_HERO_SCALE * z;
     let lx = 0, ly = 0;
     if (swing && swing.lunge) {
@@ -16184,11 +16316,12 @@ class IsometricRenderer {
       }
     }
 
-    // Walking stride cadence (when moving and not attacking or dashing)
+    // Walking stride cadence: the legs keep stepping while attacking too
+    // (attack-while-walking); only a dash locks them.
     const walkCycle = isMoving ? (t * 14) : 0;
     const stepCadence = Math.sin(walkCycle);
 
-    const strideDist = (isMoving && !isAttacking && !isDashing) ? 3.8 * z : 0;
+    const strideDist = (isMoving && !isDashing) ? 3.8 * z : 0;
     const legL_stride = strideDist ? stepCadence : 0;
     const legR_stride = strideDist ? -stepCadence : 0;
 
@@ -16342,7 +16475,7 @@ class IsometricRenderer {
           this.addParticles(player.x, player.y, 'dust', 1, RUN_DUST_OPTS);
         }
 
-      } else if (isAttacking) {
+      } else if (isAttacking && !(isMoving && this.sprites.swordmanRunFront)) {
         // --- 2. ATTACK SLASH STATE (ฟันดาบ) ---
         const useAttackStrip = this.sprites.swordmanAttack && this.sprites.swordmanAttack.complete && this.sprites.swordmanAttack.naturalWidth > 0;
         const attackFrames = IsometricRenderer.SWORDMAN_ATTACK_FRAMES;
@@ -16699,8 +16832,8 @@ class IsometricRenderer {
       }
       ctx.restore();
 
-    } else if (isAttacking && this.sprites.mageAttack && this.sprites.mageAttack.complete && this.sprites.mageAttack.naturalWidth > 0) {
-      // 2. ATTACK STATE (Arcane Beam / Burst Cast)
+    } else if (isAttacking && !(isMoving && this.sprites.mageAttack)) {
+      // 2. ATTACK STATE (Arcane Beam / Burst Cast; only when standing still)
       const attackFrames = IsometricRenderer.MAGE_ATTACK_FRAMES;
       let aFrameIdx = 0;
       if (attackProg < 0.22) aFrameIdx = 0;
@@ -16993,8 +17126,8 @@ class IsometricRenderer {
       }
       ctx.restore();
 
-    } else if (isAttacking && this.sprites.rogueAttack && this.sprites.rogueAttack.complete && this.sprites.rogueAttack.naturalWidth > 0) {
-      // 2. ATTACK STATE (Dual Dagger Cross Cleave)
+    } else if (isAttacking && !(isMoving && this.sprites.rogueAttack)) {
+      // 2. ATTACK STATE (Dual Dagger Cross Cleave; only when standing still)
       const attackFrames = IsometricRenderer.ROGUE_ATTACK_FRAMES;
       let aFrameIdx = 0;
       if (attackProg < 0.20) aFrameIdx = 0;
@@ -21588,35 +21721,53 @@ class IsometricRenderer {
           ctx.restore();
 
         } else if (fx.type === 'shield_slam') {
-          // Warrior Shield Slam - Concussive Sonic Boom Cone & Radiant Aegis Crest
-          const screen = Isometric.worldToScreen(fx.x, fx.y, 0.4, this.camera, this.viewW, this.viewH);
-          const facingAngles = { E: 0, SE: Math.PI * 0.25, S: Math.PI * 0.5, SW: Math.PI * 0.75, W: Math.PI, NW: -Math.PI * 0.75, N: -Math.PI * 0.5, NE: -Math.PI * 0.25 };
-          const baseAngle = facingAngles[fx.facing] !== undefined ? facingAngles[fx.facing] : Math.PI * 0.25;
-          const rad = (20 + progress * 26) * z;
+          // Warrior Aegis Shield Barrier - Isometric ground shockwave + radiant barrier dome around the hero
+          const pl = fx.playerId && this.lastGameState && this.lastGameState.players
+            ? this.lastGameState.players.find(p => p.id === fx.playerId) : null;
+          const bx = pl && !isNaN(pl.x) ? pl.x : fx.x;
+          const by = pl && !isNaN(pl.y) ? pl.y : fx.y;
+          const heroSc = Isometric.worldToScreen(bx, by, 0, this.camera, this.viewW, this.viewH);
+          const hitSc = Isometric.worldToScreen(fx.x, fx.y, 0, this.camera, this.viewW, this.viewH);
+          const ease = 1 - Math.pow(1 - Math.min(1, progress * 2.2), 3);
 
           ctx.save();
-          ctx.translate(screen.x, screen.y);
-          ctx.rotate(baseAngle);
           ctx.globalCompositeOperation = 'lighter';
 
-          // Concussive Shockwave Cone
+          // 1. Isometric expanding bash shockwave ring on the ground
+          const waveR = (16 + ease * 32) * z;
           ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.arc(0, 0, rad, -Math.PI * 0.35, Math.PI * 0.35);
-          ctx.closePath();
-          const coneGrad = ctx.createRadialGradient(0, 0, 2 * z, 0, 0, rad);
-          coneGrad.addColorStop(0, `rgba(255, 255, 255, ${alpha * 0.95})`);
-          coneGrad.addColorStop(0.4, `rgba(56, 189, 248, ${alpha * 0.8})`);
-          coneGrad.addColorStop(0.8, `rgba(250, 204, 21, ${alpha * 0.5})`);
-          coneGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = coneGrad;
+          ctx.ellipse(hitSc.x, hitSc.y, waveR, waveR * 0.5, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.85})`;
+          ctx.lineWidth = 3 * z;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(hitSc.x, hitSc.y, waveR * 0.72, waveR * 0.36, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(250, 204, 21, ${alpha * 0.7})`;
+          ctx.lineWidth = 1.8 * z;
+          ctx.stroke();
+
+          // 2. Radiant Aegis Barrier dome & hexagonal rim around the hero
+          const domeR = (20 + ease * 8) * z;
+          const domeY = heroSc.y - 22 * z;
+          const domeGrad = ctx.createRadialGradient(heroSc.x, domeY, domeR * 0.15, heroSc.x, domeY, domeR);
+          domeGrad.addColorStop(0, `rgba(186, 230, 253, ${alpha * 0.12})`);
+          domeGrad.addColorStop(0.7, `rgba(56, 189, 248, ${alpha * 0.34})`);
+          domeGrad.addColorStop(1, `rgba(254, 240, 138, ${alpha * 0.55})`);
+          ctx.fillStyle = domeGrad;
+          ctx.beginPath();
+          ctx.arc(heroSc.x, domeY, domeR, 0, Math.PI * 2);
           ctx.fill();
 
-          // Outer Radiant Aegis Shield Crest Border
           ctx.beginPath();
-          ctx.arc(0, 0, rad, -Math.PI * 0.35, Math.PI * 0.35);
-          ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.98})`;
-          ctx.lineWidth = 4 * z;
+          for (let i = 0; i < 6; i++) {
+            const a = (i * Math.PI) / 3 - Math.PI / 6 + progress * 0.4;
+            const px = heroSc.x + Math.cos(a) * domeR;
+            const py = domeY + Math.sin(a) * domeR;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.strokeStyle = `rgba(224, 242, 254, ${alpha * 0.9})`;
+          ctx.lineWidth = 2 * z;
           ctx.stroke();
 
           ctx.restore();

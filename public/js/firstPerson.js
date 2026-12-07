@@ -608,6 +608,8 @@
       let action = 'idle', idx = PH.loopIndex(cls, 'idle', t);
       if (p.isDead) { action = 'death'; idx = PH.meta(cls, 'death').frames - 1; }
       else if (p.isMoving) { action = 'run'; idx = PH.loopIndex(cls, 'run', t); }
+      // first person never shows the local hero's own swing pose (the body fades
+      // out as the camera reaches the eyes), so a walking hero simply runs
       const seen = facingSeenFrom(p.facing || 'S', camYaw);
       const img = this.r2d.heroFrameFor(p, HERO_VIEW[seen] || 'S', action, idx);
       return { img, ax: PH.AX || 40, ay: PH.AY || 66, flip: FLIPPED.has(seen), top: ((PH.AY || 66) - 16) * TEXEL };

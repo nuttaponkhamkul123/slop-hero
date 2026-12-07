@@ -2665,9 +2665,10 @@ document.addEventListener('DOMContentLoaded', () => {
           else socket.emit('player_input', { type: 'click_move', x: treasurer.x + 1.0, y: treasurer.y });
           return;
         }
+        const dungeonPortal = townObstacles.find(o => o.id === 'portal_dungeon') || { x: 37.2, y: 20.5 };
         const clickDistToMerchant = Math.hypot(merchant.x - worldPos.x, merchant.y - worldPos.y);
         const clickDistToBrom = Math.hypot(brom.x - worldPos.x, brom.y - worldPos.y);
-        const clickDistToPortal = Math.hypot(23.5 - worldPos.x, 16.5 - worldPos.y);
+        const clickDistToPortal = Math.hypot(dungeonPortal.x - worldPos.x, dungeonPortal.y - worldPos.y);
 
         // Click anywhere on the booth; walk up to its counter (+x side) first
         if (clickDistToMerchant < 1.3) {
@@ -2697,11 +2698,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (clickDistToPortal < 1.1) {
-          const playerDist = Math.hypot(23.5 - localPlayer.x, 16.5 - localPlayer.y);
+          const playerDist = Math.hypot(dungeonPortal.x - localPlayer.x, dungeonPortal.y - localPlayer.y);
           if (playerDist <= 3.0) {
             openDungeonPortalModal();
           } else {
-            socket.emit('player_input', { type: 'click_move', x: 23.5, y: 17.5 });
+            socket.emit('player_input', { type: 'click_move', x: dungeonPortal.x - 1.2, y: dungeonPortal.y });
           }
           return;
         }
@@ -3005,9 +3006,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if ((code === 'KeyN' || key === 'n') && window.UXHubs && window.UXHubs.openLast('forge')) return;
   });
 
-  // ---- hold the attack key to keep attacking. A swing roots the hero: the server
-  // ignores movement for the length of the animation, and the client stops
-  // predicting a walk so the two never overlap.
+  // ---- hold the attack key to keep attacking. A swing no longer roots the hero:
+  // he walks and swings at the same time, and the cadence is paced by attack speed.
   let attackHoldTimer = null;
   let localAttackUntil = 0;
   let bufferedAttackAt = 0;
@@ -3041,7 +3041,8 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateWASDInput() {
     let dx = 0;
     let dy = 0;
-    const rootedBySwing = performance.now() < localAttackUntil;
+    // Attacking while walking: the swing is only a pose here — the server no
+    // longer roots the hero, and movement keeps streaming normally.
     if (activeKeys.w) { dy -= 1; }
     if (activeKeys.s) { dy += 1; }
     if (activeKeys.a) { dx -= 1; }
@@ -3050,7 +3051,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // First person: W walks where you look, A / D strafe
     if ((dx !== 0 || dy !== 0) && fpView && fpView.active) {
       const mv = fpView.moveVector(dx, dy);
-      if (localPlayer) localPlayer.isMoving = !rootedBySwing;
+      if (localPlayer) localPlayer.isMoving = true;
       syncFirstPersonFacing();
       socket.emit('player_input', { type: 'wasd_move', dx: mv.dx, dy: mv.dy });
       return;
@@ -3058,7 +3059,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (dx !== 0 || dy !== 0) {
       if (localPlayer && faceCursorOn) {
-        localPlayer.isMoving = !rootedBySwing;
+        localPlayer.isMoving = true;
       } else if (localPlayer) {
         if (dx > 0 && dy < 0) localPlayer.facing = 'NE';
         else if (dx < 0 && dy < 0) localPlayer.facing = 'NW';
@@ -3068,7 +3069,7 @@ document.addEventListener('DOMContentLoaded', () => {
         else if (dy > 0) localPlayer.facing = 'S';
         else if (dx > 0) localPlayer.facing = 'E';
         else if (dx < 0) localPlayer.facing = 'W';
-        localPlayer.isMoving = !rootedBySwing;
+        localPlayer.isMoving = true;
       }
       socket.emit('player_input', { type: 'wasd_move', dx, dy });
     } else {
@@ -5530,7 +5531,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!itemMatchesSearch(item, invSearch)) return false;
     if (invFilter === 'gear') return (item.type === 'equipment' || item.type === 'sp_card') && !isOtherClassGear(item);
     if (invFilter === 'other') return isOtherClassGear(item);
-    if (invFilter === 'use') return item.type === 'consumable';
+    if (invFilter === 'consumable') return item.type === 'consumable';
     if (invFilter === 'loot') return item.type === 'treasure' || item.type === 'material';
     return true;
   }
@@ -7716,11 +7717,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const distBrom = Math.hypot(brom.x - localPlayer.x, brom.y - localPlayer.y);
       const valka = townObstacles.find(o => o.id === 'npc_enchanter') || { x: 23.8, y: 23.4 };
       const distValka = Math.hypot(valka.x - localPlayer.x, valka.y - localPlayer.y);
-      const distDungeon = Math.hypot(23.5 - localPlayer.x, 16.5 - localPlayer.y);
+      const dungeonPortal = townObstacles.find(o => o.id === 'portal_dungeon') || { x: 37.2, y: 20.5 };
+      const distDungeon = Math.hypot(dungeonPortal.x - localPlayer.x, dungeonPortal.y - localPlayer.y);
       const distFrost = Math.hypot(16.5 - localPlayer.x, 16.5 - localPlayer.y);
 
-      const personalChest = townObstacles.find(o => o.id === 'town_personal_chest' || o.type === 'personal_chest') || { x: 15.6, y: 17.1 };
-      const distChest = Math.hypot(personalChest.x - localPlayer.x, personalChest.y - localPlayer.y);
+      const personalChest = townObstacles.find(o => o.id === 'npc_treasurer' || o.type === 'treasurer');
+      const distChest = personalChest ? Math.hypot(personalChest.x - localPlayer.x, personalChest.y - localPlayer.y) : Infinity;
       const james = townObstacles.find(o => o.id === 'npc_james');
       const distJames = james ? Math.hypot(james.x - localPlayer.x, james.y - localPlayer.y) : Infinity;
       const jerry = townObstacles.find(o => o.id === 'npc_jerry');

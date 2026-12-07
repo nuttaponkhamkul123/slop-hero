@@ -94,7 +94,7 @@
     const r = Math.max(r1, r2);
     return {
       bbox: [Math.floor(Math.min(ax, bx) - r - 1), Math.floor(Math.min(ay, by) - r - 1),
-        Math.ceil(Math.max(ax, bx) + r + 1), Math.ceil(Math.max(ay, by) + r + 1)],
+      Math.ceil(Math.max(ax, bx) + r + 1), Math.ceil(Math.max(ay, by) + r + 1)],
       test(px, py) {
         let t = ((px - ax) * dx + (py - ay) * dy) / l2;
         t = t < 0 ? 0 : t > 1 ? 1 : t;
@@ -318,23 +318,31 @@
     const c = Math.cos(phi), s = Math.sin(phi);
     const twoHand = !!p.twoHand;
     const hasHandZ = p.handZ !== undefined;
-    const wTilt = p.wpnZ !== undefined ? p.wpnZ : WEAPON_TILT;
+    const rawTilt = p.wpnZ !== undefined ? p.wpnZ : WEAPON_TILT;
+    const wTilt = (phi < -1.2 && !twoHand && p.wpnZ !== undefined) ? Math.min(rawTilt, 0.22) : rawTilt;
+    const sway = p.sway || 0;
+    const fr = Math.abs(phi) > FRONTAL_PHI;
+    const shW = fr ? 5.0 : 3.6;
     // legs a little wider than the hips so they read as two legs, not one column
     const Z = {
-      shF: 3.6, shB: -3.6,
-      elbowF: hasHandZ ? p.handZ + 2.5 : 4.4,
-      elbowB: twoHand ? (hasHandZ ? p.handZ - 1.5 : 2.4) : -4.4,
-      handF: hasHandZ ? p.handZ : (twoHand ? 1.2 : 4.2),
-      handB: twoHand ? (hasHandZ ? p.handZ - wTilt * 1.5 : 0.6) : -4.2,
-      hipF: 2.9, hipB: -2.9, kneeF: 3.3, kneeB: -3.3, ankleF: 3.5, ankleB: -3.5
+      hip: sway, shC: sway * 0.8, neck: sway * 0.7, head: sway * 0.6,
+      shF: shW + sway * 0.8, shB: -shW + sway * 0.8,
+      elbowF: hasHandZ ? p.handZ + (fr ? 1.4 : 2.5) : (fr ? 5.8 : 4.4),
+      elbowB: twoHand ? (hasHandZ ? p.handZ - 1.5 : 2.4) : (fr ? -5.8 : -4.4),
+      handF: hasHandZ ? p.handZ : (twoHand ? 1.2 : (fr ? 5.4 : 4.2)),
+      handB: twoHand ? (hasHandZ ? p.handZ - wTilt * 1.5 : 0.6) : (fr ? -5.4 : -4.2),
+      hipF: (fr ? 3.2 : 2.9) + sway * 0.7, hipB: -(fr ? 3.2 : 2.9) + sway * 0.7,
+      kneeF: (fr ? 3.6 : 3.3) + sway * 0.4, kneeB: -(fr ? 3.6 : 3.3) + sway * 0.4,
+      ankleF: fr ? 3.8 : 3.5, ankleB: -(fr ? 3.8 : 3.5)
     };
     const LEG = { kneeF: 1, ankleF: 1, kneeB: 1, ankleB: 1 };
-    const hx = sk.hip[0];
+    const hx = sk.hip[0], shx = sk.shC[0];
     const P = (v, z) => [v[0] * c - z * s, v[1] + v[0] * s * DEPTH_K];
     const PL = (v, z) => [v[0] * c - z * s, v[1] + (hx * DEPTH_K + (v[0] - hx) * LEG_DEPTH_K) * s];
+    const PS = (v, z) => [v[0] * c - z * s, v[1] + (fr ? shx : v[0]) * s * DEPTH_K];
     const D = (v, z) => norm(P(v, z));
     for (const k of ['hip', 'shC', 'neck', 'head', 'shF', 'shB', 'hipF', 'hipB', 'kneeF', 'ankleF', 'kneeB', 'ankleB', 'elbowF', 'handF', 'elbowB', 'handB']) {
-      sk[k] = (LEG[k] ? PL : P)(sk[k], Z[k] || 0);
+      sk[k] = (LEG[k] ? PL : (k === 'shF' || k === 'shB') ? PS : P)(sk[k], Z[k] || 0);
     }
     // how long a unit weapon still looks after the turn (1 = side-on)
     const fore = (v, z) => Math.max(MIN_FORESHORTEN, Math.min(1, Math.hypot(...P(v, z))));
@@ -515,32 +523,55 @@
   // ---------------------------------------------------------------- weapons
   function sword(f, hand, d, len) {
     const n = perpOf(d);
-    paint(f, capsule(add(hand, d, -3.4), add(hand, d, 1.4), 0.9), M.leather);
-    paint(f, disc(add(hand, d, -4.1), 1.15), M.gold, { spec: true });
-    paint(f, capsule(add(add(hand, d, 1.8), n, 3.1), add(add(hand, d, 1.8), n, -3.1), 0.85), M.gold, { spec: true });
+    paint(f, capsule(add(hand, d, -3.6), add(hand, d, 1.4), 0.9), M.leather);
+    paint(f, disc(add(hand, d, -4.3), 1.3), M.gold, { spec: true });
+    paint(f, disc(add(hand, d, -4.3), 0.65), CM.ice, { spec: true });
+    // Swept ornate crossguard with center jewel
+    for (const k of [-1, 1]) {
+      paint(f, capsule(add(hand, d, 1.8), add(add(hand, d, 3.0), n, 3.6 * k), 0.8), M.gold, { spec: true });
+      paint(f, disc(add(add(hand, d, 3.2), n, 3.9 * k), 0.95), M.gold, { spec: true });
+    }
+    paint(f, disc(add(hand, d, 1.9), 0.95), CM.ice, { spec: true });
     paint(f, poly([
-      add(add(hand, d, 2.4), n, 1.35), add(add(hand, d, 2.4), n, -1.35),
-      add(add(hand, d, len - 2.2), n, -1.1), add(hand, d, len), add(add(hand, d, len - 2.2), n, 1.1)
-    ]), M.steel, { metal: true });
-    // fuller: a dark groove down the blade with a bright bevel beside it
-    paint(f, capsule(add(hand, d, 3.0), add(hand, d, len * 0.62), 0.4), M.steel, { tone: 'd', rim: false });
-    paint(f, capsule(add(add(hand, d, 3.2), n, 0.75), add(add(hand, d, len - 3), n, 0.6), 0.36), M.steel, { tone: 'h', rim: false });
-    return add(hand, d, len);
+      add(add(hand, d, 2.4), n, 1.55), add(add(hand, d, 2.4), n, -1.55),
+      add(add(hand, d, len - 2.6), n, -1.2), add(hand, d, len + 0.6), add(add(hand, d, len - 2.6), n, 1.2)
+    ]), M.steel, { metal: true, selout: true });
+    // Crisp fuller + gleaming razor bevel
+    paint(f, capsule(add(hand, d, 3.2), add(hand, d, len * 0.68), 0.42), M.steel, { tone: 'd', rim: false });
+    paint(f, capsule(add(add(hand, d, 3.0), n, 0.85), add(add(hand, d, len - 2.8), n, 0.65), 0.4), M.steel, { tone: 'h', rim: false });
+    dot(f, add(hand, d, len - 0.5), M.steel.h);
+    return add(hand, d, len + 0.6);
   }
 
-  // Base warrior's greatsword: long broad blade with an ember-lit rune fuller and swept guard
+  // Base warrior's greatsword: grand rune-lit greatsword with winged gold guard and glowing ember core
   function greatsword(f, hand, d) {
-    const n = perpOf(d), len = 21;
-    paint(f, capsule(add(hand, d, -3.8), add(hand, d, 1.4), 0.95), M.leather);
-    spike(f, add(hand, d, -4.2), [-d[0], -d[1]], 2.2, 1.2, M.gold, { spec: true });
-    paint(f, poly([add(add(hand, d, 1.4), n, 1.2), add(add(hand, d, 2.6), n, 4.2), add(add(hand, d, 2.2), n, 0), add(add(hand, d, 2.6), n, -4.2), add(add(hand, d, 1.4), n, -1.2)]), M.gold, { spec: true });
+    const n = perpOf(d), len = 23;
+    paint(f, capsule(add(hand, d, -4.4), add(hand, d, 1.4), 1.0), M.leather);
+    spike(f, add(hand, d, -4.8), [-d[0], -d[1]], 2.6, 1.35, M.gold, { spec: true });
+    paint(f, disc(add(hand, d, -4.6), 0.8), M.ember, { spec: true });
+    // Winged gold crossguard with glowing ember heart
+    for (const k of [-1, 1]) {
+      paint(f, poly([
+        add(add(hand, d, 1.2), n, 0.9 * k), add(add(hand, d, 1.8), n, 4.4 * k),
+        add(add(hand, d, 4.6), n, 5.2 * k), add(add(hand, d, 3.4), n, 2.8 * k),
+        add(add(hand, d, 2.4), n, 1.2 * k)
+      ]), M.gold, { metal: true, selout: true });
+      paint(f, capsule(add(add(hand, d, 2.0), n, 2.0 * k), add(add(hand, d, 4.0), n, 4.6 * k), 0.35), M.gold, { tone: 'h', rim: false });
+    }
+    paint(f, disc(add(hand, d, 2.0), 1.15), M.ember, { spec: true });
+    // Soft ember aura along the blade
+    paint(f, disc(add(hand, d, len * 0.48), 4.2, 4.2), M.ember, { tone: 'm', rim: false, alpha: 34 });
+    // Broad heroic diamond-taper blade
     paint(f, poly([
-      add(add(hand, d, 2.4), n, 1.8), add(add(hand, d, 2.4), n, -1.8),
-      add(add(hand, d, len - 3.4), n, -1.45), add(hand, d, len), add(add(hand, d, len - 3.4), n, 1.45)
+      add(add(hand, d, 2.4), n, 2.05), add(add(hand, d, 2.4), n, -2.05),
+      add(add(hand, d, len - 4.0), n, -1.6), add(hand, d, len), add(add(hand, d, len - 4.0), n, 1.6)
     ]), M.steel, { metal: true, selout: true });
-    paint(f, capsule(add(hand, d, 3.6), add(hand, d, len * 0.68), 0.5), M.ember, { tone: 'd', rim: false });
-    for (let t = 4.4; t < len * 0.68; t += 2.6) paint(f, disc(add(hand, d, t), 0.55), M.ember, { tone: 'h', rim: false });
-    paint(f, capsule(add(add(hand, d, 3.4), n, 1.05), add(add(hand, d, len - 3.6), n, 0.85), 0.35), M.steel, { tone: 'h', rim: false });
+    // Ember rune channel & glowing nodes
+    paint(f, capsule(add(hand, d, 3.6), add(hand, d, len * 0.72), 0.55), M.ember, { tone: 'm', rim: false });
+    for (let t = 4.5; t < len * 0.72; t += 2.6) paint(f, disc(add(hand, d, t), 0.65), M.ember, { tone: 'h', rim: false });
+    // Gleaming specular edges on both sides
+    paint(f, capsule(add(add(hand, d, 3.2), n, 1.2), add(add(hand, d, len - 4.0), n, 0.95), 0.4), M.steel, { tone: 'h', rim: false });
+    paint(f, capsule(add(add(hand, d, 3.2), n, -1.2), add(add(hand, d, len - 4.0), n, -0.95), 0.25), M.steel, { tone: 'l', rim: false });
     return add(hand, d, len);
   }
 
@@ -763,13 +794,14 @@
     // layered spiked pauldron (base warrior)
     const coolPauldron = (pt, m) => {
       const pm = m === M.darkSteel ? M.darkSteel : M.gunmetal;
+      const w1 = frontal ? 2.8 : 3.4, w2 = frontal ? 3.2 : 4.0;
       spike(f, add(pt, sk.up, 1.8), norm([sk.up[0] - sk.side[0] * 0.45, sk.up[1] - sk.side[1] * 0.45]), 4.2, 1.2, M.steel, MET);
-      paint(f, disc(add(pt, sk.up, -1.8), 3.4, 2.4), pm, MET);
-      paint(f, disc(add(pt, sk.up, 0.6), 4.0, 3.2), pm, MET);
-      paint(f, capsule(add(add(pt, sk.up, 0.4), sk.side, -2.4), add(add(pt, sk.up, 0.4), sk.side, 2.4), 0.45), M.gold, { rim: false, spec: true });
+      paint(f, disc(add(pt, sk.up, -1.8), w1, 2.2), pm, MET);
+      paint(f, disc(add(pt, sk.up, 0.6), w2, 2.8), pm, MET);
+      paint(f, capsule(add(add(pt, sk.up, 0.4), sk.side, -w1 * 0.7), add(add(pt, sk.up, 0.4), sk.side, w1 * 0.7), 0.45), M.gold, { rim: false, spec: true });
     };
     const pauldron = C.pauldron ? (pt, m) => C.pauldron(X, pt, m)
-      : cool ? coolPauldron : (pt, m) => { paint(f, disc(add(pt, sk.up, -1.6), 3.0, 2.2), m, MET); paint(f, disc(add(pt, sk.up, 0.5), 3.4, 2.8), m, MET); paint(f, capsule(add(add(pt, sk.up, 0.5), sk.side, -1.8), add(add(pt, sk.up, 0.5), sk.side, 1.8), 0.4), M.gold || M.robeTrim, { rim: false, spec: true }); };
+      : cool ? coolPauldron : (pt, m) => { const w1 = frontal ? 2.5 : 3.0, w2 = frontal ? 2.9 : 3.4; paint(f, disc(add(pt, sk.up, -1.6), w1, 2.0), m, MET); paint(f, disc(add(pt, sk.up, 0.5), w2, 2.5), m, MET); paint(f, capsule(add(add(pt, sk.up, 0.5), sk.side, -1.6), add(add(pt, sk.up, 0.5), sk.side, 1.6), 0.4), M.gold || M.robeTrim, { rim: false, spec: true }); };
 
     if (C.behind) C.behind(X);
     if (frontal && view === 'front') {
@@ -780,7 +812,7 @@
       legX(f, sk, 'F', legMats, [2.5, 2.1, 1.8]);
       torso();
       armB([1.9, 1.7, 1.5]);
-      pauldron(sk.shB, M.darkSteel);
+      pauldron(sk.shB, M.steel);
       inHead(head);
       if (!swordBehind) drawSword();
       armX(f, sk, 'F', armMatsF, [2, 1.8, 1.6]);
@@ -1452,8 +1484,10 @@
     // the run cycle swings the weapon round 0.75 rad; the dash keys sit well outside that
     const run = Math.abs((p.wpn || 0) - 0.75) <= 0.3;
     if (run) {
-      return Object.assign({}, p, { twoHand: true, handB: undefined, wBack: true, wpn: 3.95,
-        handF: [p.hip[0] + 4, p.hip[1] - 6.8] });
+      return Object.assign({}, p, {
+        twoHand: true, handB: undefined, wBack: true, wpn: 3.95,
+        handF: [p.hip[0] + 4, p.hip[1] - 6.8]
+      });
     }
     return Object.assign({}, p, { twoHand: true, handB: undefined });
   }
@@ -1774,11 +1808,11 @@
           q = [L(sk, sk.shC, -4.4, 1.2), L(sk, sk.shC, 3.6, 1.2), L(sk, sk.hip, 4, -6), L(sk, sk.hip, -5.6, -7)];
         } else if (frontal) {
           q = [L(sk, sk.shC, -5, 1.2), L(sk, sk.shC, 5, 1.2),
-            [sk.hip[0] + 6.5 + fl * 0.4, hemY - tr * 3], [sk.hip[0] - 6.5 + fl * 0.6, hemY - tr * 3]];
+          [sk.hip[0] + 6.5 + fl * 0.4, hemY - tr * 3], [sk.hip[0] - 6.5 + fl * 0.6, hemY - tr * 3]];
         } else {
           q = [L(sk, sk.shC, -4.4, 1.4), L(sk, sk.shC, 2.8, 1.4),
-            [sk.hip[0] + 2, hemY - 1 - tr * 2],
-            [sk.hip[0] - 6 - tr * 12, hemY - 2 - tr * 7 + fl]];
+          [sk.hip[0] + 2, hemY - 1 - tr * 2],
+          [sk.hip[0] - 6 - tr * 12, hemY - 2 - tr * 7 + fl]];
         }
         const shape = (drop) => {
           const hf = [q[2][0], q[2][1] + drop], hb = [q[3][0], q[3][1] + drop];
@@ -2037,91 +2071,176 @@
   const twinkle = (f, p, m) => { dot(f, p, m.h); for (const v of [[1, 0], [-1, 0], [0, 1], [0, -1]]) dot(f, [p[0] + v[0], p[1] + v[1]], m.l); };
 
   const SWORDS = {
-    // Knight Broadsword: broad, parallel edges, plain bar guard and iron pommel
-    iron_blade: forgeBlade({ len: 19, w: 1.6, profile: smoothTip(0.16), guard: 'bar', span: 3.4, guardMat: CM.iron, pommelMat: CM.iron, fullerTo: 0.72 }),
-    // Sweeping Claymore: long two-hander, swept quillons, leather ricasso, earthen runes
-    sweeping_claymore: forgeBlade({ len: 24, w: 1.45, profile: t => (t < 0.8 ? 1 - 0.3 * t : (1 - t) / 0.2 * 0.76), grip: 4.8, guard: 'swept', span: 3.6, guardMat: GM.bronze,
-      pommel: 'gem', pommelMat: GM.earth, glow: GM.earth, fullerTo: 0.7,
-      extras: (f, at) => paint(f, capsule(at(2.6, 0), at(4.6, 0), 1.9), GM.wraps, { selout: true }) }),
-    // Inferno Edge: flamberge waves, horned guard, a burning channel and a flame at the tip
-    inferno_blade: forgeBlade({ len: 21, w: 1.55, wave: { amp: 0.75, n: 3 }, profile: smoothTip(0.18), guard: 'horns', span: 2.8, guardMat: GM.darkRed,
-      pommel: 'spike', pommelMat: GM.darkRed, glow: CM.fire, glowW: 0.6, edgeMat: CM.fire,
-      extras: (f, at, k) => { flame(f, at(k.L - 1.5, 0), 3.4, 1.3, 0); for (const s of [8, 13]) dot(f, at(s, 2.6), CM.fire.h); } }),
-    // Storm Breaker: a lightning-bolt blade, a broken crossguard and sparks jumping off it
-    storm_breaker: forgeBlade({ len: 21, w: 1.35, zig: { amp: 0.75, n: 4 }, profile: smoothTip(0.14), mat: CM.iron, guard: 'bolt', span: 3, guardMat: CM.bolt,
-      pommel: 'gem', pommelMat: CM.bolt, glow: CM.bolt, glowW: 0.35, fullerTo: 0.9,
-      extras: (f, at) => { twinkle(f, at(11, 3.4), CM.bolt); twinkle(f, at(17, -3.2), CM.bolt); } }),
-    // Radiant Holy Blade: silver leaf blade between angel wings, a sapphire and a halo of light
-    excalibur: forgeBlade({ len: 23, w: 1.4, profile: t => (t < 0.82 ? 1 + 0.3 * Math.sin(t / 0.82 * Math.PI) : (1 - t) / 0.18), mat: CM.silver, guard: 'wings', span: 4,
-      guardMat: GM.holy, gemMat: CM.ice, pommel: 'gem', pommelMat: CM.ice, glow: GM.holy, glowW: 0.35,
-      extras: (f, at, k) => twinkle(f, at(k.L + 1.2, 0), GM.holy) }),
-    // Gatekeeper's Greatsword: a slab of silver with gate-window slots, a squared chisel point and a gate guard
-    gatekeeper_greatsword: forgeBlade({ len: 26, w: 2.5, profile: t => (t < 0.9 ? 1 : 1 - (t - 0.9) / 0.1 * 0.7), back: 0.85, mat: CM.silver, guard: 'gate', span: 4.4,
-      guardMat: GM.holy, grip: 5, pommel: 'ring', fuller: null,
-      extras: (f, at) => { for (const s of [7, 11.5, 16]) paint(f, capsule(at(s, 0), at(s + 2.2, 0), 0.65), CM.void, { rim: false }); for (const s of [5, 20]) dot(f, at(s, 0), GM.holy.h); } }),
-    // Riftwalker's Edge: a dark single-edged blade split by a glowing rift, shards drifting at the tip
-    riftwalker_edge: forgeBlade({ len: 22, w: 1.9, back: 0.55, curve: t => 0.9 * t * t, mat: GM.night, guard: 'crescent', span: 3, guardMat: GM.violet,
-      pommel: 'gem', pommelMat: CM.voidGlow, fuller: null, edgeMat: GM.lavender,
+    // Knight Broadsword: gleaming silver-steel blade, swept golden quillons, inset sapphire heart
+    iron_blade: forgeBlade({
+      len: 21, w: 1.75, profile: smoothTip(0.18), mat: CM.silver, guard: 'swept', span: 3.8, guardMat: GM.holy,
+      gemMat: CM.ice, pommel: 'gem', pommelMat: CM.ice, fullerTo: 0.76,
+      extras: (f, at, k) => twinkle(f, at(k.L - 1.5, 0.9), CM.silver)
+    }),
+    // Sweeping Claymore: grand Highland two-hander, ornate bronze-gold swept quillons, emerald rune glow
+    sweeping_claymore: forgeBlade({
+      len: 25, w: 1.65, profile: t => (t < 0.82 ? 1.05 - 0.25 * t : (1 - t) / 0.18 * 0.84), grip: 5.0, mat: CM.silver, guard: 'swept', span: 4.2, guardMat: GM.holy,
+      gemMat: GM.earth, pommel: 'gem', pommelMat: GM.earth, glow: GM.earth, glowW: 0.45, fullerTo: 0.76,
+      extras: (f, at) => {
+        paint(f, capsule(at(2.6, 0), at(4.8, 0), 1.95), GM.wraps, { selout: true });
+        twinkle(f, at(13, 2.8), GM.earth);
+        twinkle(f, at(20, -2.4), GM.earth);
+      }
+    }),
+    // Inferno Edge: blazing flamberge waves, obsidian-iron core, demon-horn guard, molten flames & embers
+    inferno_blade: forgeBlade({
+      len: 23, w: 1.75, wave: { amp: 0.9, n: 4 }, profile: smoothTip(0.18), mat: CM.iron, guard: 'horns', span: 3.4, guardMat: GM.darkRed,
+      gemMat: CM.fire, pommel: 'spike', pommelMat: GM.darkRed, glow: CM.fire, glowW: 0.7, edgeMat: CM.fire,
       extras: (f, at, k) => {
-        const crack = [at(3, 0), at(6, 0.6), at(8, -0.3), at(11, 0.5), at(13.5, -0.4), at(16, 0.3), at(18, 0)];
-        paint(f, disc(at(11, 0), 4.6, 4.6), CM.voidGlow, { tone: 'm', rim: false, alpha: 45 });
-        for (let i = 0; i < crack.length - 1; i++) paint(f, capsule(crack[i], crack[i + 1], 0.75), CM.voidGlow, { tone: 'l', rim: false });
-        for (let i = 0; i < crack.length - 1; i++) paint(f, capsule(crack[i], crack[i + 1], 0.35), CM.voidGlow, { tone: 'h', rim: false });
-        paint(f, capsule(at(8, -0.3), at(9.5, -1.6), 0.3), CM.voidGlow, { tone: 'l', rim: false });
-        for (const [s, o] of [[k.L - 2, 3.2], [k.L + 1, -2.6]]) { const c = at(s, o); paint(f, poly([[c[0], c[1] - 1.4], [c[0] + 0.8, c[1]], [c[0], c[1] + 1.4], [c[0] - 0.8, c[1]]]), CM.voidGlow, { spec: true }); }
-      } }),
-    // Nightfall (one blade in a warrior's hands): a crescent sabre with a moon guard and stars
-    nightfall_twinblades: forgeBlade({ len: 20, w: 1.4, back: 0.5, profile: t => (t < 0.8 ? 0.8 + 0.6 * Math.sin(t / 0.8 * Math.PI) : (1 - t) / 0.2 * 0.8), curve: t => 4.2 * t * t, mat: GM.night, guard: 'crescent', span: 2.8, guardMat: CM.silver,
-      pommel: 'disc', pommelMat: CM.silver, fuller: null, edgeMat: CM.silver,
-      extras: (f, at) => { for (const [s, o] of [[9, 3.4], [14, -2.8], [18, 3.6]]) twinkle(f, at(s, o), CM.silver); } })
+        flame(f, at(k.L - 1.2, 0), 4.0, 1.5, 0);
+        flame(f, at(k.L * 0.55, 1.8), 2.4, 0.9, 0.4);
+        for (const [s, o] of [[7, 2.8], [13, -2.8], [18, 2.6]]) twinkle(f, at(s, o), CM.fire);
+      }
+    }),
+    // Storm Breaker: crackling lightning-bolt blade, storm-bolt guard, electric cyan-gold arcs
+    storm_breaker: forgeBlade({
+      len: 23, w: 1.55, zig: { amp: 0.9, n: 5 }, profile: smoothTip(0.15), mat: GM.iceSteel, guard: 'bolt', span: 3.6, guardMat: CM.bolt,
+      gemMat: CM.ice, pommel: 'gem', pommelMat: CM.bolt, glow: CM.bolt, glowW: 0.45, edgeMat: CM.bolt, fullerTo: 0.92,
+      extras: (f, at) => {
+        twinkle(f, at(9, -3.2), CM.ice);
+        twinkle(f, at(14, 3.6), CM.bolt);
+        twinkle(f, at(20, -3.0), CM.bolt);
+      }
+    }),
+    // Radiant Holy Blade: majestic silver leaf blade, grand angel wings, radiant sapphire & starlight halo
+    excalibur: forgeBlade({
+      len: 25, w: 1.6, profile: t => (t < 0.82 ? 1 + 0.34 * Math.sin(t / 0.82 * Math.PI) : (1 - t) / 0.18), mat: CM.silver, guard: 'wings', span: 4.8,
+      guardMat: GM.holy, gemMat: CM.ice, pommel: 'gem', pommelMat: CM.ice, glow: GM.holy, glowW: 0.45, edgeMat: GM.holy,
+      extras: (f, at, k) => {
+        paint(f, disc(at(k.L * 0.5, 0), 5.2, 5.2), GM.holy, { tone: 'l', rim: false, alpha: 36 });
+        twinkle(f, at(k.L + 1.4, 0), GM.holy);
+        twinkle(f, at(11, 3.4), CM.ice);
+        twinkle(f, at(17, -3.2), GM.holy);
+      }
+    }),
+    // Gatekeeper's Greatsword: colossal silver sentinel slab with glowing cyan-gold rift windows & radiant gate guard
+    gatekeeper_greatsword: forgeBlade({
+      len: 27, w: 2.65, profile: t => (t < 0.88 ? 1 : 1 - (t - 0.88) / 0.12 * 0.72), back: 0.85, mat: CM.silver, guard: 'gate', span: 4.8,
+      guardMat: GM.holy, gemMat: CM.ice, grip: 5.2, pommel: 'ring', fuller: null, edgeMat: CM.ice,
+      extras: (f, at) => {
+        for (const s of [6.5, 11.5, 16.5]) {
+          paint(f, capsule(at(s, 0), at(s + 2.4, 0), 0.75), CM.void, { rim: false });
+          paint(f, capsule(at(s + 0.4, 0), at(s + 2.0, 0), 0.35), CM.ice, { tone: 'h', rim: false });
+        }
+        for (const [s, o] of [[5, 0], [21.5, 0], [14, 3.4]]) twinkle(f, at(s, o), GM.holy);
+      }
+    }),
+    // Riftwalker's Edge: void-dark curved odachi split by a pulsing violet-cyan dimensional fissure & orbiting shards
+    riftwalker_edge: forgeBlade({
+      len: 24, w: 2.0, back: 0.55, curve: t => 1.1 * t * t, mat: GM.night, guard: 'crescent', span: 3.5, guardMat: GM.violet,
+      gemMat: CM.voidGlow, pommel: 'gem', pommelMat: CM.voidGlow, fuller: null, edgeMat: CM.ice,
+      extras: (f, at, k) => {
+        const crack = [at(3, 0), at(6, 0.7), at(9, -0.4), at(12, 0.6), at(15, -0.5), at(18, 0.4), at(20.5, 0)];
+        paint(f, disc(at(12, 0), 5.4, 5.4), CM.voidGlow, { tone: 'm', rim: false, alpha: 48 });
+        for (let i = 0; i < crack.length - 1; i++) paint(f, capsule(crack[i], crack[i + 1], 0.85), CM.voidGlow, { tone: 'l', rim: false });
+        for (let i = 0; i < crack.length - 1; i++) paint(f, capsule(crack[i], crack[i + 1], 0.4), CM.ice, { tone: 'h', rim: false });
+        paint(f, capsule(at(9, -0.4), at(10.8, -1.8), 0.35), CM.voidGlow, { tone: 'l', rim: false });
+        for (const [s, o] of [[k.L - 2.2, 3.6], [k.L + 1.2, -2.8], [13, 3.4]]) {
+          const c = at(s, o);
+          paint(f, poly([[c[0], c[1] - 1.6], [c[0] + 0.9, c[1]], [c[0], c[1] + 1.6], [c[0] - 0.9, c[1]]]), CM.voidGlow, { spec: true });
+        }
+      }
+    }),
+    // Nightfall (one blade in a warrior's hands): sweeping lunar crescent sabre with starlight motes
+    nightfall_twinblades: forgeBlade({
+      len: 22, w: 1.55, back: 0.5, profile: t => (t < 0.8 ? 0.85 + 0.65 * Math.sin(t / 0.8 * Math.PI) : (1 - t) / 0.2 * 0.85), curve: t => 4.4 * t * t, mat: GM.night, guard: 'crescent', span: 3.3, guardMat: CM.silver,
+      gemMat: CM.ice, pommel: 'gem', pommelMat: CM.ice, fuller: null, edgeMat: CM.ice,
+      extras: (f, at) => { for (const [s, o] of [[8, 3.6], [14, -3.0], [19.5, 3.8]]) twinkle(f, at(s, o), CM.ice); }
+    })
   };
 
   // SP card blades (Reaver, Runeknight, Duskblade, Phoenix Oath). Specs are
   // read when drawn, so a card's palette (it swaps shared materials) applies.
   const SP_SPECS = {
-    // a serrated blood greatsword
-    reaver: () => forgeBlade({ len: 27, w: 1.9, serrate: { amp: 0.75 }, back: 0.8, profile: smoothTip(0.14), mat: CM.iron, guard: 'horns', span: 3.4, guardMat: CM.bone,
-      grip: 4.6, pommel: 'spike', pommelMat: CM.bone, glow: CM.crimson, glowW: 0.5 }),
-    // a rune-etched knightly blade: glyph crosses along a pale channel
-    runeknight: () => forgeBlade({ len: 25, w: 1.5, mat: CM.silver, guard: 'swept', span: 3.4, guardMat: M.robeTrim, pommel: 'gem', pommelMat: M.orb, glow: CM.ghost, glowW: 0.3,
-      extras: (f, at) => { for (const s of [6, 10, 14]) { paint(f, capsule(at(s, -0.9), at(s, 0.9), 0.25), M.orb, { tone: 'h', rim: false }); paint(f, capsule(at(s - 0.9, 0), at(s + 0.9, 0), 0.25), M.orb, { tone: 'h', rim: false }); } } }),
-    // a falchion that widens toward a clipped point
-    duskblade: () => forgeBlade({ len: 25, w: 1.4, back: 0.4, profile: t => (t < 0.82 ? 0.9 + 0.9 * t : (1 - t) / 0.18 * 1.64), curve: t => -1.2 * t * t, mat: GM.riftCloth,
-      guard: 'crescent', span: 3, guardMat: GM.violet, pommel: 'gem', pommelMat: CM.voidGlow, fuller: null, edgeMat: CM.voidGlow }),
-    // a silver blade cradled by flame wings
-    phoenix: () => forgeBlade({ len: 25, w: 1.45, mat: CM.silver, guard: 'wings', span: 3.2, guardMat: CM.fire, pommel: 'gem', pommelMat: CM.fire, glow: CM.fire, glowW: 0.4 })
+    // a colossal serrated blood greatsword
+    reaver: () => forgeBlade({
+      len: 28, w: 2.1, serrate: { amp: 0.85 }, back: 0.8, profile: smoothTip(0.14), mat: CM.iron, guard: 'horns', span: 3.9, guardMat: CM.bone,
+      gemMat: CM.crimson, grip: 4.8, pommel: 'spike', pommelMat: CM.bone, glow: CM.crimson, glowW: 0.6, edgeMat: CM.crimson,
+      extras: (f, at) => { twinkle(f, at(13, 3.2), CM.crimson); twinkle(f, at(22, -2.8), CM.crimson); }
+    }),
+    // a rune-etched knightly blade: luminous glyph crosses along a pale channel
+    runeknight: () => forgeBlade({
+      len: 26, w: 1.65, mat: CM.silver, guard: 'swept', span: 3.9, guardMat: M.robeTrim, gemMat: M.orb, pommel: 'gem', pommelMat: M.orb, glow: CM.ghost, glowW: 0.4, edgeMat: CM.ice,
+      extras: (f, at, k) => {
+        for (const s of [6, 10.5, 15, 19.5]) {
+          paint(f, capsule(at(s, -1.0), at(s, 1.0), 0.3), M.orb, { tone: 'h', rim: false });
+          paint(f, capsule(at(s - 1.0, 0), at(s + 1.0, 0), 0.3), M.orb, { tone: 'h', rim: false });
+        }
+        twinkle(f, at(k.L + 1, 0), M.orb);
+      }
+    }),
+    // a grand shadow-falchion that widens toward a clipped luminous point
+    duskblade: () => forgeBlade({
+      len: 26, w: 1.55, back: 0.4, profile: t => (t < 0.82 ? 0.95 + 0.95 * t : (1 - t) / 0.18 * 1.72), curve: t => -1.3 * t * t, mat: GM.riftCloth,
+      guard: 'crescent', span: 3.4, guardMat: GM.violet, gemMat: CM.voidGlow, pommel: 'gem', pommelMat: CM.voidGlow, fuller: null, edgeMat: CM.voidGlow,
+      extras: (f, at) => { twinkle(f, at(14, 3.2), CM.voidGlow); twinkle(f, at(22, -2.8), CM.voidGlow); }
+    }),
+    // a radiant solar blade cradled by blazing flame wings
+    phoenix: () => forgeBlade({
+      len: 26, w: 1.6, mat: CM.silver, guard: 'wings', span: 4.0, guardMat: CM.fire, gemMat: GM.holy, pommel: 'gem', pommelMat: CM.fire, glow: CM.fire, glowW: 0.5, edgeMat: GM.holy,
+      extras: (f, at, k) => { flame(f, at(k.L - 1.2, 0), 3.6, 1.3, 0); twinkle(f, at(12, 3.2), GM.holy); }
+    })
   };
   const SP_SWORDS = {};
   for (const k of Object.keys(SP_SPECS)) SP_SWORDS[k] = (f, hand, d) => SP_SPECS[k]()(f, hand, d);
 
   // Rogue blades: a pair per weapon (the off hand gets its partner, or nothing)
   const ROGUE_SWORDS = {
-    // Zephyr Swiftblade: a swept-hilt rapier, with a parrying dagger in the off hand
+    // Zephyr Swiftblade: gleaming swept-hilt rapier with sapphire jewel & wind ribbons, plus parrying dagger
     wind_rapier: {
-      F: forgeBlade({ len: 18, w: 0.65, profile: t => 1 - 0.4 * t, mat: CM.silver, guard: 'cup', span: 3, guardMat: GM.iceSteel, grip: 2.6, pommel: 'disc', pommelMat: GM.iceSteel,
-        fuller: null, extras: (f, at) => { for (const [s, o] of [[8, 2.2], [11, -2]]) paint(f, capsule(at(s, o), at(s - 3, o), 0.3), CM.ghost, { tone: 'l', rim: false, alpha: 160 }); } }),
-      B: forgeBlade({ len: 9, w: 0.85, mat: CM.silver, guard: 'bar', span: 2.2, guardMat: GM.iceSteel, grip: 2.2, fuller: null })
+      F: forgeBlade({
+        len: 20, w: 0.72, profile: t => 1 - 0.4 * t, mat: CM.silver, edgeMat: CM.ice, guard: 'cup', span: 3.4, guardMat: GM.holy, gemMat: CM.ice, grip: 2.8, pommel: 'gem', pommelMat: CM.ice,
+        fuller: null, extras: (f, at, k) => {
+          for (const [s, o] of [[8, 2.4], [12, -2.2], [16, 2.0]]) paint(f, capsule(at(s, o), at(s - 3.4, o), 0.35), CM.ghost, { tone: 'h', rim: false, alpha: 180 });
+          twinkle(f, at(k.L + 0.8, 0), CM.ice);
+        }
+      }),
+      B: forgeBlade({ len: 10, w: 0.9, mat: CM.silver, edgeMat: CM.ice, guard: 'swept', span: 2.4, guardMat: GM.holy, grip: 2.2, fuller: null })
     },
-    // Frostbite Katana: curved single edge, round tsuba, white-wrapped grip, ice at the tip; a wakizashi beside it
+    // Frostbite Katana: curved glacial blade, gold-rimmed tsuba, blooming frost crystals & matching wakizashi
     frostbite_katana: {
-      F: forgeBlade({ len: 18, w: 0.95, back: 0.35, curve: t => 1.3 * t * t, profile: smoothTip(0.1), mat: GM.iceSteel, edgeMat: CM.ice, guard: 'tsuba', span: 2.4, guardMat: CM.iron,
-        grip: 3.4, gripMat: GM.frostCloth, wrap: CM.iron, pommel: 'disc', pommelMat: CM.iron, fuller: null,
-        extras: (f, at, k) => spike(f, at(k.L - 1, 0.6), k.d, 2.2, 0.7, CM.ice, { spec: true }) }),
-      B: forgeBlade({ len: 10, w: 0.75, back: 0.35, curve: t => 0.6 * t * t, profile: smoothTip(0.12), mat: GM.iceSteel, edgeMat: CM.ice, guard: 'tsuba', span: 2, guardMat: CM.iron,
-        grip: 2.4, gripMat: GM.frostCloth, wrap: CM.iron, fuller: null })
+      F: forgeBlade({
+        len: 20, w: 1.05, back: 0.35, curve: t => 1.5 * t * t, profile: smoothTip(0.1), mat: GM.iceSteel, edgeMat: CM.ice, guard: 'tsuba', span: 2.8, guardMat: GM.holy,
+        grip: 3.6, gripMat: GM.frostCloth, wrap: CM.iron, pommel: 'gem', pommelMat: CM.ice, glow: CM.ice, glowW: 0.3, fuller: null,
+        extras: (f, at, k) => {
+          spike(f, at(k.L - 1, 0.6), k.d, 2.8, 0.8, CM.ice, { spec: true });
+          twinkle(f, at(11, 2.6), CM.ice);
+          twinkle(f, at(17, -2.2), CM.ice);
+        }
+      }),
+      B: forgeBlade({
+        len: 11, w: 0.82, back: 0.35, curve: t => 0.7 * t * t, profile: smoothTip(0.12), mat: GM.iceSteel, edgeMat: CM.ice, guard: 'tsuba', span: 2.2, guardMat: GM.holy,
+        grip: 2.5, gripMat: GM.frostCloth, wrap: CM.iron, fuller: null
+      })
     },
-    // Nightfall Twinblades: a matched pair of crescent moon blades
+    // Nightfall Twinblades: matched lunar crescent blades with starlight gems
     nightfall_twinblades: {
-      F: forgeBlade({ len: 13, w: 1.25, back: 0.5, curve: t => 2.8 * t * t, mat: GM.night, edgeMat: CM.silver, guard: 'crescent', span: 2.2, guardMat: CM.silver, grip: 2.4, fuller: null,
-        extras: (f, at) => dot(f, at(8, 2.4), STAR) }),
-      B: forgeBlade({ len: 13, w: 1.25, back: 0.5, curve: t => -2.8 * t * t, mat: GM.night, edgeMat: CM.silver, guard: 'crescent', span: 2.2, guardMat: CM.silver, grip: 2.4, fuller: null,
-        extras: (f, at) => dot(f, at(8, -2.4), STAR) })
+      F: forgeBlade({
+        len: 14.5, w: 1.35, back: 0.5, curve: t => 3.0 * t * t, mat: GM.night, edgeMat: CM.ice, guard: 'crescent', span: 2.5, guardMat: CM.silver, gemMat: CM.ice, grip: 2.5, fuller: null,
+        extras: (f, at) => { twinkle(f, at(9, 2.6), CM.ice); }
+      }),
+      B: forgeBlade({
+        len: 14.5, w: 1.35, back: 0.5, curve: t => -3.0 * t * t, mat: GM.night, edgeMat: CM.ice, guard: 'crescent', span: 2.5, guardMat: CM.silver, gemMat: CM.ice, grip: 2.5, fuller: null,
+        extras: (f, at) => { twinkle(f, at(9, -2.6), CM.ice); }
+      })
     },
-    // Riftwalker's Edge: one rift-split blade, the off hand free
+    // Riftwalker's Edge: void-split curved blade with glowing cyan-violet fissure
     riftwalker_edge: {
-      F: forgeBlade({ len: 16, w: 1.4, back: 0.5, curve: t => 0.7 * t * t, mat: GM.night, edgeMat: GM.lavender, guard: 'crescent', span: 2.6, guardMat: GM.violet, grip: 2.6,
+      F: forgeBlade({
+        len: 18, w: 1.5, back: 0.5, curve: t => 0.85 * t * t, mat: GM.night, edgeMat: CM.ice, guard: 'crescent', span: 2.9, guardMat: GM.violet, gemMat: CM.voidGlow, grip: 2.8,
         pommel: 'gem', pommelMat: CM.voidGlow, fuller: null,
-        extras: (f, at) => { const c = [at(3, 0), at(5.5, 0.4), at(8, -0.3), at(11, 0.2)]; for (let i = 0; i < c.length - 1; i++) paint(f, capsule(c[i], c[i + 1], 0.55), CM.voidGlow, { tone: 'h', rim: false }); } }),
+        extras: (f, at) => {
+          const c = [at(3, 0), at(6, 0.5), at(9.5, -0.35), at(13, 0.3), at(15.5, 0)];
+          for (let i = 0; i < c.length - 1; i++) paint(f, capsule(c[i], c[i + 1], 0.65), CM.voidGlow, { tone: 'l', rim: false });
+          for (let i = 0; i < c.length - 1; i++) paint(f, capsule(c[i], c[i + 1], 0.3), CM.ice, { tone: 'h', rim: false });
+          twinkle(f, at(13, 2.6), CM.voidGlow);
+        }
+      }),
       B: null
     }
   };
@@ -2511,7 +2630,7 @@
         if (D.outside && D.back) {
           const b = at(0.5, 0.36);
           paint(f, poly([add(b, D.sk.side, -2.6), add(b, D.sk.side, 2.6), add(add(b, D.sk.side, 2.8), D.sk.up, 3.2), add(add(b, D.sk.side, 1.2), D.sk.up, 1.6),
-            add(b, D.sk.up, 3.6), add(add(b, D.sk.side, -1.2), D.sk.up, 1.6), add(add(b, D.sk.side, -2.8), D.sk.up, 3.2)]), M.gold, { spec: true });
+          add(b, D.sk.up, 3.6), add(add(b, D.sk.side, -1.2), D.sk.up, 1.6), add(add(b, D.sk.side, -2.8), D.sk.up, 3.2)]), M.gold, { spec: true });
           dot(f, add(b, D.sk.up, 1), CPM.ruby.m);
         }
       },
@@ -3361,11 +3480,11 @@
           q = [L(sk, sk.shC, -4.6, 1.4), L(sk, sk.shC, 4, 1.4), L(sk, sk.hip, 4.4, -8), L(sk, sk.hip, -6, -9)];
         } else if (frontal) {
           q = [L(sk, sk.shC, -5.4, 1.2), L(sk, sk.shC, 5.4, 1.2),
-            [sk.hip[0] + 7.5 + fl * 0.4, hemY - tr * 3], [sk.hip[0] - 7.5 + fl * 0.6, hemY - tr * 3]];
+          [sk.hip[0] + 7.5 + fl * 0.4, hemY - tr * 3], [sk.hip[0] - 7.5 + fl * 0.6, hemY - tr * 3]];
         } else {
           q = [L(sk, sk.shC, -4.6, 1.6), L(sk, sk.shC, 3.4, 1.6),
-            [sk.hip[0] + 3, hemY - 1 - tr * 2],
-            [sk.hip[0] - 7 - tr * 13, hemY - 2 - tr * 7 + fl]];
+          [sk.hip[0] + 3, hemY - 1 - tr * 2],
+          [sk.hip[0] - 7 - tr * 13, hemY - 2 - tr * 7 + fl]];
         }
         const pts = [q[0], q[1], q[2], ...ragged(q[2], q[3], 7, 2.2), q[3]];
         if (!frontal && !sk.rotated) pts.push([sk.hip[0] - 6 - tr * 6, sk.hip[1] - 2 - tr * 2 + fl * 0.5]);
@@ -3818,46 +3937,55 @@
       return {
         idle: { frames: 12, loop: true, pose: ph => idleBreath(P, base, ph, (w, br) => ({ wpn: base.wpn + 0.025 * br, handZ: 2.6, wpnZ: 0.45, cape: 0.15 + 0.05 * Math.sin(w + 1) })) },
         // hip drops on each footfall and rises in flight; the free arm pumps hard
-        run: { frames: 12, loop: true, pose: ph => { const s = Math.sin(ph * Math.PI * 2); return P(Object.assign(runFeet(ph, 8.5, 8), { hip: [1, -17.6 + 1.3 * Math.cos(ph * Math.PI * 4)], lean: 0.42 + 0.04 * Math.cos(ph * Math.PI * 4), head: -0.12 - 0.05 * Math.cos(ph * Math.PI * 4 - 0.8), twoHand: false, handF: [2 + s * 3.5, -19.5 - s], wpn: 0.75 + s * 0.2, handB: [4 - s * 7.5, -23.5 + Math.abs(s) * 2 - Math.max(0, -s) * 2], cape: 1 })); } },
+        run: { frames: 12, loop: true, pose: ph => { const s = Math.sin(ph * Math.PI * 2); return P(Object.assign(runFeet(ph, 8.5, 9.5), { hip: [1, -17.6 + 1.3 * Math.cos(ph * Math.PI * 4)], sway: -s * 0.85, lean: 0.26 + 0.04 * Math.cos(ph * Math.PI * 4), head: -0.08 - 0.04 * Math.cos(ph * Math.PI * 4 - 0.8), twoHand: false, handF: [2 + s * 3.5, -19.0 - s], wpn: 0.75 + s * 0.2, handZ: 4.8, wpnZ: 0.68, handB: [4 - s * 7.5, -21.5 + Math.abs(s) * 2 - Math.max(0, -s) * 2], cape: 1 })); } },
         // Overhead diagonal cleave: coil onto the back foot with the greatsword
         // cocked behind the shoulder, then drive off the back leg, drop the hips
         // through the cut and let the blade carry past the target into a low
         // follow-through before the guard comes back up.
-        attack: { frames: 12, smear: [0.28, 0.72], keys: [
-          { t: 0, pose: P({ handZ: 2.6, wpnZ: 0.45 }) },
-          { t: 0.22, ease: 'out', pose: P({ hip: [-3, -19.6], lean: -0.3, head: -0.14, footF: [3, 0], footB: [-7, 0], handF: [-4, -37], wpn: 3.75, handZ: -4.5, wpnZ: -0.65, wBack: true, cape: 0.28 }) },
-          { t: 0.42, ease: 'in', pose: P({ hip: [4.5, -16], lean: 0.7, head: 0.2, footF: [14, 0], footB: [-5, 0], handF: [13, -20], wpn: 1.55, handZ: 2.0, wpnZ: 0.95, cape: 0.9 }) },
-          { t: 0.58, ease: 'out', pose: P({ hip: [5, -15.3], lean: 0.78, head: 0.24, footF: [13, 0], footB: [-4.5, 0], handF: [7, -9], wpn: 0.35, handZ: 6.5, wpnZ: 0.75, cape: 0.72 }) },
-          { t: 0.76, ease: 'in', pose: P({ hip: [3, -17], lean: 0.45, head: 0.08, footF: [9, 0], footB: [-5, 0], handF: [2, -13], wpn: 0.2, handZ: 4.0, wpnZ: 0.75, cape: 0.45 }) },
-          { t: 1, pose: P({ handZ: 2.6, wpnZ: 0.45 }) }
-        ] },
-        // Return swing for combos: crouch low with the blade trailing behind,
-        // then rip a rising cut up through the target and settle back to guard
-        attack2: { frames: 12, smear: [0.28, 0.72], keys: [
-          { t: 0, pose: P({ handZ: 2.6, wpnZ: 0.45 }) },
-          { t: 0.22, ease: 'out', pose: P({ hip: [-2.5, -16.6], lean: 0.45, head: 0.12, footF: [4, 0], footB: [-7, 0], handF: [-7, -14], wpn: -0.75, handZ: 6.5, wpnZ: 0.8, wBack: true, cape: 0.55 }) },
-          { t: 0.46, ease: 'in', pose: P({ hip: [4.5, -17.4], lean: 0.05, head: -0.12, footF: [14, 0], footB: [-5, 0], handF: [14, -26], wpn: 1.85, handZ: -3.0, wpnZ: -0.95, cape: 0.9 }) },
-          { t: 0.64, ease: 'out', pose: P({ hip: [3.5, -18.6], lean: -0.24, head: -0.2, footF: [13, 0], footB: [-4, 0], handF: [9, -35], wpn: 2.55, handZ: -5.5, wpnZ: -0.65, cape: 0.7 }) },
-          { t: 0.82, ease: 'in', pose: P({ hip: [1.5, -18.2], lean: 0.08, head: -0.04, footF: [8, 0], footB: [-4, 0], handF: [6, -24], wpn: 1.65, handZ: -0.5, wpnZ: 0.35, cape: 0.4 }) },
-          { t: 1, pose: P({ handZ: 2.6, wpnZ: 0.45 }) }
-        ] },
-        dash: { frames: 9, keys: [
-          { t: 0, pose: P({ hip: [-1, -15.5], lean: 0.45, footF: [5, 0], footB: [-6, 0], twoHand: false, handF: [1, -17], wpn: -1.2, handB: [-4, -20], cape: 0.3 }) },
-          { t: 0.3, ease: 'out', pose: P({ hip: [5, -18], lean: 0.8, footF: [12, -2], footB: [-9, -2.5], twoHand: false, handF: [15, -23], wpn: 1.62, handB: [-6, -24], cape: 1 }) },
-          { t: 0.7, pose: P({ hip: [6, -18.5], lean: 0.75, footF: [11, -1], footB: [-10, -3], twoHand: false, handF: [16, -24], wpn: 1.6, handB: [-7, -25], cape: 1 }) },
-          { t: 1, ease: 'out', pose: P({ hip: [0, -17], lean: -0.05, footF: [8, 0], footB: [-5, 0], handF: [7, -22], wpn: 2.4, cape: 0.5 }) }
-        ] },
-        cast: { frames: 12, smear: [0.4, 0.62], keys: [
-          { t: 0, pose: P({}) },
-          { t: 0.32, ease: 'out', pose: P({ hip: [0, -19.6], lean: -0.12, head: -0.15, footF: [5, 0], footB: [-5, 0], handF: [1, -38], wpn: 3.14, wBack: true, cape: 0.4, glow: 1 }) },
-          { t: 0.55, ease: 'in', pose: P({ hip: [2, -15], lean: 0.55, head: 0.1, footF: [10, 0], footB: [-6, 0], handF: [11, -12], wpn: 1.1, cape: 0.7, glow: 1 }) },
-          { t: 1, pose: P({}) }
-        ] },
-        hurt: { frames: 6, keys: [
-          { t: 0, pose: P({}) },
-          { t: 0.3, ease: 'out', pose: P({ hip: [-2, -18.5], lean: -0.38, head: -0.25, footF: [5, 0], footB: [-6, 0], handF: [3, -21], wpn: 2.2, cape: 0.4 }) },
-          { t: 1, pose: P({}) }
-        ] },
+        attack: {
+          frames: 12, smear: [0.28, 0.72], keys: [
+            { t: 0, pose: P({ handZ: 2.6, wpnZ: 0.45 }) },
+            { t: 0.22, ease: 'out', pose: P({ hip: [-1.5, -19.2], lean: -0.14, head: -0.08, footF: [4, 0], footB: [-6, 0], handF: [-2, -33], wpn: 3.45, handZ: -4.0, wpnZ: -0.55, wBack: true, cape: 0.3 }) },
+            { t: 0.42, ease: 'in', pose: P({ hip: [2.5, -17.4], lean: 0.34, head: 0.08, footF: [9.5, 0], footB: [-5.5, 0], handF: [12, -21], wpn: 1.5, handZ: 2.0, wpnZ: 0.85, cape: 0.85 }) },
+            { t: 0.60, ease: 'out', pose: P({ hip: [3.0, -17.0], lean: 0.42, head: 0.12, footF: [9.5, 0], footB: [-5.5, 0], handF: [8, -14], wpn: 0.55, handZ: 5.5, wpnZ: 0.7, cape: 0.65 }) },
+            { t: 0.78, ease: 'in', pose: P({ hip: [1.5, -18.0], lean: 0.2, head: 0.04, footF: [7, 0], footB: [-4.5, 0], handF: [6, -16], wpn: 0.6, handZ: 3.8, wpnZ: 0.6, cape: 0.4 }) },
+            { t: 1, pose: P({ handZ: 2.6, wpnZ: 0.45 }) }
+          ]
+        },
+        // Return swing for combos: compact low coil, then a crisp rising cross-slash
+        attack2: {
+          frames: 12, smear: [0.28, 0.72], keys: [
+            { t: 0, pose: P({ handZ: 2.6, wpnZ: 0.45 }) },
+            { t: 0.22, ease: 'out', pose: P({ hip: [-1.5, -17.8], lean: 0.22, head: 0.06, footF: [4.5, 0], footB: [-6, 0], handF: [-4, -16], wpn: -0.55, handZ: 5.5, wpnZ: 0.7, wBack: true, cape: 0.45 }) },
+            { t: 0.46, ease: 'in', pose: P({ hip: [2.5, -18.0], lean: 0.14, head: -0.06, footF: [9.5, 0], footB: [-5.5, 0], handF: [12, -24], wpn: 1.85, handZ: -2.8, wpnZ: -0.85, cape: 0.85 }) },
+            { t: 0.64, ease: 'out', pose: P({ hip: [2.0, -18.6], lean: -0.08, head: -0.1, footF: [9.0, 0], footB: [-5, 0], handF: [9, -30], wpn: 2.35, handZ: -4.8, wpnZ: -0.55, cape: 0.65 }) },
+            { t: 0.82, ease: 'in', pose: P({ hip: [1.0, -18.6], lean: 0.04, head: -0.02, footF: [6.5, 0], footB: [-4.5, 0], handF: [7, -22], wpn: 1.45, handZ: -0.4, wpnZ: 0.3, cape: 0.35 }) },
+            { t: 1, pose: P({ handZ: 2.6, wpnZ: 0.45 }) }
+          ]
+        },
+        dash: {
+          frames: 9, keys: [
+            { t: 0, pose: P({ hip: [-1, -15.5], lean: 0.45, footF: [5, 0], footB: [-6, 0], twoHand: false, handF: [1, -17], wpn: -1.2, handB: [-4, -20], cape: 0.3 }) },
+            { t: 0.3, ease: 'out', pose: P({ hip: [5, -18], lean: 0.8, footF: [12, -2], footB: [-9, -2.5], twoHand: false, handF: [15, -23], wpn: 1.62, handB: [-6, -24], cape: 1 }) },
+            { t: 0.7, pose: P({ hip: [6, -18.5], lean: 0.75, footF: [11, -1], footB: [-10, -3], twoHand: false, handF: [16, -24], wpn: 1.6, handB: [-7, -25], cape: 1 }) },
+            { t: 1, ease: 'out', pose: P({ hip: [0, -17], lean: -0.05, footF: [8, 0], footB: [-5, 0], handF: [7, -22], wpn: 2.4, cape: 0.5 }) }
+          ]
+        },
+        cast: {
+          frames: 12, smear: [0.4, 0.62], keys: [
+            { t: 0, pose: P({}) },
+            { t: 0.32, ease: 'out', pose: P({ hip: [0, -19.6], lean: -0.12, head: -0.15, footF: [5, 0], footB: [-5, 0], handF: [1, -38], wpn: 3.14, wBack: true, cape: 0.4, glow: 1 }) },
+            { t: 0.55, ease: 'in', pose: P({ hip: [2, -15], lean: 0.55, head: 0.1, footF: [10, 0], footB: [-6, 0], handF: [11, -12], wpn: 1.1, cape: 0.7, glow: 1 }) },
+            { t: 1, pose: P({}) }
+          ]
+        },
+        hurt: {
+          frames: 6, keys: [
+            { t: 0, pose: P({}) },
+            { t: 0.3, ease: 'out', pose: P({ hip: [-2, -18.5], lean: -0.38, head: -0.25, footF: [5, 0], footB: [-6, 0], handF: [3, -21], wpn: 2.2, cape: 0.4 }) },
+            { t: 1, pose: P({}) }
+          ]
+        },
         death: deathKeys(P, { handF: [5, -10], wpn: 1.2 })
       };
     })(),
@@ -3872,30 +4000,38 @@
         // upright sprint, chin up: the staff carried upright in one hand, crystal leading a little,
         // the free arm pumping
         run: { frames: 12, loop: true, pose: ph => { const s = Math.sin(ph * Math.PI * 2); return P(Object.assign(runFeet(ph, 8, 7), { hip: [1, -18 + 1.2 * Math.cos(ph * Math.PI * 4)], lean: 0.22 + 0.03 * Math.cos(ph * Math.PI * 4), head: -0.2 - 0.04 * Math.cos(ph * Math.PI * 4 - 0.8), handF: [8.5 + s * 0.8, -19 - Math.abs(s) * 0.8], wpn: 2.7 + s * 0.05, handB: [1 - s * 7, -22.5 + Math.abs(s) * 1.5], restStaff: true, palmB: false, cape: 1, glow: 0.6 })); } },
-        attack: { frames: 12, keys: [
-          { t: 0, pose: P({}) },
-          { t: 0.26, ease: 'out', pose: P({ hip: [-1, -19], lean: -0.15, head: -0.1, footF: [4, 0], footB: [-4, 0], handF: [-3, -28], wpn: 3.6, wBack: true, handB: [3, -26], cape: 0.3, glow: 0.7 }) },
-          { t: 0.46, ease: 'in', pose: P({ hip: [2, -18], lean: 0.4, head: 0.05, footF: [8, 0], footB: [-5, 0], handF: [13, -27], wpn: 1.85, handB: [-6, -23], cape: 0.6, glow: 1 }) },
-          { t: 0.66, pose: P({ hip: [2, -18], lean: 0.36, footF: [8, 0], footB: [-5, 0], handF: [12, -26], wpn: 1.95, handB: [-5, -23], cape: 0.5, glow: 0.8 }) },
-          { t: 1, pose: P({}) }
-        ] },
-        dash: { frames: 9, keys: [
-          { t: 0, pose: P({ hip: [-1, -17], lean: 0.3, footF: [4, 0], footB: [-4, 0], handF: [4, -21], wpn: 2.4, cape: 0.3, glow: 0.6 }) },
-          { t: 0.3, ease: 'out', pose: P({ hip: [5, -19], lean: 0.7, footF: [10, -2], footB: [-8, -3], handF: [14, -25], wpn: 1.7, handB: [-6, -24], cape: 1, glow: 1 }) },
-          { t: 0.7, pose: P({ hip: [6, -19], lean: 0.68, footF: [10, -1.5], footB: [-9, -3], handF: [15, -25], wpn: 1.7, handB: [-7, -24], cape: 1, glow: 1 }) },
-          { t: 1, ease: 'out', pose: P({ hip: [0, -18], lean: 0, footF: [5, 0], footB: [-3, 0], cape: 0.4 }) }
-        ] },
-        cast: { frames: 12, keys: [
-          { t: 0, pose: P({}) },
-          { t: 0.3, ease: 'out', pose: P({ hip: [0, -19.5], lean: -0.12, head: -0.2, handF: [3, -38], wpn: 3.14, handB: [-4, -35], cape: 0.5, glow: 1 }) },
-          { t: 0.62, pose: P({ hip: [0, -21.5], lean: -0.1, head: -0.2, footF: [3, -2], footB: [-3, -2], handF: [3, -40], wpn: 3.14, handB: [-5, -37], cape: 0.7, glow: 1 }) },
-          { t: 1, pose: P({}) }
-        ] },
-        hurt: { frames: 6, keys: [
-          { t: 0, pose: P({}) },
-          { t: 0.3, ease: 'out', pose: P({ hip: [-2, -18.5], lean: -0.36, head: -0.25, handF: [4, -21], wpn: 2.7, handB: [-5, -26], cape: 0.4, glow: 0.1 }) },
-          { t: 1, pose: P({}) }
-        ] },
+        attack: {
+          frames: 12, keys: [
+            { t: 0, pose: P({}) },
+            { t: 0.26, ease: 'out', pose: P({ hip: [-1, -19], lean: -0.15, head: -0.1, footF: [4, 0], footB: [-4, 0], handF: [-3, -28], wpn: 3.6, wBack: true, handB: [3, -26], cape: 0.3, glow: 0.7 }) },
+            { t: 0.46, ease: 'in', pose: P({ hip: [2, -18], lean: 0.4, head: 0.05, footF: [8, 0], footB: [-5, 0], handF: [13, -27], wpn: 1.85, handB: [-6, -23], cape: 0.6, glow: 1 }) },
+            { t: 0.66, pose: P({ hip: [2, -18], lean: 0.36, footF: [8, 0], footB: [-5, 0], handF: [12, -26], wpn: 1.95, handB: [-5, -23], cape: 0.5, glow: 0.8 }) },
+            { t: 1, pose: P({}) }
+          ]
+        },
+        dash: {
+          frames: 9, keys: [
+            { t: 0, pose: P({ hip: [-1, -17], lean: 0.3, footF: [4, 0], footB: [-4, 0], handF: [4, -21], wpn: 2.4, cape: 0.3, glow: 0.6 }) },
+            { t: 0.3, ease: 'out', pose: P({ hip: [5, -19], lean: 0.7, footF: [10, -2], footB: [-8, -3], handF: [14, -25], wpn: 1.7, handB: [-6, -24], cape: 1, glow: 1 }) },
+            { t: 0.7, pose: P({ hip: [6, -19], lean: 0.68, footF: [10, -1.5], footB: [-9, -3], handF: [15, -25], wpn: 1.7, handB: [-7, -24], cape: 1, glow: 1 }) },
+            { t: 1, ease: 'out', pose: P({ hip: [0, -18], lean: 0, footF: [5, 0], footB: [-3, 0], cape: 0.4 }) }
+          ]
+        },
+        cast: {
+          frames: 12, keys: [
+            { t: 0, pose: P({}) },
+            { t: 0.3, ease: 'out', pose: P({ hip: [0, -19.5], lean: -0.12, head: -0.2, handF: [3, -38], wpn: 3.14, handB: [-4, -35], cape: 0.5, glow: 1 }) },
+            { t: 0.62, pose: P({ hip: [0, -21.5], lean: -0.1, head: -0.2, footF: [3, -2], footB: [-3, -2], handF: [3, -40], wpn: 3.14, handB: [-5, -37], cape: 0.7, glow: 1 }) },
+            { t: 1, pose: P({}) }
+          ]
+        },
+        hurt: {
+          frames: 6, keys: [
+            { t: 0, pose: P({}) },
+            { t: 0.3, ease: 'out', pose: P({ hip: [-2, -18.5], lean: -0.36, head: -0.25, handF: [4, -21], wpn: 2.7, handB: [-5, -26], cape: 0.4, glow: 0.1 }) },
+            { t: 1, pose: P({}) }
+          ]
+        },
         death: deathKeys(P, { handF: [5, -10], wpn: 2, glow: 0 })
       };
     })(),
@@ -3907,38 +4043,48 @@
         idle: { frames: 12, loop: true, pose: ph => idleBreath(P, base, ph, (w) => ({ cape: 0.2 + 0.1 * Math.sin(w + 1.3) })) },
         // low ninja sprint: deep crouch, long stride, blades trailing behind
         run: { frames: 12, loop: true, pose: ph => { const s = Math.sin(ph * Math.PI * 2); return P(Object.assign(runFeet(ph, 9, 8), { hip: [1.5, -16 + 1.2 * Math.cos(ph * Math.PI * 4)], lean: 0.7 + 0.04 * Math.cos(ph * Math.PI * 4), head: -0.32 - 0.05 * Math.cos(ph * Math.PI * 4 - 0.8), handF: [-7 + s * 2.5, -18.5 + s * 0.8], wpn: -1.45, handB: [-5 - s * 2.5, -20 - s * 0.8], wpnB: -1.35, cape: 1 })); } },
-        attack: { frames: 12, smear: [0.26, 0.7], keys: [
-          { t: 0, pose: P({}) },
-          { t: 0.22, ease: 'out', pose: P({ hip: [-1, -17], lean: 0.05, head: -0.05, handF: [1, -27], wpn: 3.6, handB: [3, -26.5], wpnB: 3.4, cape: 0.3 }) },
-          { t: 0.42, ease: 'in', pose: P({ hip: [4, -15.5], lean: 0.55, head: 0.05, footF: [11, 0], footB: [-6, 0], handF: [13, -17], wpn: 1.3, handB: [11, -29], wpnB: 2.2, cape: 0.8 }) },
-          { t: 0.62, ease: 'out', pose: P({ hip: [4, -15.2], lean: 0.6, footF: [11, 0], footB: [-6, 0], handF: [9, -12], wpn: 0.6, handB: [13, -24], wpnB: 1.6, cape: 0.6 }) },
-          { t: 1, pose: P({}) }
-        ] },
+        attack: {
+          frames: 12, smear: [0.26, 0.7], keys: [
+            { t: 0, pose: P({}) },
+            { t: 0.22, ease: 'out', pose: P({ hip: [-1, -17], lean: 0.05, head: -0.05, handF: [1, -27], wpn: 3.6, handB: [3, -26.5], wpnB: 3.4, cape: 0.3 }) },
+            { t: 0.42, ease: 'in', pose: P({ hip: [4, -15.5], lean: 0.55, head: 0.05, footF: [11, 0], footB: [-6, 0], handF: [13, -17], wpn: 1.3, handB: [11, -29], wpnB: 2.2, cape: 0.8 }) },
+            { t: 0.62, ease: 'out', pose: P({ hip: [4, -15.2], lean: 0.6, footF: [11, 0], footB: [-6, 0], handF: [9, -12], wpn: 0.6, handB: [13, -24], wpnB: 1.6, cape: 0.6 }) },
+            { t: 1, pose: P({}) }
+          ]
+        },
         // Return swing for combos: both blades pulled low, then swept up and across
-        attack2: { frames: 12, smear: [0.26, 0.7], keys: [
-          { t: 0, pose: P({}) },
-          { t: 0.22, ease: 'out', pose: P({ hip: [-1, -16.5], lean: 0.35, handF: [-3, -19], wpn: -1.6, handB: [-6, -21], wpnB: -1.9, cape: 0.3 }) },
-          { t: 0.42, ease: 'in', pose: P({ hip: [4, -15.5], lean: 0.6, footF: [11, 0], footB: [-6, 0], handF: [14, -22], wpn: 1.4, handB: [12, -18], wpnB: 0.9, cape: 0.8 }) },
-          { t: 0.62, ease: 'out', pose: P({ hip: [4, -15.3], lean: 0.55, footF: [11, 0], footB: [-6, 0], handF: [11, -27], wpn: 2.2, handB: [13, -14], wpnB: 0.3, cape: 0.6 }) },
-          { t: 1, pose: P({}) }
-        ] },
-        dash: { frames: 9, keys: [
-          { t: 0, pose: P({ hip: [-1, -14], lean: 0.6, footF: [6, 0], footB: [-6, 0], handF: [-3, -16], wpn: -1.4, handB: [-5, -18], wpnB: -1.4, cape: 0.4 }) },
-          { t: 0.3, ease: 'out', pose: P({ hip: [6, -14], lean: 1.05, head: -0.4, footF: [12, -2], footB: [-9, -3], handF: [17, -17], wpn: 1.6, handB: [-8, -18], wpnB: -1.6, cape: 1 }) },
-          { t: 0.7, pose: P({ hip: [7, -14.5], lean: 1, head: -0.4, footF: [12, -1], footB: [-10, -3], handF: [18, -18], wpn: 1.6, handB: [-9, -18], wpnB: -1.6, cape: 1 }) },
-          { t: 1, ease: 'out', pose: P({ hip: [0, -15], lean: 0.25, footF: [8, 0], footB: [-6, 0], cape: 0.5 }) }
-        ] },
-        cast: { frames: 12, smear: [0.4, 0.62], keys: [
-          { t: 0, pose: P({}) },
-          { t: 0.35, ease: 'out', pose: P({ hip: [0, -14], lean: 0.3, head: 0.05, footF: [6, 0], footB: [-6, 0], handF: [2, -22], wpn: 3.5, handB: [4, -21], wpnB: 3.3, cape: 0.3 }) },
-          { t: 0.58, ease: 'in', pose: P({ hip: [0, -20.5], lean: -0.1, head: -0.15, footF: [4, -1.5], footB: [-4, -1.5], handF: [12, -30], wpn: 2.3, handB: [-10, -29], wpnB: -2.3, cape: 0.9, glow: 1 }) },
-          { t: 1, pose: P({}) }
-        ] },
-        hurt: { frames: 6, keys: [
-          { t: 0, pose: P({}) },
-          { t: 0.3, ease: 'out', pose: P({ hip: [-2, -17], lean: -0.3, head: -0.3, handF: [4, -23], wpn: 0.3, handB: [-4, -25], wpnB: -0.3, cape: 0.5 }) },
-          { t: 1, pose: P({}) }
-        ] },
+        attack2: {
+          frames: 12, smear: [0.26, 0.7], keys: [
+            { t: 0, pose: P({}) },
+            { t: 0.22, ease: 'out', pose: P({ hip: [-1, -16.5], lean: 0.35, handF: [-3, -19], wpn: -1.6, handB: [-6, -21], wpnB: -1.9, cape: 0.3 }) },
+            { t: 0.42, ease: 'in', pose: P({ hip: [4, -15.5], lean: 0.6, footF: [11, 0], footB: [-6, 0], handF: [14, -22], wpn: 1.4, handB: [12, -18], wpnB: 0.9, cape: 0.8 }) },
+            { t: 0.62, ease: 'out', pose: P({ hip: [4, -15.3], lean: 0.55, footF: [11, 0], footB: [-6, 0], handF: [11, -27], wpn: 2.2, handB: [13, -14], wpnB: 0.3, cape: 0.6 }) },
+            { t: 1, pose: P({}) }
+          ]
+        },
+        dash: {
+          frames: 9, keys: [
+            { t: 0, pose: P({ hip: [-1, -14], lean: 0.6, footF: [6, 0], footB: [-6, 0], handF: [-3, -16], wpn: -1.4, handB: [-5, -18], wpnB: -1.4, cape: 0.4 }) },
+            { t: 0.3, ease: 'out', pose: P({ hip: [6, -14], lean: 1.05, head: -0.4, footF: [12, -2], footB: [-9, -3], handF: [17, -17], wpn: 1.6, handB: [-8, -18], wpnB: -1.6, cape: 1 }) },
+            { t: 0.7, pose: P({ hip: [7, -14.5], lean: 1, head: -0.4, footF: [12, -1], footB: [-10, -3], handF: [18, -18], wpn: 1.6, handB: [-9, -18], wpnB: -1.6, cape: 1 }) },
+            { t: 1, ease: 'out', pose: P({ hip: [0, -15], lean: 0.25, footF: [8, 0], footB: [-6, 0], cape: 0.5 }) }
+          ]
+        },
+        cast: {
+          frames: 12, smear: [0.4, 0.62], keys: [
+            { t: 0, pose: P({}) },
+            { t: 0.35, ease: 'out', pose: P({ hip: [0, -14], lean: 0.3, head: 0.05, footF: [6, 0], footB: [-6, 0], handF: [2, -22], wpn: 3.5, handB: [4, -21], wpnB: 3.3, cape: 0.3 }) },
+            { t: 0.58, ease: 'in', pose: P({ hip: [0, -20.5], lean: -0.1, head: -0.15, footF: [4, -1.5], footB: [-4, -1.5], handF: [12, -30], wpn: 2.3, handB: [-10, -29], wpnB: -2.3, cape: 0.9, glow: 1 }) },
+            { t: 1, pose: P({}) }
+          ]
+        },
+        hurt: {
+          frames: 6, keys: [
+            { t: 0, pose: P({}) },
+            { t: 0.3, ease: 'out', pose: P({ hip: [-2, -17], lean: -0.3, head: -0.3, handF: [4, -23], wpn: 0.3, handB: [-4, -25], wpnB: -0.3, cape: 0.5 }) },
+            { t: 1, pose: P({}) }
+          ]
+        },
         death: deathKeys(P, { handF: [5, -10], wpn: 0.4, handB: [-2, -11], wpnB: -0.4 })
       };
     })()
@@ -3949,13 +4095,15 @@
 
   // Shared death: recoil, knees buckle, fall onto the back and stay down
   function deathKeys(P, arms) {
-    return { frames: 12, hold: true, keys: [
-      { t: 0, pose: P({}) },
-      { t: 0.18, ease: 'out', pose: P({ hip: [-2, -18.5], lean: -0.5, head: -0.35, footF: [5, 0], footB: [-6, 0], cape: 0.5 }) },
-      { t: 0.45, ease: 'in', pose: P(Object.assign({ hip: [-1, -11.5], lean: -0.15, head: 0.35, footF: [6, 0], footB: [-4, 0], cape: 0.3, twoHand: false, drop: true, handB: [-3, -10] }, arms)) },
-      { t: 0.75, ease: 'in', pose: P(Object.assign({ hip: [-1, -12], lean: -0.1, head: 0.2, footF: [6, 0], footB: [-3, 0], cape: 0.2, rot: -0.9, shift: [2, -2], twoHand: false, drop: true, handB: [-3, -10] }, arms)) },
-      { t: 1, ease: 'out', pose: P({ hip: [0, -19], lean: 0, head: 0.25, footF: [2, 0], footB: [-1, 0], handF: [3, -16], handB: [-2, -16], twoHand: false, cape: 0, rot: -1.5, shift: [12, -3.5], drop: true, glow: 0 }) }
-    ] };
+    return {
+      frames: 12, hold: true, keys: [
+        { t: 0, pose: P({}) },
+        { t: 0.18, ease: 'out', pose: P({ hip: [-2, -18.5], lean: -0.5, head: -0.35, footF: [5, 0], footB: [-6, 0], cape: 0.5 }) },
+        { t: 0.45, ease: 'in', pose: P(Object.assign({ hip: [-1, -11.5], lean: -0.15, head: 0.35, footF: [6, 0], footB: [-4, 0], cape: 0.3, twoHand: false, drop: true, handB: [-3, -10] }, arms)) },
+        { t: 0.75, ease: 'in', pose: P(Object.assign({ hip: [-1, -12], lean: -0.1, head: 0.2, footF: [6, 0], footB: [-3, 0], cape: 0.2, rot: -0.9, shift: [2, -2], twoHand: false, drop: true, handB: [-3, -10] }, arms)) },
+        { t: 1, ease: 'out', pose: P({ hip: [0, -19], lean: 0, head: 0.25, footF: [2, 0], footB: [-1, 0], handF: [3, -16], handB: [-2, -16], twoHand: false, cape: 0, rot: -1.5, shift: [12, -3.5], drop: true, glow: 0 }) }
+      ]
+    };
   }
 
   // Five drawn views cover the eight facings (the renderer mirrors E / SE / NE
@@ -4114,7 +4262,7 @@
       return sheet;
     };
     api.ready = true;
-    api.init = () => {};
+    api.init = () => { };
     api.frame = (cls, view, action, idx) => {
       if (!CLASS_ANIMS[cls]) cls = 'warrior';
       if (!VIEW_DEF[view]) view = 'E';

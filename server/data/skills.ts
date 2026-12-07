@@ -18,7 +18,7 @@ export const ALL_CLASS_SKILLS = {
   shield_slam: {
     id: 'shield_slam', class: 'warrior', reqLevel: 5, name: 'Aegis Shield Bash', icon: '🛡️', category: 'Stun & Shield', fxType: 'shield_slam',
     mpCost: 15, cooldown: 4.0, radius: 2.4, dmgMult: 2.4, damageMultiplier: 2.4, stunDuration: 2.0, shieldHp: 80,
-    desc: 'Slam enemies with an iron aegis, dealing 2.4x damage, stunning for 2s, and granting an 80 HP shield.'
+    desc: 'Slam enemies with an iron aegis, dealing 2.4x damage, stunning for 2s, and granting an 80 HP shield (capped at 50% Max HP).'
   },
   earthshaker: {
     id: 'earthshaker', class: 'warrior', reqLevel: 10, name: 'Earthshaker Slam', icon: '💥', category: 'AoE Stun / Slow', fxType: 'earthshaker',
