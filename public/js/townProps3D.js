@@ -1290,7 +1290,7 @@
       this.camera.bottom = f.maxY * zoom - h;
       this.camera.updateProjectionMatrix();
 
-      for (const other of this.instances.values()) other.tilt.visible = other === inst;
+      inst.tilt.visible = true;
       this.renderer.setViewport(0, this.bufH - h, w, h);
       this.renderer.setScissor(0, this.bufH - h, w, h);
       this.renderer.setScissorTest(true);
@@ -1341,10 +1341,10 @@
           inst.frameZoom = zoomKey;
         }
         const fs = zoom / Number(inst.frameZoom);
-        ctx.save();
+        const prevSmooth = ctx.imageSmoothingEnabled;
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(inst.frameImg, Math.round(dx), Math.round(dy), Math.round(inst.frameImg.cssW * fs), Math.round(inst.frameImg.cssH * fs));
-        ctx.restore();
+        ctx.imageSmoothingEnabled = prevSmooth;
       } else {
         // Cache at zoom steps of 0.05 and scale the image in between, so a
         // smooth camera zoom doesn't re-render every static prop each frame;
@@ -1374,10 +1374,10 @@
           this.cache.set(inst.key, img);
         }
         const s = zoom / bucket;
-        ctx.save();
+        const prevSmooth = ctx.imageSmoothingEnabled;
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(img, Math.round(dx), Math.round(dy), Math.round(img.cssW * s), Math.round(img.cssH * s));
-        ctx.restore();
+        ctx.imageSmoothingEnabled = prevSmooth;
       }
 
       return { top: dy, events, sparkOffset: inst.prop.sparkOffset };
