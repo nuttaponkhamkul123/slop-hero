@@ -69,34 +69,49 @@ export class MinionSystem {
     }
     player.minions = keep;
     if (!keep.length) return;
-    const mobs = ([...this.gs.getMobsMap(zone).values()] as any[]).filter(o => o.state !== 'dead' && o.hp > 0 && !o.isDummy);
+    const mobsMap = this.gs.getMobsMap(zone);
+    const leashSq = MINION_LEASH * MINION_LEASH;
+    const aggroSq = MINION_AGGRO * MINION_AGGRO;
+    const reachSq = MINION_REACH * MINION_REACH;
     const rage = player.minionRage && player.minionRage.until > now ? player.minionRage : null;
     const step = (m: any, tx: any, ty: any, speed: any) => {
-      const d = Math.hypot(tx - m.x, ty - m.y);
-      if (d < 0.05) return;
+      const dx = tx - m.x, dy = ty - m.y;
+      const dSq = dx * dx + dy * dy;
+      if (dSq < 0.0025) return;
+      const d = Math.sqrt(dSq);
       const k = Math.min(1, (speed * dt) / d);
-      const nx = m.x + (tx - m.x) * k, ny = m.y + (ty - m.y) * k;
+      const nx = m.x + dx * k, ny = m.y + dy * k;
       if (!this.gs.isColliding(nx, ny, zone)) { m.x = nx; m.y = ny; }
       else if (!this.gs.isColliding(nx, m.y, zone)) m.x = nx;
       else if (!this.gs.isColliding(m.x, ny, zone)) m.y = ny;
       m.facing = this.gs.calculateFacing(m.x, m.y, tx, ty);
     };
-    keep.forEach((m, i) => {
-      let tgt = m.targetId ? mobs.find(o => o.id === m.targetId) : null;
-      if (tgt && (Math.hypot(tgt.x - player.x, tgt.y - player.y) > MINION_LEASH)) tgt = null;
+    for (let i = 0; i < keep.length; i++) {
+      const m = keep[i];
+      let tgt = m.targetId ? mobsMap.get(m.targetId) : null;
+      if (tgt) {
+        if (tgt.state === 'dead' || !(tgt.hp > 0) || tgt.isDummy) tgt = null;
+        else {
+          const tdx = tgt.x - player.x, tdy = tgt.y - player.y;
+          if (tdx * tdx + tdy * tdy > leashSq) tgt = null;
+        }
+      }
       if (!tgt) {
-        let best = null, bestD = MINION_AGGRO;
-        for (const o of mobs) {
-          if (Math.hypot(o.x - player.x, o.y - player.y) > MINION_LEASH) continue;
-          const d = Math.hypot(o.x - m.x, o.y - m.y);
-          if (d < bestD) { best = o; bestD = d; }
+        let best = null, bestDSq = aggroSq;
+        for (const o of mobsMap.values()) {
+          if (o.state === 'dead' || !(o.hp > 0) || o.isDummy) continue;
+          const pdx = o.x - player.x, pdy = o.y - player.y;
+          if (pdx * pdx + pdy * pdy > leashSq) continue;
+          const mdx = o.x - m.x, mdy = o.y - m.y;
+          const dSq = mdx * mdx + mdy * mdy;
+          if (dSq < bestDSq) { best = o; bestDSq = dSq; }
         }
         tgt = best;
         m.targetId = tgt ? tgt.id : null;
       }
       if (tgt) {
-        const d = Math.hypot(tgt.x - m.x, tgt.y - m.y);
-        if (d > MINION_REACH) step(m, tgt.x, tgt.y, MINION_SPEED * (rage ? 1.25 : 1));
+        const dx = tgt.x - m.x, dy = tgt.y - m.y;
+        if (dx * dx + dy * dy > reachSq) step(m, tgt.x, tgt.y, MINION_SPEED * (rage ? 1.25 : 1));
         else {
           m.facing = this.gs.calculateFacing(m.x, m.y, tgt.x, tgt.y);
           if (now >= m.nextAtk) {
@@ -113,8 +128,12 @@ export class MinionSystem {
         // no prey: fall in behind the lord, spread round him
         const a = (i / keep.length) * Math.PI * 2 + 0.6;
         const fx = player.x + Math.cos(a) * 1.6, fy = player.y + Math.sin(a) * 1.6;
-        if (Math.hypot(fx - m.x, fy - m.y) > 0.6) step(m, fx, fy, MINION_SPEED * (Math.hypot(player.x - m.x, player.y - m.y) > 5 ? 1.6 : 1));
+        const fdx = fx - m.x, fdy = fy - m.y;
+        if (fdx * fdx + fdy * fdy > 0.36) {
+          const ldx = player.x - m.x, ldy = player.y - m.y;
+          step(m, fx, fy, MINION_SPEED * (ldx * ldx + ldy * ldy > 25 ? 1.6 : 1));
+        }
       }
-    });
+    }
   }
 }

@@ -57,8 +57,14 @@ export class AccountManager {
   public loadFailed = false;
   private writing = false;
   private pendingSave = false;
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+  private saveDebounceMs = 250;
   private syncEpoch = 0;
   private idle: Promise<void> = Promise.resolve();
+  private sessionsWriting = false;
+  private sessionsPending = false;
+  private sessionsSyncEpoch = 0;
+  private sessionsIdle: Promise<void> = Promise.resolve();
   private dataDir: string;
   private accountsFile: string;
   private sessionsFile: string;
@@ -119,14 +125,46 @@ export class AccountManager {
   }
 
   saveSessions(): void {
+    if (this.sessionsWriting) { this.sessionsPending = true; return; }
+    this.sessionsWriting = true;
+    this.sessionsIdle = this.writeSessionsLoop();
+  }
+
+  saveSessionsSync(): void {
     try {
+      this.sessionsSyncEpoch++;
+      this.sessionsPending = false;
       const now = Date.now();
       for (const [token, s] of this.sessions) if (now > s.expiresAt) this.sessions.delete(token);
+      if (!fs.existsSync(this.dataDir)) fs.mkdirSync(this.dataDir, { recursive: true });
       const tmp = this.sessionsFile + '.tmp';
       fs.writeFileSync(tmp, JSON.stringify(Object.fromEntries(this.sessions)), 'utf-8');
       fs.renameSync(tmp, this.sessionsFile); // atomic replace
     } catch (err) {
-      console.error('[AccountManager] Error saving sessions:', err);
+      console.error('[AccountManager] Error saving sessions (sync):', err);
+    }
+  }
+
+  private async writeSessionsLoop(): Promise<void> {
+    try {
+      do {
+        this.sessionsPending = false;
+        try {
+          const epoch = this.sessionsSyncEpoch;
+          const now = Date.now();
+          for (const [token, s] of this.sessions) if (now > s.expiresAt) this.sessions.delete(token);
+          const json = JSON.stringify(Object.fromEntries(this.sessions));
+          await fs.promises.mkdir(this.dataDir, { recursive: true });
+          const tmp = this.sessionsFile + '.tmp';
+          await fs.promises.writeFile(tmp, json, 'utf-8');
+          if (epoch !== this.sessionsSyncEpoch) { await fs.promises.rm(tmp, { force: true }); continue; }
+          await this.renameWithRetry(tmp, this.sessionsFile);
+        } catch (err) {
+          console.error('[AccountManager] Error saving sessions:', err);
+        }
+      } while (this.sessionsPending);
+    } finally {
+      this.sessionsWriting = false;
     }
   }
 
@@ -229,33 +267,52 @@ export class AccountManager {
     }
   }
 
-  // Async save: the game loop is not blocked by the disk write. The file is written to
-  // <file>.tmp and renamed over the real one, so a crash can never leave a half-written file.
-  // Calls made while a write is running are coalesced into one follow-up write.
+  // Debounced async save: rapid saves coalesce into one JSON.stringify + atomic tmp+rename
+  // so the game loop is not repeatedly blocked serializing a large accounts.json.
+  // Calling flush() triggers any debounced write immediately (used by tests / shutdown).
   saveAccounts(): void {
     if (this.loadFailed) {
       console.error('[AccountManager] Save skipped: accounts file failed to load earlier (see accounts.corrupt-*.json).');
       return;
     }
-    if (this.writing) { this.pendingSave = true; return; }
+    this.pendingSave = true;
+    if (this.writing || this.saveTimer) return;
+    this.saveTimer = setTimeout(() => {
+      this.saveTimer = null;
+      this.kickWriteLoop();
+    }, this.saveDebounceMs);
+    if (this.saveTimer && typeof this.saveTimer.unref === 'function') this.saveTimer.unref();
+  }
+
+  private kickWriteLoop(): void {
+    if (this.loadFailed || !this.pendingSave || this.writing) return;
     this.writing = true;
     this.idle = this.writeLoop();
   }
 
   // Resolves once every requested save has reached the disk (used by tests / graceful shutdown)
-  flush(): Promise<void> {
-    return this.idle;
+  async flush(): Promise<void> {
+    if (this.saveTimer) {
+      clearTimeout(this.saveTimer);
+      this.saveTimer = null;
+      this.kickWriteLoop();
+    }
+    await Promise.all([this.idle, this.sessionsIdle]);
   }
 
   // Blocking save with the same atomic tmp+rename; use it only on the shutdown path.
   saveAccountsSync(): void {
     if (this.loadFailed) return;
     try {
+      if (this.saveTimer) {
+        clearTimeout(this.saveTimer);
+        this.saveTimer = null;
+      }
       this.syncEpoch++; // makes any in-flight async write discard its stale snapshot
       this.pendingSave = false;
       if (!fs.existsSync(this.dataDir)) fs.mkdirSync(this.dataDir, { recursive: true });
       const tmp = this.accountsFile + '.tmp';
-      fs.writeFileSync(tmp, JSON.stringify(this.accounts, null, 2), 'utf-8');
+      fs.writeFileSync(tmp, JSON.stringify(this.accounts), 'utf-8');
       fs.renameSync(tmp, this.accountsFile);
     } catch (err) {
       console.error('[AccountManager] Error saving accounts (sync):', err);
@@ -268,7 +325,7 @@ export class AccountManager {
         this.pendingSave = false;
         try {
           const epoch = this.syncEpoch;
-          const json = JSON.stringify(this.accounts, null, 2);
+          const json = JSON.stringify(this.accounts);
           await fs.promises.mkdir(this.dataDir, { recursive: true });
           const tmp = this.accountsFile + '.tmp';
           await fs.promises.writeFile(tmp, json, 'utf-8');

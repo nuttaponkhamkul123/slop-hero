@@ -1,8 +1,9 @@
-import express, { Request, Response } from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import http from 'http';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
+import zlib from 'zlib';
 import { Server, Socket } from 'socket.io';
 import GameServer from './gameServer';
 import accountManager from './accountManager';
@@ -16,6 +17,10 @@ const io = new Server(server, {
   cors: {
     origin: '*',
     methods: ['GET', 'POST']
+  },
+  // Compress large frames (init_game, zone_change, big ticks) while skipping tiny packets
+  perMessageDeflate: {
+    threshold: 1024
   }
 });
 
@@ -34,8 +39,70 @@ const rootDir = fs.existsSync(path.resolve(process.cwd(), 'public'))
   : path.resolve(__dirname, '..');
 const publicDir = path.resolve(rootDir, 'public');
 
-// Serve static frontend files
-app.use(express.static(publicDir));
+// Serve static frontend files with gzip compression for text assets and smart cache headers
+const COMPRESSIBLE_MIME: Record<string, string> = {
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.html': 'text/html; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml'
+};
+const STATIC_ASSET_RE = /\.(png|jpe?g|webp|gif|ico|woff2?|ttf|wav|mp3|ogg)$/i;
+const gzipCache = new Map<string, { mtimeMs: number; size: number; etag: string; buf: Buffer }>();
+
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (req.method !== 'GET') return next();
+  const acceptEnc = String(req.headers['accept-encoding'] || '');
+  if (!acceptEnc.includes('gzip')) return next();
+  const reqPath = req.path === '/' ? '/index.html' : req.path;
+  const ext = path.extname(reqPath).toLowerCase();
+  const contentType = COMPRESSIBLE_MIME[ext];
+  if (!contentType) return next();
+  const filePath = path.resolve(publicDir, '.' + reqPath);
+  if (!filePath.startsWith(publicDir + path.sep) && filePath !== publicDir) return next();
+  fs.stat(filePath, (err, st) => {
+    if (err || !st.isFile() || st.size < 1024) return next();
+    const etag = `W/"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}-gz"`;
+    res.setHeader('Vary', 'Accept-Encoding');
+    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    res.setHeader('ETag', etag);
+    if (req.headers['if-none-match'] === etag) {
+      res.status(304).end();
+      return;
+    }
+    const cached = gzipCache.get(filePath);
+    if (cached && cached.mtimeMs === st.mtimeMs && cached.size === st.size) {
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Content-Length', cached.buf.length);
+      res.end(cached.buf);
+      return;
+    }
+    fs.readFile(filePath, (readErr, raw) => {
+      if (readErr) return next();
+      zlib.gzip(raw, { level: zlib.constants.Z_BEST_SPEED }, (zErr, compressed) => {
+        if (zErr) return next();
+        gzipCache.set(filePath, { mtimeMs: st.mtimeMs, size: st.size, etag, buf: compressed });
+        res.setHeader('Content-Type', contentType);
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Content-Length', compressed.length);
+        res.end(compressed);
+      });
+    });
+  });
+});
+
+app.use(express.static(publicDir, {
+  etag: true,
+  lastModified: true,
+  setHeaders: (res, filePath) => {
+    if (STATIC_ASSET_RE.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    }
+  }
+}));
 
 // Fingerprint of the client files at startup: after a restart, a client that
 // reconnects to a different version reloads to pick up the new files
@@ -54,75 +121,35 @@ function clientVersion(dir: string): string {
 }
 const CLIENT_VERSION = clientVersion(publicDir);
 
-// Explicit route to serve city.wav music file
-app.get('/city.wav', (_req: Request, res: Response) => {
-  const cityPath = path.resolve(rootDir, 'city.wav');
-  if (fs.existsSync(cityPath)) {
-    res.sendFile(cityPath);
+const sendAudio = (res: Response, filename: string) => {
+  const filePath = path.resolve(rootDir, filename);
+  if (fs.existsSync(filePath)) {
+    res.sendFile(filePath, { maxAge: '7d' });
   } else {
     res.status(404).send('Not Found');
   }
-});
+};
+
+// Explicit route to serve city.wav music file
+app.get('/city.wav', (_req: Request, res: Response) => sendAudio(res, 'city.wav'));
 
 // Explicit route to serve dunjion.wav music file for dungeon zone
-app.get(['/dunjion.wav', '/dungeon.wav', '/dunjion'], (_req: Request, res: Response) => {
-  const dungeonPath = path.resolve(rootDir, 'dunjion.wav');
-  if (fs.existsSync(dungeonPath)) {
-    res.sendFile(dungeonPath);
-  } else {
-    res.status(404).send('Not Found');
-  }
-});
+app.get(['/dunjion.wav', '/dungeon.wav', '/dunjion'], (_req: Request, res: Response) => sendAudio(res, 'dunjion.wav'));
 
 // Explicit route to serve login.wav music file for the login screen
-app.get('/login.wav', (_req: Request, res: Response) => {
-  const loginPath = path.resolve(rootDir, 'login.wav');
-  if (fs.existsSync(loginPath)) {
-    res.sendFile(loginPath);
-  } else {
-    res.status(404).send('Not Found');
-  }
-});
+app.get('/login.wav', (_req: Request, res: Response) => sendAudio(res, 'login.wav'));
 
 // Explicit route to serve frosfell.wav music file for the Frostfell zone
-app.get(['/frosfell.wav', '/frostfell.wav'], (_req: Request, res: Response) => {
-  const frostfellPath = path.resolve(rootDir, 'frosfell.wav');
-  if (fs.existsSync(frostfellPath)) {
-    res.sendFile(frostfellPath);
-  } else {
-    res.status(404).send('Not Found');
-  }
-});
+app.get(['/frosfell.wav', '/frostfell.wav'], (_req: Request, res: Response) => sendAudio(res, 'frosfell.wav'));
 
 // Explicit route to serve "shadowfell ruins.wav" music file for the Shadowfell zone
-app.get('/shadowfell-ruins.wav', (_req: Request, res: Response) => {
-  const shadowfellPath = path.resolve(rootDir, 'shadowfell ruins.wav');
-  if (fs.existsSync(shadowfellPath)) {
-    res.sendFile(shadowfellPath);
-  } else {
-    res.status(404).send('Not Found');
-  }
-});
+app.get('/shadowfell-ruins.wav', (_req: Request, res: Response) => sendAudio(res, 'shadowfell ruins.wav'));
 
 // Explicit route to serve wildwood.wav music file for the Verdant Wildwood zone
-app.get('/wildwood.wav', (_req: Request, res: Response) => {
-  const wildwoodPath = path.resolve(rootDir, 'wildwood.wav');
-  if (fs.existsSync(wildwoodPath)) {
-    res.sendFile(wildwoodPath);
-  } else {
-    res.status(404).send('Not Found');
-  }
-});
+app.get('/wildwood.wav', (_req: Request, res: Response) => sendAudio(res, 'wildwood.wav'));
 
 // Explicit route to serve celestial.wav music file for the Celestial Reach zone
-app.get('/celestial.wav', (_req: Request, res: Response) => {
-  const celestialPath = path.resolve(rootDir, 'celestial.wav');
-  if (fs.existsSync(celestialPath)) {
-    res.sendFile(celestialPath);
-  } else {
-    res.status(404).send('Not Found');
-  }
-});
+app.get('/celestial.wav', (_req: Request, res: Response) => sendAudio(res, 'celestial.wav'));
 
 // Initialize Game Engine
 const gameServer = new GameServer(io);
@@ -424,7 +451,7 @@ function shutdown(signal: string) {
   try {
     gameServer.saveAllOnlinePlayers();
     accountManager.saveAccountsSync(); // blocking on purpose: must finish before exit
-    accountManager.saveSessions();
+    accountManager.saveSessionsSync();
   } catch (err) {
     console.error('[Shutdown] Save failed:', err);
   }
