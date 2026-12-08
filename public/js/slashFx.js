@@ -26,18 +26,34 @@
     return t < 0.82 ? Math.pow(t / 0.82, 1.4) : Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.82) / 0.18, 2)));
   };
 
-  // Trace an annular band from angle aFrom (t = 0) to aTo (t = 1), outer radius R,
-  // width W * profile(t), the band's outer edge pulled in by inset
-  function band(ctx, aFrom, aTo, R, W, inset) {
-    const N = 32;
-    ctx.beginPath();
-    for (let i = 0; i <= N; i++) {
-      const t = i / N, a = aFrom + (aTo - aFrom) * t, r = R - inset;
-      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  // Precomputed profile table and reusable trig buffers for crescent bands
+  const BAND_N = 32;
+  const BAND_PROF = new Float32Array(BAND_N + 1);
+  for (let i = 0; i <= BAND_N; i++) BAND_PROF[i] = profile(i / BAND_N);
+  const BAND_COS = new Float32Array(BAND_N + 1);
+  const BAND_SIN = new Float32Array(BAND_N + 1);
+
+  function fillBandTrig(aFrom, aTo) {
+    const span = aTo - aFrom;
+    for (let i = 0; i <= BAND_N; i++) {
+      const a = aFrom + span * (i / BAND_N);
+      BAND_COS[i] = Math.cos(a);
+      BAND_SIN[i] = Math.sin(a);
     }
-    for (let i = N; i >= 0; i--) {
-      const t = i / N, a = aFrom + (aTo - aFrom) * t, r = R - inset - W * profile(t);
-      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+
+  // Trace an annular band using precomputed trig for [aFrom, aTo], outer radius R,
+  // width W * profile(t), the band's outer edge pulled in by inset
+  function band(ctx, R, W, inset) {
+    const rOut = R - inset;
+    ctx.beginPath();
+    ctx.moveTo(BAND_COS[0] * rOut, BAND_SIN[0] * rOut);
+    for (let i = 1; i <= BAND_N; i++) {
+      ctx.lineTo(BAND_COS[i] * rOut, BAND_SIN[i] * rOut);
+    }
+    for (let i = BAND_N; i >= 0; i--) {
+      const r = rOut - W * BAND_PROF[i];
+      ctx.lineTo(BAND_COS[i] * r, BAND_SIN[i] * r);
     }
     ctx.closePath();
   }
@@ -85,16 +101,22 @@
     ctx.rotate(o.dir);
     ctx.globalCompositeOperation = 'lighter';
 
+    // Precompute cos/sin once across all four nested bands (cuts 264 trig calls down to 33)
+    fillBandTrig(tail, head);
     // 1. a faint, wide haze of disturbed air around the cut
-    band(ctx, tail, head, o.R + W * 0.35, W * 2.1, 0);
+    band(ctx, o.R + W * 0.35, W * 2.1, 0);
     ctx.fillStyle = ramp(ctx, tail, head, glow, 0.2 * alpha);
     ctx.fill();
     // 2. the smear, feathered: three nested bands, each narrower and brighter
-    for (const [w, inset, a] of [[1, 0, 0.34], [0.62, W * 0.08, 0.45], [0.32, W * 0.12, 0.6]]) {
-      band(ctx, tail, head, o.R, W * w, inset);
-      ctx.fillStyle = ramp(ctx, tail, head, body, a * alpha);
-      ctx.fill();
-    }
+    band(ctx, o.R, W, 0);
+    ctx.fillStyle = ramp(ctx, tail, head, body, 0.34 * alpha);
+    ctx.fill();
+    band(ctx, o.R, W * 0.62, W * 0.08);
+    ctx.fillStyle = ramp(ctx, tail, head, body, 0.45 * alpha);
+    ctx.fill();
+    band(ctx, o.R, W * 0.32, W * 0.12);
+    ctx.fillStyle = ramp(ctx, tail, head, body, 0.6 * alpha);
+    ctx.fill();
     // 3. the specular line the edge leaves: thin, bright, only over the newest part of the cut
     const edgeFrom = head - (head - tail) * 0.6;
     ctx.beginPath();
@@ -152,6 +174,9 @@
     const dir = o.dir === undefined ? -Math.PI / 2 : o.dir;
     const T = p * 0.42;                                  // seconds of flight
     const grav = S * 22;
+    const halfGrav = 0.5 * grav;
+    const prevT = Math.max(0, T - 0.03);
+    const dyNow = halfGrav * T * T, dyPrev = halfGrav * prevT * prevT;
     for (let i = 0; i < n; i++) {
       const a = dir + (r() - 0.5) * 2.4 - 0.35;
       const sp = S * (6 + r() * 7) * (o.crit ? 1.3 : 1);
@@ -159,12 +184,14 @@
       const life = 0.6 + r() * 0.4;                      // share of the effect this spark lasts
       if (p > life) continue;
       const k = p / life;
-      const pos = (t) => ({ x: Math.cos(a) * sp * t, y: Math.sin(a) * sp * t + 0.5 * grav * t * t });
-      const now = pos(T), prev = pos(Math.max(0, T - 0.03));
+      const vx = Math.cos(a) * sp, vy = Math.sin(a) * sp;
       const hot = 1 - k;
       ctx.strokeStyle = hot > 0.55 ? rgba(core, hot) : rgba(body, hot * 1.4);
       ctx.lineWidth = Math.max(1, S * wid * (1 - 0.5 * k));
-      ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(now.x, now.y); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(vx * prevT, vy * prevT + dyPrev);
+      ctx.lineTo(vx * T, vy * T + dyNow);
+      ctx.stroke();
     }
     ctx.restore();
   }

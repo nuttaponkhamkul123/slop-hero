@@ -76,7 +76,12 @@
     for (let i = list.length - 1; i >= 0; i--) {
       const p = list[i], K = KINDS[p.kind];
       p.life += dt;
-      if (p.life >= p.max || !K) { list.splice(i, 1); continue; }
+      if (p.life >= p.max || !K) {
+        const last = list.length - 1;
+        if (i !== last) list[i] = list[last];
+        list.pop();
+        continue;
+      }
       p.x += p.vx * dt; p.y += p.vy * dt;
       p.vz += (K.gravity || 0) * dt;
       p.z = Math.max(0.02, p.z + p.vz * dt);
@@ -84,11 +89,15 @@
     }
   }
 
-  // project(x, y, z) -> {x, y} on screen; zoom scales the pixel unit; time drives twinkle / hue
-  function draw(ctx, list, project, zoom, time) {
+  // project(x, y, z) -> {x, y} on screen; zoom scales the pixel unit; time drives twinkle / hue;
+  // optional bounds { w, h } culls off-screen trail particles
+  function draw(ctx, list, project, zoom, time, bounds) {
     if (!list.length) return;
     const u = Math.max(2, Math.round(zoom * 1.5));          // one chunky "pixel"
+    const pad = u * 8;
+    const bw = bounds ? bounds.w : 0, bh = bounds ? bounds.h : 0;
     ctx.save();
+    let lastComp = ctx.globalCompositeOperation;
     for (let i = 0; i < list.length; i++) {
       const p = list[i], K = KINDS[p.kind];
       if (!K) continue;
@@ -96,19 +105,21 @@
       const a = Math.min(1, t * 8) * (1 - t) * (K.shape === 'smoke' ? 0.55 : 1);
       if (a <= 0.02) continue;
       const s = project(p.x, p.y, p.z);
+      if (bounds && (s.x < -pad || s.x > bw + pad || s.y < -pad || s.y > bh + pad)) continue;
       const col = p.color || `hsl(${Math.round((time * 140 + p.seed * 360) % 360)}, 92%, 62%)`;
       const sx = Math.round(s.x / u) * u, sy = Math.round(s.y / u) * u;
-      ctx.globalCompositeOperation = K.glow ? 'lighter' : 'source-over';
+      const comp = K.glow ? 'lighter' : 'source-over';
+      if (comp !== lastComp) { ctx.globalCompositeOperation = comp; lastComp = comp; }
       ctx.globalAlpha = a;
-      ctx.fillStyle = col;
-      ctx.strokeStyle = col;
       const n = p.size;
       switch (K.shape) {
         case 'star':                                          // a plus of pixels
+          ctx.fillStyle = col;
           ctx.fillRect(sx - u / 2, sy - u / 2 - u * n, u, u * (n * 2 + 1));
           ctx.fillRect(sx - u / 2 - u * n, sy - u / 2, u * (n * 2 + 1), u);
           break;
         case 'twinkle': {                                     // a star that blinks
+          ctx.fillStyle = col;
           const blink = 0.5 + 0.5 * Math.sin(time * 18 + p.seed * 20);
           const r = n * (0.6 + blink);
           ctx.fillRect(sx - u / 2, sy - u / 2 - u * r, u, u * (r * 2 + 1));
@@ -119,12 +130,14 @@
           break;
         }
         case 'petal': {                                       // two tumbling pixels
+          ctx.fillStyle = col;
           const ph = time * 5 + p.seed * 9, ox = Math.round(Math.cos(ph) * 1.2) * u, oy = Math.round(Math.sin(ph) * 0.8) * u;
           ctx.fillRect(sx - u / 2, sy - u / 2, u * (n + 1), u);
           ctx.fillRect(sx - u / 2 + ox, sy - u / 2 + oy + u, u * n, u);
           break;
         }
         case 'bolt': {                                        // a short zig-zag
+          ctx.strokeStyle = col;
           ctx.lineWidth = Math.max(1, u * 0.7);
           ctx.lineCap = 'round';
           ctx.beginPath();
@@ -139,13 +152,16 @@
           break;
         }
         case 'bubble':                                        // a hollow square that grows as it floats
+          ctx.strokeStyle = col;
           ctx.lineWidth = Math.max(1, u * 0.6);
           ctx.strokeRect(sx - u * n * (0.6 + t * 0.6), sy - u * n * (0.6 + t * 0.6), u * n * (1.2 + t * 1.2), u * n * (1.2 + t * 1.2));
           break;
         case 'smoke':                                         // soft blocks that swell and thin out
+          ctx.fillStyle = col;
           ctx.fillRect(sx - u * n * (0.5 + t * 0.8), sy - u * n * (0.5 + t * 0.8), u * n * (1 + t * 1.6), u * n * (1 + t * 1.6));
           break;
         default:                                              // 'sq'
+          ctx.fillStyle = col;
           ctx.fillRect(sx - u / 2, sy - u / 2, u * n, u * n);
       }
     }

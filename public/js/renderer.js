@@ -1632,6 +1632,34 @@ class IsometricRenderer {
   // SP wings: every +10 on the card grows a different pair (spWings.js), in the
   // card's colour. 'back' draws under the hero, 'front' over it: the wings sit
   // behind the hero, or over its back when it faces away. pose: { view, flip }
+  // Cached radial gradient disc sprite (64px radius) so hot per-frame glow calls
+  // blit a pre-baked offscreen canvas instead of allocating a CanvasGradient every frame.
+  drawGlowDisc(ctx, x, y, rx, ry, key, stops, alpha = 1) {
+    if (rx <= 0 || ry <= 0 || alpha <= 0) return;
+    const cache = this._glowDiscCache || (this._glowDiscCache = new Map());
+    let spr = cache.get(key);
+    if (!spr) {
+      if (cache.size > 160) cache.clear();
+      const R = 64;
+      spr = document.createElement('canvas');
+      spr.width = spr.height = R * 2;
+      const g2 = spr.getContext('2d');
+      const g = g2.createRadialGradient(R, R, 0, R, R, R);
+      for (let i = 0; i < stops.length; i += 2) g.addColorStop(stops[i], stops[i + 1]);
+      g2.fillStyle = g;
+      g2.fillRect(0, 0, R * 2, R * 2);
+      cache.set(key, spr);
+    }
+    if (alpha < 1) {
+      const prevA = ctx.globalAlpha;
+      ctx.globalAlpha = prevA * alpha;
+      ctx.drawImage(spr, x - rx, y - ry, rx * 2, ry * 2);
+      ctx.globalAlpha = prevA;
+    } else {
+      ctx.drawImage(spr, x - rx, y - ry, rx * 2, ry * 2);
+    }
+  }
+
   drawSpAura(ctx, player, x, y, z, t, layer, pose = {}) {
     const flashAt = this.spFlashes.get(player.id);
     const flashAge = flashAt ? (performance.now() - flashAt) / SP_FLASH_MS : 1;
@@ -1667,44 +1695,45 @@ class IsometricRenderer {
     // Each wing spreads out sideways and sweeps back: its span on screen is the
     // sideways part (sin phi) plus the backward sweep seen side-on (cos phi). Its
     // depth (toward the camera) decides whether it goes behind the body or over it.
-    const wings = [-1, 1].map(side => {
-      const span = side * sn - c * SP_WING_SWEEP;
-      return {
-        sx: mirror * Math.sign(span || -1) * Math.max(SP_WING_MIN_SPAN, Math.min(1, Math.abs(span))),
-        front: -sn + side * c * 0.25 > 0.3
-      };
-    });
+    const spanL = -sn - c * SP_WING_SWEEP;
+    const sxL = mirror * Math.sign(spanL || -1) * Math.max(SP_WING_MIN_SPAN, Math.min(1, Math.abs(spanL)));
+    const frontL = -sn - c * 0.25 > 0.3;
+    const spanR = sn - c * SP_WING_SWEEP;
+    const sxR = mirror * Math.sign(spanR || -1) * Math.max(SP_WING_MIN_SPAN, Math.min(1, Math.abs(spanR)));
+    const frontR = -sn + c * 0.25 > 0.3;
 
-    // a soft glow of the card colour behind the bigger pairs
+    // a soft glow of the card colour behind the bigger pairs (cached radial sprite)
     if (tier >= 5 && layer === 'back') {
-      ctx.save();
+      const prevComp = ctx.globalCompositeOperation;
       ctx.globalCompositeOperation = 'lighter';
       const r = (18 + tier * 2.4) * s;
-      const g = ctx.createRadialGradient(rootX, rootY, 0, rootX, rootY, r);
-      g.addColorStop(0, hexAlpha(color, 0.06 + tier * 0.018 * (0.85 + 0.15 * Math.sin(t * 3))));
-      g.addColorStop(1, hexAlpha(color, 0));
-      ctx.fillStyle = g;
-      ctx.fillRect(rootX - r, rootY - r, r * 2, r * 2);
-      ctx.restore();
+      const glowA = 0.06 + tier * 0.018 * (0.85 + 0.15 * Math.sin(t * 3));
+      this.drawGlowDisc(ctx, rootX, rootY, r, r, 'sp:' + color, [0, hexAlpha(color, 1), 1, hexAlpha(color, 0)], glowA);
+      ctx.globalCompositeOperation = prevComp;
     }
-    const drawn = wings.filter(w => w.front === (layer === 'front'));
-    if (drawn.length) {
+    const wantFront = layer === 'front';
+    const drawL = frontL === wantFront, drawR = frontR === wantFront;
+    if (drawL || drawR) {
       // flap a little faster on the move
       const frame = Math.floor(t * (player.isMoving ? 2.4 : 1.3) * WG.FRAMES) % WG.FRAMES;
       const img = WG.wing(tier, color, frame);
+      const rx0 = Math.round(rootX), ry0 = Math.round(rootY);
       // the more foreshortened wing is the farther one: draw it first
-      drawn.sort((p, q) => Math.abs(p.sx) - Math.abs(q.sx));
-      for (const w of drawn) {
-        ctx.save();
-        ctx.imageSmoothingEnabled = false;
-        ctx.translate(Math.round(rootX), Math.round(rootY));
-        ctx.scale(w.sx * s, s);
+      const firstSx = (drawL && drawR) ? (Math.abs(sxL) <= Math.abs(sxR) ? sxL : sxR) : (drawL ? sxL : sxR);
+      const secondSx = (drawL && drawR) ? (Math.abs(sxL) <= Math.abs(sxR) ? sxR : sxL) : 0;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.translate(rx0, ry0);
+      ctx.scale(firstSx * s, s);
+      ctx.drawImage(img, -WG.RX, -WG.RY);
+      if (drawL && drawR) {
+        ctx.scale(secondSx / firstSx, 1);
         ctx.drawImage(img, -WG.RX, -WG.RY);
-        ctx.restore();
       }
+      ctx.restore();
     }
 
-    if (layer === 'front') {
+    if (wantFront) {
       // +100: a golden halo over the head
       if (tier >= 10) {
         const hy = y - 49 * s + Math.sin(t * 2) * 1.2 * s;   // just over the big chibi head
@@ -1719,8 +1748,8 @@ class IsometricRenderer {
       }
       // motes shed from the wingtips, more of them the higher the tier
       if (Math.random() < 0.015 + tier * 0.007) {
-        const w = wings[Math.random() < 0.5 ? 0 : 1];
-        const wp = Isometric.screenToWorld(rootX + w.sx * (14 + tier * 2) * s, rootY - (2 + tier) * s, this.camera, this.viewW, this.viewH);
+        const wsx = Math.random() < 0.5 ? sxL : sxR;
+        const wp = Isometric.screenToWorld(rootX + wsx * (14 + tier * 2) * s, rootY - (2 + tier) * s, this.camera, this.viewW, this.viewH);
         this.addParticles(wp.x, wp.y, tier >= 4 && Math.random() < 0.4 ? 'spark' : fx.particle, 1,
           { sizeScale: 0.3 + tier * 0.02, speed: 0.3, z: 0.05, vz: 0.2 + Math.random() * 0.3 });
       }
@@ -8651,12 +8680,12 @@ class IsometricRenderer {
     L.dirty = false;
     // light buffer: the bright pixels only, blurred into a soft additive glow
     const glow = (this.particleScale || 1) >= 0.9 ? this.fxGlowBuffer(cw, ch) : null;
-    this.pixelateFx(img, glow && glow.img);
+    const hasGlow = this.pixelateFx(img, glow && glow.img);
     g.putImageData(img, 0, 0);
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
-    if (glow) {
+    if (glow && hasGlow) {
       glow.g.putImageData(glow.img, 0, 0);
       // two halvings with smoothing make a cheap blur, then it is stretched back
       const hw = Math.max(1, Math.ceil(cw / 2)), hh = Math.max(1, Math.ceil(ch / 2));
@@ -8701,12 +8730,19 @@ class IsometricRenderer {
   pixelateFx(img, glowImg) {
     const d = img.data, w = img.width, h = img.height;
     const gd = glowImg ? glowImg.data : null;
-    const q = new Uint8Array(w * h);
+    const sz = w * h;
+    if (!this._fxQBuf || this._fxQBuf.length < sz) this._fxQBuf = new Uint8Array(sz);
+    const q = this._fxQBuf;
+    q.fill(0, 0, sz);
+    let minX = w, minY = h, maxX = -1, maxY = -1;
+    let hasGlow = false;
     for (let y = 0; y < h; y++) {
+      const row = y * w;
+      const by = (y & 3) * 4;
       for (let x = 0; x < w; x++) {
-        const i = y * w + x, o = i * 4, a = d[o + 3];
+        const i = row + x, o = i * 4, a = d[o + 3];
         if (!a) continue;
-        const b = (FX_BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+        const b = (FX_BAYER[by + (x & 3)] + 0.5) / 16;
         // The faintest haze is dropped. Washes (big translucent areas: a firestorm's ring, a
         // black hole's swirl, a blizzard's aura) keep a few flat alpha levels: dithering their
         // coverage and brightness pixel by pixel turned whole areas into a screen-door grid of
@@ -8720,15 +8756,22 @@ class IsometricRenderer {
         }
         const solid = v >= 0.6;
         d[o + 3] = solid ? 255 : v < 0.2 ? 70 : v < 0.38 ? 120 : 175;
-        q[i] = solid ? 2 : 1;
+        if (solid) {
+          q[i] = 2;
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+        } else {
+          q[i] = 1;
+        }
         // ramp shading: brightness to one of six steps (dithered on solids only; a wash sits a
         // step darker so strokes and sparks read above it)
         const r0 = d[o], g0 = d[o + 1], b0 = d[o + 2];
-        const mx = Math.max(r0, g0, b0, 1);
+        const mx = r0 > g0 ? (r0 > b0 ? r0 : b0) : (g0 > b0 ? g0 : b0) || 1;
         const lum = mx / 255;
         const step = Math.max(0, Math.min(5, Math.round(lum * 5 + (solid ? (b - 0.5) * 0.45 : -0.6))));
         const lq = step / 5;
-        let r = r0 / mx * lq * 255, gg = g0 / mx * lq * 255, bb = b0 / mx * lq * 255;
+        const scale = (lq * 255) / mx;
+        let r = r0 * scale, gg = g0 * scale, bb = b0 * scale;
         if (lq < 0.45) {
           const m = (0.45 - lq) * 1.1; // shadow: toward deep violet
           r += (34 - r) * m; gg += (14 - gg) * m; bb += (64 - bb) * m;
@@ -8740,21 +8783,28 @@ class IsometricRenderer {
         if (gd && solid && step >= 3) {
           const k = step === 5 ? 1 : step === 4 ? 0.7 : 0.3;
           gd[o] = r * k; gd[o + 1] = gg * k; gd[o + 2] = bb * k; gd[o + 3] = 255;
+          hasGlow = true;
         }
       }
     }
-    // a dark rim, in the shape's own hue, around the solid shapes
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1; x < w - 1; x++) {
-        const i = y * w + x;
-        if (q[i] || d[i * 4 + 3]) continue;
-        const n = q[i - 1] === 2 ? i - 1 : q[i + 1] === 2 ? i + 1 : q[i - w] === 2 ? i - w : q[i + w] === 2 ? i + w : -1;
-        if (n < 0) continue;
-        const o = i * 4, s = n * 4;
-        d[o] = d[s] * 0.28; d[o + 1] = d[s + 1] * 0.28; d[o + 2] = d[s + 2] * 0.32 + 12;
-        d[o + 3] = 220;
+    // a dark rim, in the shape's own hue, around the solid shapes (only within the tight solid bbox)
+    if (maxX >= minX) {
+      const y0 = Math.max(1, minY - 1), y1 = Math.min(h - 2, maxY + 1);
+      const x0 = Math.max(1, minX - 1), x1 = Math.min(w - 2, maxX + 1);
+      for (let y = y0; y <= y1; y++) {
+        const row = y * w;
+        for (let x = x0; x <= x1; x++) {
+          const i = row + x;
+          if (q[i] || d[i * 4 + 3]) continue;
+          const n = q[i - 1] === 2 ? i - 1 : q[i + 1] === 2 ? i + 1 : q[i - w] === 2 ? i - w : q[i + w] === 2 ? i + w : -1;
+          if (n < 0) continue;
+          const o = i * 4, s = n * 4;
+          d[o] = d[s] * 0.28; d[o + 1] = d[s + 1] * 0.28; d[o + 2] = d[s + 2] * 0.32 + 12;
+          d[o + 3] = 220;
+        }
       }
     }
+    return hasGlow;
   }
 
   // Extra pixel dressing on every SP effect: a square-pixel shock ring as it
@@ -11577,6 +11627,7 @@ class IsometricRenderer {
     const w = this.viewW;
     const h = this.viewH;
     const bufScale = this.canvas.width / w;
+    this._bufScale = bufScale;
     if (bufScale !== 1) ctx.setTransform(bufScale, 0, 0, bufScale, 0, 0);
 
     const map = gameState && gameState.map;
@@ -11604,34 +11655,41 @@ class IsometricRenderer {
     this.perfMark('ground');
     // PASS 1: VISIBLE GROUND TILES PASS (Base Terrain Layer)
     // Rendered first so flat ground diamond tiles NEVER clip or cover players or mobs walking over them
-    const wallTiles = [];
-    const animatedTiles = [];
+    const wallTiles = this._wallTiles || (this._wallTiles = []);
+    const animatedTiles = this._animatedTiles || (this._animatedTiles = []);
+    wallTiles.length = 0;
+    animatedTiles.length = 0;
 
+    const camX = this.camera.x, camY = this.camera.y, zoom = this.camera.zoom;
+    const halfW = w * 0.5, halfH = h * 0.5;
+    const halfTW = TILE_WIDTH * 0.5, halfTH = TILE_HEIGHT * 0.5;
     const sealed = this.sealedDoorTiles(map);
+    const hasSealed = sealed.size > 0;
     const vis = this.visibleTileBounds(map, w, h, 160);
-    const fieldPainted = this.fieldGroundOn(map, isDungeon) ? (x, y) => window.FieldGround.paintedAt(map, x, y) : null;
+    const useFieldGround = this.fieldGroundOn(map, isDungeon);
+    const FG = useFieldGround ? window.FieldGround : null;
     for (let y = vis.y0; y <= vis.y1; y++) {
+      const row = map.tiles[y];
       for (let x = vis.x0; x <= vis.x1; x++) {
-        const tileType = map.tiles[y][x];
+        const tileType = row[x];
 
         // If Deep Void (8), skip completely (natural dark abyss)
         if (tileType === 8) continue;
         const animated = this.isAnimatedTile(tileType);
         if (!animated && !(isDungeon && tileType === 7)) continue;
 
-        const iso = Isometric.worldToIso(x, y);
-        const sx = (iso.x - this.camera.x) * this.camera.zoom + w / 2;
-        const sy = (iso.y - this.camera.y) * this.camera.zoom + h / 2;
+        const sx = ((x - y) * halfTW - camX) * zoom + halfW;
+        const sy = ((x + y) * halfTH - camY) * zoom + halfH;
         if (sx < -120 || sx > w + 120 || sy < -120 || sy > h + 120) continue;
 
         // In dungeon, solid perimeter walls (7) are 3D walls rendered in Pass 2;
         // a sealed doorway is floor with a portcullis standing in it instead
-        if (isDungeon && tileType === 7) { if (!sealed.has(x + ',' + y)) wallTiles.push({ x, y }); continue; }
+        if (isDungeon && tileType === 7) { if (!hasSealed || !sealed.has(x + ',' + y)) wallTiles.push({ x, y }); continue; }
         const pal = FIELD_TILE_PALETTE[tileType];
         // painted field ground: liquids only get a shimmer, the frost pads only their rune glow
-        if (fieldPainted && fieldPainted(x, y)) {
+        if (FG && FG.paintedAt(map, x, y)) {
           if (tileType === 11) animatedTiles.push({ x, y, tileType, depth: x + y, rune: true });
-          else if (window.FieldGround.liquidKind(tileType)) animatedTiles.push({ x, y, tileType, depth: x + y, shimmer: true });
+          else if (FG.liquidKind(tileType)) animatedTiles.push({ x, y, tileType, depth: x + y, shimmer: true });
           else if (pal && OVERLAY_TILE_DETAILS.has(pal.detail)) {
             if (pal.detail !== 'sparkle' || ((x * 73 + y * 151) % 97) % 3 === 0) animatedTiles.push({ x, y, tileType, depth: x + y, overlay: true });
           }
@@ -11647,32 +11705,34 @@ class IsometricRenderer {
     // Static ground comes from an offscreen cache; animated tiles (water,
     // ice, glowing runes...) repaint their top face over it every frame
     this.drawGroundLayer(ctx, map, isDungeon, w, h);
-    animatedTiles.sort((a, b) => a.depth - b.depth);
-    ctx.save();
-    for (const tile of animatedTiles) {
-      if (tile.overlay || tile.shimmer || tile.rune) {
-        const screen = Isometric.worldToScreen(tile.x, tile.y, 0, this.camera, w, h);
-        const z = this.camera.zoom, hw = (TILE_WIDTH / 2) * z, hh = (TILE_HEIGHT / 2) * z;
-        if (tile.shimmer) this.drawLiquidShimmer(ctx, tile.tileType, screen, hw, hh, tile.x, tile.y);
-        else if (tile.rune) {
-          // Frostfell stone pad: just the pulsing rune ring over the painted flagstones
-          ctx.strokeStyle = `rgba(103, 232, 249, ${0.45 * (Math.sin(this.animations.time * 3 + tile.x + tile.y) * 0.2 + 0.8)})`;
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.arc(screen.x, screen.y, hw * 0.28, 0, Math.PI * 2);
-          ctx.stroke();
-        } else this.drawFieldTileDetail(ctx, FIELD_TILE_PALETTE[tile.tileType].detail, screen, hw, hh, tile.x, tile.y);
-      } else {
-        this.drawIsometricTile(ctx, tile.x, tile.y, tile.tileType, true);
+    if (animatedTiles.length > 0) {
+      animatedTiles.sort((a, b) => a.depth - b.depth);
+      ctx.save();
+      const hw = halfTW * zoom, hh = halfTH * zoom;
+      for (let i = 0; i < animatedTiles.length; i++) {
+        const tile = animatedTiles[i];
+        if (tile.overlay || tile.shimmer || tile.rune) {
+          const screen = Isometric.worldToScreen(tile.x, tile.y, 0, this.camera, w, h);
+          if (tile.shimmer) this.drawLiquidShimmer(ctx, tile.tileType, screen, hw, hh, tile.x, tile.y);
+          else if (tile.rune) {
+            // Frostfell stone pad: just the pulsing rune ring over the painted flagstones
+            ctx.strokeStyle = `rgba(103, 232, 249, ${0.45 * (Math.sin(this.animations.time * 3 + tile.x + tile.y) * 0.2 + 0.8)})`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(screen.x, screen.y, hw * 0.28, 0, Math.PI * 2);
+            ctx.stroke();
+          } else this.drawFieldTileDetail(ctx, FIELD_TILE_PALETTE[tile.tileType].detail, screen, hw, hh, tile.x, tile.y);
+        } else {
+          this.drawIsometricTile(ctx, tile.x, tile.y, tile.tileType, true);
+        }
       }
+      ctx.restore();
     }
-    ctx.restore();
 
     // Summoning circles lie on the floor, under everything standing on it
     if (this.mobSpawns.size) {
       // summon circles are ground effects: pixelated in their own layer, under the monsters
-      const z = this.camera.zoom;
-      const area = this.fxAreaRect([...this.mobSpawns.values()].map(m => ({ x: m.x, y: m.y, r: m.boss ? 1.4 : 0.8, up: 40 * z })));
+      const area = this.fxAreaRect([...this.mobSpawns.values()].map(m => ({ x: m.x, y: m.y, r: m.boss ? 1.4 : 0.8, up: 40 * zoom })));
       const g = this.potatoMode || area === null ? null : this.beginFxPixels(ctx, area);
       this.drawMobSpawnCircles(g || ctx);
       if (g) this.endFxPixels(ctx);
@@ -11686,43 +11746,56 @@ class IsometricRenderer {
     // Player trails (Effects dialog): shed behind every hero wearing one, drawn on the floor under the heroes
     if (window.TrailFx && !this.potatoMode) this.drawPlayerTrails(ctx, gameState.players, dt || 0.016, localPlayerId);
 
-    const groundNovas = (this.animations.skillEffects || []).filter(fx => this.isGroundNova(fx) && fx.life > 0);
-    // (their own layer covers just them, not the whole view)
-    const novaArea = groundNovas.length ? this.fxAreaRect(groundNovas.flatMap(fx => {
-      const r = Math.min(8, Math.max(fx.radius || 0, fx.range || 0, fx.areaR || 0, fx.width || 0) + 1), up = 260 * this.camera.zoom;
-      const hero = fx.playerId && gameState.players ? gameState.players.find(p => p.id === fx.playerId) : null;
-      const spots = [{ x: fx.x, y: fx.y, r, up }, { x: fx.startX, y: fx.startY, r, up }];
-      if (hero) spots.push({ x: hero.x, y: hero.y, r, up });
-      for (const list of [fx.points, fx.bolts, fx.stars, fx.path]) if (Array.isArray(list)) for (const q of list) spots.push({ x: q.x, y: q.y, r: 1.5, up });
-      return spots;
-    })) : null;
-    if (groundNovas.length && novaArea !== null) {
-      const g = this.beginFxPixels(ctx, novaArea);
-      if (g) {
-        for (const fx of groundNovas) {
-          this._fxQuiet = !!fx.lite;
-          const progress = 1.0 - (fx.life / fx.maxLife);
-          const alpha = Math.max(0, fx.life / fx.maxLife);
-          const base = g.getTransform();
-          try {
-            if (fx.type === 'death_blossom' || fx.type === 'eclipse_execution') {
-              // stays on the caster's feet while it plays
-              const pl = fx.playerId && gameState.players ? gameState.players.find(p => p.id === fx.playerId) : null;
-              if (pl && !isNaN(pl.x) && !isNaN(pl.y)) { fx.x = pl.x; fx.y = pl.y; }
-              const toS = (wx, wy, wz = 0) => Isometric.worldToScreen(wx, wy, wz, this.camera, this.viewW, this.viewH);
-              this.drawBaseRogueSkill(g, fx, progress, alpha, toS, this.camera.zoom);
-            } else {
-              this.drawSpSkill(g, fx, progress, alpha);
-              if (!fx.lite) this.drawFxPixelExtras(g, fx, progress, alpha);
+    const groundNovas = this._groundNovas || (this._groundNovas = []);
+    groundNovas.length = 0;
+    const allSkillFx = this.animations.skillEffects;
+    if (allSkillFx && allSkillFx.length) {
+      for (let i = 0; i < allSkillFx.length; i++) {
+        const fx = allSkillFx[i];
+        if (fx.life > 0 && this.isGroundNova(fx)) groundNovas.push(fx);
+      }
+    }
+    if (groundNovas.length) {
+      // (their own layer covers just them, not the whole view)
+      const spots = [];
+      const up = 260 * zoom;
+      for (let i = 0; i < groundNovas.length; i++) {
+        const fx = groundNovas[i];
+        const r = Math.min(8, Math.max(fx.radius || 0, fx.range || 0, fx.areaR || 0, fx.width || 0) + 1);
+        const hero = fx.playerId && gameState.players ? gameState.players.find(p => p.id === fx.playerId) : null;
+        spots.push({ x: fx.x, y: fx.y, r, up }, { x: fx.startX, y: fx.startY, r, up });
+        if (hero) spots.push({ x: hero.x, y: hero.y, r, up });
+        for (const list of [fx.points, fx.bolts, fx.stars, fx.path]) if (Array.isArray(list)) for (const q of list) spots.push({ x: q.x, y: q.y, r: 1.5, up });
+      }
+      const novaArea = this.fxAreaRect(spots);
+      if (novaArea !== null) {
+        const g = this.beginFxPixels(ctx, novaArea);
+        if (g) {
+          for (const fx of groundNovas) {
+            this._fxQuiet = !!fx.lite;
+            const progress = 1.0 - (fx.life / fx.maxLife);
+            const alpha = Math.max(0, fx.life / fx.maxLife);
+            const base = g.getTransform();
+            try {
+              if (fx.type === 'death_blossom' || fx.type === 'eclipse_execution') {
+                // stays on the caster's feet while it plays
+                const pl = fx.playerId && gameState.players ? gameState.players.find(p => p.id === fx.playerId) : null;
+                if (pl && !isNaN(pl.x) && !isNaN(pl.y)) { fx.x = pl.x; fx.y = pl.y; }
+                const toS = (wx, wy, wz = 0) => Isometric.worldToScreen(wx, wy, wz, this.camera, this.viewW, this.viewH);
+                this.drawBaseRogueSkill(g, fx, progress, alpha, toS, zoom);
+              } else {
+                this.drawSpSkill(g, fx, progress, alpha);
+                if (!fx.lite) this.drawFxPixelExtras(g, fx, progress, alpha);
+              }
+            } catch (err) {
+              this.reportDrawError('sp_skill:' + (fx.skillId || fx.shape || fx.type), err);
+              this.recoverContext(g, base);
+              fx.life = 0;
             }
-          } catch (err) {
-            this.reportDrawError('sp_skill:' + (fx.skillId || fx.shape || fx.type), err);
-            this.recoverContext(g, base);
-            fx.life = 0;
           }
+          this._fxQuiet = false;
+          this.endFxPixels(ctx);
         }
-        this._fxQuiet = false;
-        this.endFxPixels(ctx);
       }
     }
 
@@ -11755,40 +11828,41 @@ class IsometricRenderer {
 
     this.perfMark('entities');
     // PASS 2: ENTITIES, PROPS & 3D DUNGEON WALLS (Depth Sorted with Painter's Algorithm)
-    const renderList = [];
+    const renderList = this._renderList || (this._renderList = []);
+    renderList.length = 0;
 
     // 0. 3D Dungeon Stone Walls
-    for (const wall of wallTiles) {
+    if (wallTiles.length) {
+      const mw = map.width, mh = map.height, mt = map.tiles;
       const isFloor = (tx, ty) => {
-        if (tx < 0 || tx >= map.width || ty < 0 || ty >= map.height) return false;
-        const t = map.tiles[ty][tx];
+        if (tx < 0 || tx >= mw || ty < 0 || ty >= mh) return false;
+        const t = mt[ty][tx];
         return t === 4 || t === 1 || t === 6;
       };
-      const hasFloorSouth = isFloor(wall.x, wall.y + 1);
-      const hasFloorEast = isFloor(wall.x + 1, wall.y);
-      const hasFloorSouthEast = isFloor(wall.x + 1, wall.y + 1);
-      const isBackWall = hasFloorSouth || hasFloorEast || hasFloorSouthEast;
-
-      renderList.push({
-        type: 'dungeon_wall',
-        x: wall.x,
-        y: wall.y,
-        isBackWall,
-        depth: Isometric.getDepth(wall.x, wall.y, 0, isBackWall ? 5 : 48)
-      });
+      for (let i = 0; i < wallTiles.length; i++) {
+        const wall = wallTiles[i];
+        const isBackWall = isFloor(wall.x, wall.y + 1) || isFloor(wall.x + 1, wall.y) || isFloor(wall.x + 1, wall.y + 1);
+        renderList.push({
+          type: 'dungeon_wall',
+          x: wall.x,
+          y: wall.y,
+          isBackWall,
+          depth: Isometric.getDepth(wall.x, wall.y, 0, isBackWall ? 5 : 48)
+        });
+      }
     }
 
     // 1. Obstacles / Props (culled: props stand on their anchor and rise
     // upward, so allow a tall margin below the screen and a small one above)
     if (map.obstacles) {
-      const zoom = this.camera.zoom;
-      for (const obs of map.obstacles) {
+      const obsMinX = -260 * zoom, obsMaxX = w + 260 * zoom, obsMinY = -60 * zoom, obsMaxY = h + 320 * zoom;
+      for (let i = 0; i < map.obstacles.length; i++) {
+        const obs = map.obstacles[i];
         if (obs.destroyed) continue;                 // a broken field prop is gone until it grows back
         if (obs.type !== 'dungeon_door') {
-          const iso = Isometric.worldToIso(obs.x, obs.y);
-          const sx = (iso.x - this.camera.x) * zoom + w / 2;
-          const sy = (iso.y - this.camera.y) * zoom + h / 2;
-          if (sx < -260 * zoom || sx > w + 260 * zoom || sy < -60 * zoom || sy > h + 320 * zoom) continue;
+          const sx = ((obs.x - obs.y) * halfTW - camX) * zoom + halfW;
+          const sy = ((obs.x + obs.y) * halfTH - camY) * zoom + halfH;
+          if (sx < obsMinX || sx > obsMaxX || sy < obsMinY || sy > obsMaxY) continue;
         }
         renderList.push({
           type: 'obstacle',
@@ -11799,9 +11873,14 @@ class IsometricRenderer {
       }
     }
 
-    // 2. Ground Items
-    if (gameState.groundItems) {
-      for (const item of gameState.groundItems) {
+    // 2. Ground Items (viewport-culled before sorting)
+    if (gameState.groundItems && gameState.groundItems.length) {
+      const giMinX = -100 * zoom, giMaxX = w + 100 * zoom, giMinY = -80 * zoom, giMaxY = h + 120 * zoom;
+      for (let i = 0; i < gameState.groundItems.length; i++) {
+        const item = gameState.groundItems[i];
+        const sx = ((item.x - item.y) * halfTW - camX) * zoom + halfW;
+        const sy = ((item.x + item.y) * halfTH - camY) * zoom + halfH;
+        if (sx < giMinX || sx > giMaxX || sy < giMinY || sy > giMaxY) continue;
         if (this.isBeyondRenderDistance(item.x, item.y)) continue;
         renderList.push({
           type: 'ground_item',
@@ -11811,9 +11890,14 @@ class IsometricRenderer {
       }
     }
 
-    // 3. Dungeon Chests
-    if (gameState.chests) {
-      for (const chest of gameState.chests) {
+    // 3. Dungeon Chests (viewport-culled before sorting)
+    if (gameState.chests && gameState.chests.length) {
+      const chMinX = -140 * zoom, chMaxX = w + 140 * zoom, chMinY = -80 * zoom, chMaxY = h + 160 * zoom;
+      for (let i = 0; i < gameState.chests.length; i++) {
+        const chest = gameState.chests[i];
+        const sx = ((chest.x - chest.y) * halfTW - camX) * zoom + halfW;
+        const sy = ((chest.x + chest.y) * halfTH - camY) * zoom + halfH;
+        if (sx < chMinX || sx > chMaxX || sy < chMinY || sy > chMaxY) continue;
         renderList.push({
           type: 'chest',
           data: chest,
@@ -11823,14 +11907,14 @@ class IsometricRenderer {
     }
 
     // 4. Mobs (culled like props; bosses are big, so the margin is generous)
-    if (gameState.mobs) {
-      const zoom = this.camera.zoom;
-      for (const mob of gameState.mobs) {
+    if (gameState.mobs && gameState.mobs.length) {
+      const mobMinX = -220 * zoom, mobMaxX = w + 220 * zoom, mobMinY = -120 * zoom, mobMaxY = h + 320 * zoom;
+      for (let i = 0; i < gameState.mobs.length; i++) {
+        const mob = gameState.mobs[i];
         if (mob.state === 'dead') continue;
-        const iso = Isometric.worldToIso(mob.x, mob.y);
-        const sx = (iso.x - this.camera.x) * zoom + w / 2;
-        const sy = (iso.y - this.camera.y) * zoom + h / 2;
-        if (sx < -220 * zoom || sx > w + 220 * zoom || sy < -120 * zoom || sy > h + 320 * zoom) continue;
+        const sx = ((mob.x - mob.y) * halfTW - camX) * zoom + halfW;
+        const sy = ((mob.x + mob.y) * halfTH - camY) * zoom + halfH;
+        if (sx < mobMinX || sx > mobMaxX || sy < mobMinY || sy > mobMaxY) continue;
         // render distance: bosses and the selected target always show
         if (!mob.isBoss && mob.id !== selectedTargetId && this.isBeyondRenderDistance(mob.x, mob.y)) continue;
         renderList.push({
@@ -11841,44 +11925,72 @@ class IsometricRenderer {
       }
     }
 
-    // 4b. Gravelord undead minions (each hero carries their own)
+    // 4b. Gravelord undead minions (viewport-culled before sorting)
     if (gameState.players) {
-      for (const p of gameState.players) {
-        if (!p.minions) continue;
-        for (const m of p.minions) {
-          if (p.id !== localPlayerId && this.isBeyondRenderDistance(m.x, m.y)) continue;
+      const minMinX = -160 * zoom, minMaxX = w + 160 * zoom, minMinY = -100 * zoom, minMaxY = h + 200 * zoom;
+      for (let pi = 0; pi < gameState.players.length; pi++) {
+        const p = gameState.players[pi];
+        if (!p.minions || !p.minions.length) continue;
+        const isLocalOwner = p.id === localPlayerId;
+        for (let mi = 0; mi < p.minions.length; mi++) {
+          const m = p.minions[mi];
+          const sx = ((m.x - m.y) * halfTW - camX) * zoom + halfW;
+          const sy = ((m.x + m.y) * halfTH - camY) * zoom + halfH;
+          if (sx < minMinX || sx > minMaxX || sy < minMinY || sy > minMaxY) continue;
+          if (!isLocalOwner && this.isBeyondRenderDistance(m.x, m.y)) continue;
           renderList.push({ type: 'minion', data: m, depth: Isometric.getDepth(m.x, m.y, 0, 50) });
         }
       }
     }
 
-    // 5. Players
+    // 5. Players (viewport-culled for non-local/non-selected players before sorting)
     if (gameState.players) {
-      for (const player of gameState.players) {
+      const usePix = this.usePixelHeroes();
+      const plMinX = -200 * zoom, plMaxX = w + 200 * zoom, plMinY = -120 * zoom, plMaxY = h + 240 * zoom;
+      for (let i = 0; i < gameState.players.length; i++) {
+        const player = gameState.players[i];
         // Dead heroes stay on the ground playing their death animation (2D sprites only)
-        if (player.isDead && !this.usePixelHeroes()) continue;
-        if (player.id !== localPlayerId && player.id !== selectedTargetId && this.isBeyondRenderDistance(player.x, player.y)) continue;
+        if (player.isDead && !usePix) continue;
+        const isLocal = player.id === localPlayerId;
+        if (!isLocal && player.id !== selectedTargetId) {
+          const sx = ((player.x - player.y) * halfTW - camX) * zoom + halfW;
+          const sy = ((player.x + player.y) * halfTH - camY) * zoom + halfH;
+          if (sx < plMinX || sx > plMaxX || sy < plMinY || sy > plMaxY) continue;
+          if (this.isBeyondRenderDistance(player.x, player.y)) continue;
+        }
         renderList.push({
           type: 'player',
           data: player,
-          isLocal: player.id === localPlayerId,
+          isLocal,
           depth: Isometric.getDepth(player.x, player.y, 0, 60)
         });
       }
     }
 
-    // 6. Townsfolk strolling the city (cosmetic, town only)
+    // 6. Townsfolk strolling the city (cosmetic, town only, viewport-culled before sorting)
     if (this.currentTheme === 'town' && !this.potatoMode) {
       this.updateTownsfolk(dt || 0.016);
-      for (const c of this.townsfolk.folk) {
+      const tfMinX = -140 * zoom, tfMaxX = w + 140 * zoom, tfMinY = -100 * zoom, tfMaxY = h + 200 * zoom;
+      const folk = this.townsfolk.folk;
+      for (let i = 0; i < folk.length; i++) {
+        const c = folk[i];
+        const sx = ((c.x - c.y) * halfTW - camX) * zoom + halfW;
+        const sy = ((c.x + c.y) * halfTH - camY) * zoom + halfH;
+        if (sx < tfMinX || sx > tfMaxX || sy < tfMinY || sy > tfMaxY) continue;
         if (this.isBeyondRenderDistance(c.x, c.y)) continue;
         renderList.push({ type: 'townsfolk', data: c, depth: Isometric.getDepth(c.x, c.y, 0, 55) });
       }
       if (townLife && !this.lowEffects) {
-        // pigeons scatter from anyone walking by
-        const walkers = this.townsfolk.folk.concat(gameState.players || []);
+        // pigeons scatter from anyone walking by (reuse persistent walkers array)
+        const walkers = this._walkers || (this._walkers = []);
+        walkers.length = 0;
+        for (let i = 0; i < folk.length; i++) walkers.push(folk[i]);
+        if (gameState.players) for (let i = 0; i < gameState.players.length; i++) walkers.push(gameState.players[i]);
         townLife.update(dt || 0.016, this, walkers);
         for (const critter of townLife.critters()) {
+          const sx = ((critter.x - critter.y) * halfTW - camX) * zoom + halfW;
+          const sy = ((critter.x + critter.y) * halfTH - camY) * zoom + halfH;
+          if (sx < tfMinX || sx > tfMaxX || sy < tfMinY || sy > tfMaxY) continue;
           if (this.isBeyondRenderDistance(critter.x, critter.y)) continue;
           renderList.push({ type: 'town_critter', data: critter, depth: Isometric.getDepth(critter.x, critter.y, 0, 54) });
         }
@@ -11967,11 +12079,8 @@ class IsometricRenderer {
     if (window.RiftUI) window.RiftUI.drawOverlay(ctx, this);
 
     // DRAW FULLSCREEN STATUS VIGNETTES (Poison, Chill, Burn)
-    if (gameState.players) {
-      const localP = gameState.players.find(p => p.id === localPlayerId);
-      if (localP && localP.statusEffects && localP.statusEffects.length > 0) {
-        this.drawStatusVignettes(ctx, localP.statusEffects);
-      }
+    if (this._me && this._me.statusEffects && this._me.statusEffects.length > 0) {
+      this.drawStatusVignettes(ctx, this._me.statusEffects);
     }
 
     // RENDER MINIMAP
@@ -11982,29 +12091,42 @@ class IsometricRenderer {
     }
   }
 
-  // Draw Screen Vignettes for Player Status Effects
+  // Draw Screen Vignettes for Player Status Effects (cached offscreen radial sprites)
   drawStatusVignettes(ctx, statusEffects) {
     const w = this.viewW;
     const h = this.viewH;
     const pulse = Math.sin(this.animations.time * 4) * 0.15 + 0.85;
+    const cache = this._vignetteCache || (this._vignetteCache = new Map());
+    const prevAlpha = ctx.globalAlpha;
 
-    for (const fx of statusEffects) {
-      ctx.save();
-      const grad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
-      if (fx.type === 'poison') {
-        grad.addColorStop(0, 'rgba(34, 197, 94, 0)');
-        grad.addColorStop(1, `rgba(34, 197, 94, ${0.35 * pulse})`);
-      } else if (fx.type === 'chill') {
-        grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-        grad.addColorStop(1, `rgba(56, 189, 248, ${0.4 * pulse})`);
-      } else if (fx.type === 'burn') {
-        grad.addColorStop(0, 'rgba(249, 115, 22, 0)');
-        grad.addColorStop(1, `rgba(249, 115, 22, ${0.38 * pulse})`);
+    for (let i = 0; i < statusEffects.length; i++) {
+      const type = statusEffects[i].type;
+      if (type !== 'poison' && type !== 'chill' && type !== 'burn') continue;
+      let spr = cache.get(type);
+      if (!spr) {
+        const S = 256;
+        spr = document.createElement('canvas');
+        spr.width = spr.height = S;
+        const g = spr.getContext('2d');
+        const grad = g.createRadialGradient(S / 2, S / 2, S * 0.35, S / 2, S / 2, S * 0.75);
+        if (type === 'poison') {
+          grad.addColorStop(0, 'rgba(34, 197, 94, 0)');
+          grad.addColorStop(1, 'rgba(34, 197, 94, 0.35)');
+        } else if (type === 'chill') {
+          grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+          grad.addColorStop(1, 'rgba(56, 189, 248, 0.4)');
+        } else {
+          grad.addColorStop(0, 'rgba(249, 115, 22, 0)');
+          grad.addColorStop(1, 'rgba(249, 115, 22, 0.38)');
+        }
+        g.fillStyle = grad;
+        g.fillRect(0, 0, S, S);
+        cache.set(type, spr);
       }
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-      ctx.restore();
+      ctx.globalAlpha = prevAlpha * pulse;
+      ctx.drawImage(spr, 0, 0, w, h);
     }
+    ctx.globalAlpha = prevAlpha;
   }
 
   // Draw 3D Isometric Tile Block with Side Edges & Textures
@@ -12020,14 +12142,18 @@ class IsometricRenderer {
   // Tile index range covering the screen plus a margin (px), clamped to the map:
   // big dungeons are ~200x200, so per-frame passes must not walk every tile
   visibleTileBounds(map, w, h, margin) {
-    const xs = [], ys = [];
-    for (const [sx, sy] of [[-margin, -margin], [w + margin, -margin], [-margin, h + margin], [w + margin, h + margin]]) {
-      const p = Isometric.screenToWorld(sx, sy, this.camera, w, h);
-      xs.push(p.x); ys.push(p.y);
-    }
+    const camX = this.camera.x, camY = this.camera.y, invZ = 1 / this.camera.zoom;
+    const invHW = 2 / TILE_WIDTH, invHH = 2 / TILE_HEIGHT;
+    const hw = w * 0.5, hh = h * 0.5;
+    const sx0 = -margin - hw, sx1 = w + margin - hw;
+    const sy0 = -margin - hh, sy1 = h + margin - hh;
+    const a0 = (sx0 * invZ + camX) * invHW, a1 = (sx1 * invZ + camX) * invHW;
+    const b0 = (sy0 * invZ + camY) * invHH, b1 = (sy1 * invZ + camY) * invHH;
+    const minX = (a0 + b0) * 0.5, maxX = (a1 + b1) * 0.5;
+    const minY = (b0 - a1) * 0.5, maxY = (b1 - a0) * 0.5;
     return {
-      x0: Math.max(0, Math.floor(Math.min(...xs)) - 1), x1: Math.min(map.width - 1, Math.ceil(Math.max(...xs)) + 1),
-      y0: Math.max(0, Math.floor(Math.min(...ys)) - 1), y1: Math.min(map.height - 1, Math.ceil(Math.max(...ys)) + 1)
+      x0: Math.max(0, Math.floor(minX) - 1), x1: Math.min(map.width - 1, Math.ceil(maxX) + 1),
+      y0: Math.max(0, Math.floor(minY) - 1), y1: Math.min(map.height - 1, Math.ceil(maxY) + 1)
     };
   }
 
@@ -12043,7 +12169,6 @@ class IsometricRenderer {
     const t = this.animations.time, seed = x * 1.7 + y * 2.3;
     const pal = FIELD_TILE_PALETTE[tileType];
     const detail = pal ? pal.detail : (tileType === 10 ? 'ice' : null);
-    ctx.save();
     if (detail === 'lava') {
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = 0.1 + 0.08 * Math.sin(t * 2.2 + seed);
@@ -12051,6 +12176,8 @@ class IsometricRenderer {
       ctx.beginPath();
       ctx.ellipse(screen.x, screen.y, hw * 0.8, hh * 0.8, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
     } else if (detail === 'pool' || detail === 'murk') {
       // a slow bubble now and then
       const ph = (t * 0.6 + seed) % 3;
@@ -12061,20 +12188,23 @@ class IsometricRenderer {
         ctx.beginPath();
         ctx.ellipse(screen.x + Math.sin(seed) * hw * 0.3, screen.y, 2 + ph * hw * 0.2, 1 + ph * hh * 0.2, 0, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.globalAlpha = 1;
       }
     } else {
       // water / ice: two short glints that fade in and out
       const z = this.camera.zoom, p = Math.max(1, Math.round(1.5 * z));
       ctx.fillStyle = detail === 'ice' ? '#f0fbff' : '#cfeaff';
+      let drew = false;
       for (let k = 0; k < 2; k++) {
         const a = Math.sin(t * 1.6 + seed * (k + 1) * 3.1);
         if (a < 0.4) continue;
         ctx.globalAlpha = (a - 0.4) * 1.2;
         const gx = screen.x + Math.sin(seed * 5.3 + k * 2) * hw * 0.5, gy = screen.y + Math.cos(seed * 3.1 + k) * hh * 0.5;
         ctx.fillRect(Math.round(gx), Math.round(gy), p * 3, p);
+        drew = true;
       }
+      if (drew) ctx.globalAlpha = 1;
     }
-    ctx.restore();
   }
 
   // A few dungeon floor tiles changed in place (a lava trail, a collapsing floor): paint just
@@ -15745,11 +15875,7 @@ class IsometricRenderer {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       const r = (14 + (L - 5) * 1.2) * z * pulse;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, hexAlpha(col, 0.18 + (L - 5) * 0.02));
-      g.addColorStop(1, hexAlpha(col, 0));
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.ellipse(x, y, r, r / 2, 0, 0, Math.PI * 2); ctx.fill();
+      this.drawGlowDisc(ctx, x, y, r, r * 0.5, 'armor:' + col, [0, hexAlpha(col, 1), 1, hexAlpha(col, 0)], 0.18 + (L - 5) * 0.02);
       if (L >= 11) {
         // rune ring: two counter-turning dashed rings with glyph ticks
         ctx.save();
@@ -15866,15 +15992,10 @@ class IsometricRenderer {
           ctx.stroke();
         }
       }
-      // tip glow
+      // tip glow (cached radial sprite)
       const pulse = 0.75 + 0.25 * Math.sin(t * (4 + L * 0.3));
       const r = (5 + (L - 5) * 0.9) * z * (attacking ? 1.25 : 1) * pulse;
-      const g = ctx.createRadialGradient(tx, ty, 0, tx, ty, r);
-      g.addColorStop(0, hexAlpha('#ffffff', 0.7));
-      g.addColorStop(0.35, hexAlpha(col, 0.55));
-      g.addColorStop(1, hexAlpha(col, 0));
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(tx, ty, r, 0, Math.PI * 2); ctx.fill();
+      this.drawGlowDisc(ctx, tx, ty, r, r, 'wtip:' + col, [0, hexAlpha('#ffffff', 0.7), 0.35, hexAlpha(col, 0.55), 1, hexAlpha(col, 0)]);
       if (L >= 14) {
         // arcs crackling from the grip up to the tip
         const gx = x + (flip ? -1 : 1) * 4 * z, gy = y - 15 * z;   // the grip, at the chibi hero's hands
@@ -20877,7 +20998,7 @@ class IsometricRenderer {
       }
       if (!this._labelFontReady) return null;
     }
-    const m = Math.max(0.25, Math.round((ctx.getTransform().a || 1) * 20) / 20);
+    const m = Math.max(0.25, Math.round((this._bufScale || 1) * 20) / 20);
     const cache = this._labelCache || (this._labelCache = new Map());
     const key = text + '|' + color + '|' + m;
     let c = cache.get(key);
@@ -20935,10 +21056,6 @@ class IsometricRenderer {
   // extra: { key, shield, es, esMax } - key turns on the damage trail; shield
   // (absorb HP) and es / esMax (mage Energy Shield) are drawn over the bar
   drawEntityOverhead(ctx, screenX, screenY, name, hp, maxHp, nameColor = '#fff', levelTag = '', buffs = [], isCommander = false, hasCommanderBuff = false, extra = null) {
-    ctx.save();
-    ctx.font = '15px "DotGothic16", monospace';
-    ctx.textAlign = 'center';
-
     let titlePrefix = '';
     if (isCommander) {
       titlePrefix = '[Commander] ';
@@ -20949,12 +21066,17 @@ class IsometricRenderer {
     // for every monster added up)
     const label = `${titlePrefix}${levelTag} ${name}`;
     const spr = this.labelSprite(label, nameColor, ctx);
-    if (spr) ctx.drawImage(spr, Math.round(screenX - spr.cssW / 2), Math.round(screenY - spr.base), spr.cssW, spr.cssH);
-    else {
+    if (spr) {
+      ctx.drawImage(spr, Math.round(screenX - spr.cssW / 2), Math.round(screenY - spr.base), spr.cssW, spr.cssH);
+    } else {
+      ctx.save();
+      ctx.font = '15px "DotGothic16", monospace';
+      ctx.textAlign = 'center';
       ctx.fillStyle = '#000';
       ctx.fillText(label, screenX + 1, screenY + 1);
       ctx.fillStyle = nameColor;
       ctx.fillText(label, screenX, screenY);
+      ctx.restore();
     }
 
     // Mini Health Bar
@@ -21028,12 +21150,12 @@ class IsometricRenderer {
 
       // the row of badges is one cached sprite per combination (it was 3 canvas calls per
       // badge per monster per frame)
+      const prevSmooth = ctx.imageSmoothingEnabled;
       ctx.imageSmoothingEnabled = false;
       const strip = this.affixBadgeStrip(icons, iconSpacing);
       if (strip) ctx.drawImage(strip, Math.round(startX) - 8, Math.round(badgeY) - 8);
+      ctx.imageSmoothingEnabled = prevSmooth;
     }
-
-    ctx.restore();
   }
 
   // Draw Comic Speech Bubble
@@ -21154,7 +21276,10 @@ class IsometricRenderer {
     }
     TF.step(this.trailFx, dt);
     if (!this.trailFx.length) return;
-    TF.draw(ctx, this.trailFx, (x, y, z) => Isometric.worldToScreen(x, y, z, this.camera, this.viewW, this.viewH), this.camera.zoom, this.animations.time);
+    if (!this._trailBounds) this._trailBounds = { w: 0, h: 0 };
+    this._trailBounds.w = this.viewW;
+    this._trailBounds.h = this.viewH;
+    TF.draw(ctx, this.trailFx, (x, y, z) => Isometric.worldToScreen(x, y, z, this.camera, this.viewW, this.viewH), this.camera.zoom, this.animations.time, this._trailBounds);
   }
 
   // A lightning nova is a floor effect: it belongs under the characters, not on top of them
@@ -22876,13 +23001,16 @@ class IsometricRenderer {
     // 2. Dynamic High-Performance AAA Particle Engine
     const prevComposite = ctx.globalCompositeOperation;
     const prevAlpha = ctx.globalAlpha;
-    for (let i = this.animations.particles.length - 1; i >= 0; i--) {
-      const p = this.animations.particles[i];
+    const parts = this.animations.particles;
+    const pViewW = this.viewW, pViewH = this.viewH;
+    const pPad = 48 * z;
+    const frameScale = dt * 60;
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
 
       // Physics: Drag, Gravity, Buoyancy, Turbulence & Spin
       // (drag factors are tuned per 60fps frame; scale them by dt so the
       // motion is the same at any frame rate)
-      const frameScale = dt * 60;
       const dragF = Math.pow(p.drag || 0.94, frameScale);
       p.vx *= dragF;
       p.vy *= dragF;
@@ -22917,17 +23045,22 @@ class IsometricRenderer {
 
       p.life -= dt;
       if (p.life <= 0) {
-        this.animations.particles.splice(i, 1);
+        // O(1) swap-and-pop removal (particle draw order is unordered)
+        const last = parts.length - 1;
+        if (i !== last) parts[i] = parts[last];
+        parts.pop();
         continue;
       }
 
-      const screen = Isometric.worldToScreen(p.x, p.y, Math.max(0, p.z), this.camera, this.viewW, this.viewH);
+      const screen = Isometric.worldToScreen(p.x, p.y, Math.max(0, p.z), this.camera, pViewW, pViewH);
+      if (screen.x < -pPad || screen.x > pViewW + pPad || screen.y < -pPad || screen.y > pViewH + pPad) continue;
+
       const alpha = Math.max(0, p.life / p.maxLife);
       const prog = 1.0 - alpha;
 
       if (p.blend === 'source-over' || p.type === 'earth' || p.type === 'ice' || p.type === 'gold' || p.type === 'loot') {
         if (p.z > 0.08 && p.type !== 'dust') {
-          const ground = Isometric.worldToScreen(p.x, p.y, 0, this.camera, this.viewW, this.viewH);
+          const ground = Isometric.worldToScreen(p.x, p.y, 0, this.camera, pViewW, pViewH);
           const spx = Math.max(2, Math.round(z));
           const sw = Math.max(1, Math.round((p.size * z * Math.max(0.35, 1 - p.z * 0.4)) / spx));
           const gx = Math.round(ground.x);
@@ -22981,6 +23114,25 @@ class IsometricRenderer {
       }
 
       // Draw from oldest (0) to newest (length - 1) so newest damage numbers always sit crisply on top
+      // Precompute 12-point crit starburst unit vertices once
+      if (!this._critBurstVerts) {
+        const pts = 12;
+        const outer = new Float32Array(pts * 4);
+        const inner = new Float32Array(pts * 4);
+        for (let p = 0; p < pts; p++) {
+          const a1 = (p * 2 * Math.PI) / pts - Math.PI / 2;
+          const a2 = a1 + Math.PI / pts;
+          const o1 = 1.55 * (0.85 + 0.25 * Math.sin(p * 3.7));
+          const o2 = 0.85 * 0.9;
+          outer[p * 4] = Math.cos(a1) * o1; outer[p * 4 + 1] = Math.sin(a1) * o1;
+          outer[p * 4 + 2] = Math.cos(a2) * o2; outer[p * 4 + 3] = Math.sin(a2) * o2;
+          const i1 = 1.55 * 0.72, i2 = 0.85 * 0.65;
+          inner[p * 4] = Math.cos(a1) * i1; inner[p * 4 + 1] = Math.sin(a1) * i1;
+          inner[p * 4 + 2] = Math.cos(a2) * i2; inner[p * 4 + 3] = Math.sin(a2) * i2;
+        }
+        this._critBurstVerts = { outer, inner };
+      }
+      let lastFontPx = -1;
       for (let i = 0; i < this.animations.floatingTexts.length; i++) {
         const ft = this.animations.floatingTexts[i];
         const screen = Isometric.worldToScreen(ft.x, ft.y, 0.8, this.camera, cw, ch);
@@ -23011,29 +23163,22 @@ class IsometricRenderer {
         const jitter = ft.isCrit && age < 0.16 ? (1 - age / 0.16) * 2.5 * textZoom : 0;
         const jx = jitter ? (Math.random() - 0.5) * 2 * jitter : 0;
         const jy = jitter ? (Math.random() - 0.5) * 2 * jitter : 0;
-        ctx.save();
-        ctx.translate(drawX + jx, drawY + jy);
-        ctx.scale(k * sx, k * sy);
-        ctx.translate(-drawX, -drawY);
+        const needsXform = k !== 1 || sx !== 1 || sy !== 1 || jx !== 0 || jy !== 0;
+        if (needsXform) {
+          ctx.save();
+          ctx.translate(drawX + jx, drawY + jy);
+          ctx.scale(k * sx, k * sy);
+          ctx.translate(-drawX, -drawY);
+        }
 
         // If Ragnarok Online Critical: Draw the iconic jagged explosive starburst plate!
         if (ft.isCrit) {
-          ctx.save();
-          const burstOuter = fontSize * 1.55;
-          const burstInner = fontSize * 0.85;
-          const points = 12;
-
+          const { outer, inner } = this._critBurstVerts;
           // Outer Starburst (Red / Dark Orange rim)
           ctx.beginPath();
-          for (let p = 0; p < points; p++) {
-            const a1 = (p * 2 * Math.PI) / points - Math.PI / 2;
-            const a2 = a1 + Math.PI / points;
-            const r1 = burstOuter * (0.85 + 0.25 * Math.sin(p * 3.7));
-            const r2 = burstInner * 0.9;
-            const x1 = drawX + Math.cos(a1) * r1;
-            const y1 = drawY + Math.sin(a1) * r1;
-            const x2 = drawX + Math.cos(a2) * r2;
-            const y2 = drawY + Math.sin(a2) * r2;
+          for (let p = 0; p < 48; p += 4) {
+            const x1 = drawX + outer[p] * fontSize, y1 = drawY + outer[p + 1] * fontSize;
+            const x2 = drawX + outer[p + 2] * fontSize, y2 = drawY + outer[p + 3] * fontSize;
             if (p === 0) ctx.moveTo(x1, y1);
             else ctx.lineTo(x1, y1);
             ctx.lineTo(x2, y2);
@@ -23047,15 +23192,9 @@ class IsometricRenderer {
 
           // Inner Starburst (Bright Yellow Core)
           ctx.beginPath();
-          for (let p = 0; p < points; p++) {
-            const a1 = (p * 2 * Math.PI) / points - Math.PI / 2;
-            const a2 = a1 + Math.PI / points;
-            const r1 = burstOuter * 0.72;
-            const r2 = burstInner * 0.65;
-            const x1 = drawX + Math.cos(a1) * r1;
-            const y1 = drawY + Math.sin(a1) * r1;
-            const x2 = drawX + Math.cos(a2) * r2;
-            const y2 = drawY + Math.sin(a2) * r2;
+          for (let p = 0; p < 48; p += 4) {
+            const x1 = drawX + inner[p] * fontSize, y1 = drawY + inner[p + 1] * fontSize;
+            const x2 = drawX + inner[p + 2] * fontSize, y2 = drawY + inner[p + 3] * fontSize;
             if (p === 0) ctx.moveTo(x1, y1);
             else ctx.lineTo(x1, y1);
             ctx.lineTo(x2, y2);
@@ -23063,11 +23202,14 @@ class IsometricRenderer {
           ctx.closePath();
           ctx.fillStyle = '#fff566';
           ctx.fill();
-          ctx.restore();
         }
 
         // Silkscreen: chunky pixel digits that stay readable mid-fight
-        ctx.font = `bold ${Math.round(fontSize * 1.05)}px "Silkscreen", "DotGothic16", monospace`;
+        const fontPx = Math.round(fontSize * 1.05);
+        if (fontPx !== lastFontPx || needsXform) {
+          ctx.font = `bold ${fontPx}px "Silkscreen", "DotGothic16", monospace`;
+          if (!needsXform) lastFontPx = fontPx;
+        }
 
         // Solid dark border (doubles as the drop shadow: two passes per text)
         ctx.strokeStyle = '#0a0604';
@@ -23077,7 +23219,7 @@ class IsometricRenderer {
         // Main Text Fill
         ctx.fillStyle = flashing ? '#ffffff' : ft.color;
         ctx.fillText(ft.text, drawX, drawY);
-        ctx.restore();
+        if (needsXform) ctx.restore();
       }
 
       ctx.restore();
@@ -23127,7 +23269,7 @@ class IsometricRenderer {
     let T = this._partTexels;
     if (T === undefined) T = this._partTexels = this.fxTexelTarget(ctx, true);
     if (T) { T.alpha = ctx.globalAlpha; T.add = blend === 'lighter'; if (blend !== 'lighter' && blend !== 'source-over') T = null; }
-    const quad = [0, 0, 0, 0];
+    const quad = this._partQuad || (this._partQuad = [0, 0, 0, 0]);
 
     // Base pixel unit scaled with camera zoom (minimum 2px for crisp retro blocks)
     const px = Math.max(2, Math.round(z));
