@@ -58,9 +58,61 @@
 .tip-sub { color: var(--gold); font-size: 10px; letter-spacing: 1px; margin: 5px 0 1px; text-transform: uppercase; }
 .tip-flavour { color: var(--steel); font-style: italic; margin-top: 5px; font-size: 11px; }
 .tip-foot { margin-top: 7px; padding-top: 5px; border-top: 2px dashed var(--night); color: var(--gold); font-size: 11px; }
+.tip-shift-hint { color: var(--cyan, #38bdf8); }
+.game-tooltip.is-comparing { max-width: min(600px, 94vw); padding: 8px; }
+.tip-compare-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+.tip-compare-col {
+  min-width: 220px;
+  max-width: 280px;
+  padding: 6px 8px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+.tip-banner {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 1px;
+  padding: 2px 6px;
+  margin: -6px -8px 7px;
+  text-align: center;
+}
+.tip-banner-eq { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border-bottom: 1px solid rgba(56, 189, 248, 0.35); }
+.tip-banner-inv { background: rgba(250, 204, 21, 0.16); color: #fde047; border-bottom: 1px solid rgba(250, 204, 21, 0.35); }
 
 /* ---------- inventory v2 ---------- */
 .inv-v2 { width: min(880px, 96vw) !important; max-width: 96vw !important; padding: 18px 20px 16px !important; }
+/* Right-docked inventory: camera slides right so the live character stands cleanly on the left */
+#inventoryModal {
+  justify-content: flex-end;
+  align-items: center;
+  padding: 20px 24px 20px 20px;
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+}
+#inventoryModal .modal-card.inv-v2 {
+  width: min(780px, 62vw) !important;
+  max-height: 92vh;
+  overflow-y: auto;
+  transform-origin: right center;
+  animation: invSlideInRight 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes invSlideInRight {
+  from { opacity: 0; transform: translateX(28px) scale(var(--gui-scale, 1)); }
+  to { opacity: 1; transform: translateX(0) scale(var(--gui-scale, 1)); }
+}
+@media (max-width: 860px) {
+  #inventoryModal {
+    justify-content: center;
+    padding: 12px;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(4px);
+  }
+  #inventoryModal .modal-card.inv-v2 {
+    width: 96vw !important;
+    transform-origin: center center;
+  }
+}
 /* Olaf's shop: its 6-column goods grid is ~340px, so the dialog hugs it instead of the 880px bag width */
 #shopModal .modal-card.inv-v2 { width: min(410px, 96vw) !important; padding: 16px 18px 14px !important; }
 #shopModal .modal-subtitle { font-size: 12px; }
@@ -69,11 +121,14 @@
 .inv-layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; }
 .inv-char, .inv-bag { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 
-.paperdoll { display: grid; grid-template-columns: 76px 1fr 76px; gap: 8px; align-items: center; }
-.paperdoll-col { display: flex; flex-direction: column; gap: 8px; }
+.paperdoll { display: grid; grid-template-columns: 68px 1fr 68px; gap: 8px; align-items: center; }
+.paperdoll-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .inv-v2 .equip-slot {
   position: relative;
-  width: 76px; height: 76px;
+  flex: 0 0 auto !important;
+  width: 68px !important;
+  height: 68px !important;
+  aspect-ratio: 1 / 1;
   display: flex; align-items: center; justify-content: center;
   cursor: pointer;
   padding: 0 !important;
@@ -116,7 +171,59 @@
 .inv-v2 .stat-pill b { color: var(--white); font-weight: 600; }
 .inv-v2 .stat-pill.active b { color: var(--lime); }
 .inv-v2 .stat-pill img.pxi { width: 14px; height: 14px; margin-right: 4px; }
-.inv-v2 .quick-potions-row { margin: 0 !important; }
+.inv-v2 .quick-potions-row { margin: 0 !important; position: relative; }
+.inv-v2 .potion-quick-btn.is-picker-open { --hi: var(--gold) !important; }
+.potion-caret { font-size: 11px; color: var(--steel); margin-left: auto; padding-right: 4px; pointer-events: none; }
+.inv-potion-picker {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 50;
+  background: #14192b;
+  border: 2px solid #475569;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.inv-potion-picker-head {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--steel);
+  padding: 0 4px 4px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+.inv-potion-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  color: var(--white);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+.inv-potion-opt:hover { background: rgba(51, 65, 85, 0.9); border-color: var(--gold); }
+.inv-potion-opt.is-selected { border-color: var(--gold); background: rgba(245, 158, 11, 0.16); }
+.inv-potion-opt.is-empty { opacity: 0.52; }
+.inv-potion-opt img.pxi { width: 24px; height: 24px; flex: 0 0 24px; }
+.inv-potion-opt-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.inv-potion-opt-name { font-size: 12px; font-weight: 600; color: var(--white); line-height: 1.2; }
+.inv-potion-opt-sub { font-size: 10px; color: var(--steel); }
+.inv-potion-opt-count {
+  font-family: var(--font-display);
+  font-size: 16px;
+  color: var(--gold);
+  min-width: 28px;
+  text-align: right;
+}
+.inv-potion-opt.is-empty .inv-potion-opt-count { color: #94a3b8; }
 
 .inv-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .inv-tabs { display: flex; gap: 6px; }
@@ -241,6 +348,15 @@
 .buy-cancel-btn:hover { background: rgba(239, 68, 68, 0.25); border-color: #ef4444; color: #fca5a5; }
 .inv-v2 .inv-slot-compact.unusable { --line: #64748b !important; opacity: 0.6; }
 .inv-v2 .inv-slot-compact.unusable .inv-icon { filter: grayscale(1); }
+.inv-v2 .inv-slot-compact.unusable.over-level {
+  --line: #ef4444 !important;
+  --hi: #7f1d1d !important;
+  opacity: 0.9;
+}
+.inv-v2 .inv-slot-compact.unusable.over-level .inv-icon {
+  filter: grayscale(1);
+  opacity: 0.65;
+}
 .inv-v2 .inv-slot-compact .inv-icon img.pxi { width: 36px; height: 36px; }
 .inv-v2 .inv-slot-compact:hover:not(.empty) { --hi: var(--gold) !important; }
 .inv-v2 .inv-badge {
@@ -581,8 +697,8 @@
 /* ---------- small screens ---------- */
 @media (max-width: 760px) {
   .inv-layout, .ench-body { grid-template-columns: 1fr; }
-  .paperdoll { grid-template-columns: 64px 1fr 64px; }
-  .inv-v2 .equip-slot { width: 64px; height: 64px; }
+  .paperdoll { grid-template-columns: 60px 1fr 60px; }
+  .inv-v2 .equip-slot { width: 60px !important; height: 60px !important; }
   #invHeroCanvas { width: 120px; height: 108px; }
   .stat-grid { grid-template-columns: 1fr 1fr; }
   .dr-stats { grid-template-columns: 1fr 1fr; }

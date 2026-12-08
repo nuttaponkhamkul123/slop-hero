@@ -564,6 +564,8 @@ class IsometricRenderer {
       zoom: 1.15, // game.js sets the starting zoom (its MAX_ZOOM)
       targetX: 0,
       targetY: 0,
+      screenOffsetX: 0,
+      targetScreenOffsetX: 0,
       shakeOffsetX: 0,
       shakeOffsetY: 0
     };
@@ -925,6 +927,10 @@ class IsometricRenderer {
     this.camera.targetY = iso.y;
   }
 
+  setCameraScreenOffset(offsetX = 0) {
+    this.camera.targetScreenOffsetX = offsetX || 0;
+  }
+
   triggerScreenShake(intensity = 6, duration = 0.16) {
     if (this._fxQuiet) return;   // another hero's skill under Settings > Other Players' Effects
     if (window.UX && window.UX.reducedMotion) return;   // Settings > Accessibility > Reduced motion
@@ -936,7 +942,13 @@ class IsometricRenderer {
   updateCamera(dt) {
     // Smooth camera lerp (0.12 per 60 fps frame, so it follows just as fast at low fps)
     const follow = 1 - Math.pow(0.88, Math.min(0.1, dt || 0.016) * 60);
-    this.camera.x += (this.camera.targetX - this.camera.x) * follow;
+    const panFollow = 1 - Math.pow(0.84, Math.min(0.1, dt || 0.016) * 60);
+    this.camera.screenOffsetX += (this.camera.targetScreenOffsetX - this.camera.screenOffsetX) * panFollow;
+    if (Math.abs(this.camera.targetScreenOffsetX - this.camera.screenOffsetX) < 0.25) {
+      this.camera.screenOffsetX = this.camera.targetScreenOffsetX;
+    }
+    const goalX = this.camera.targetX + this.camera.screenOffsetX / Math.max(0.25, this.camera.zoom);
+    this.camera.x += (goalX - this.camera.x) * follow;
     this.camera.y += (this.camera.targetY - this.camera.y) * follow;
 
     // Screen Shake Processing

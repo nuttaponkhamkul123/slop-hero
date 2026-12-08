@@ -37,6 +37,8 @@ export interface Item {
   element?: string;
   /** class that may use it (weapons, SP cards) */
   cls?: string;
+  /** minimum character level required to equip (weapons) */
+  reqLevel?: number;
   abilityId?: string;
   maxSockets?: number;
   sockets?: (string | null)[];

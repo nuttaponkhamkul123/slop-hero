@@ -1172,18 +1172,19 @@
           <div class="gear-bonuses-bar" id="gearBonusesSummary"></div>
 
           <div class="quick-potions-row">
-            <div class="action-slot potion-quick-btn" id="invHpSlot" title="Click to Drink Health Potion (1)">
+            <div class="action-slot potion-quick-btn" id="invHpSlot" title="Click to choose Health Potion for key 1">
               <span class="slot-icon" data-pxi="hp_potion"></span>
               <span class="potion-label" id="invHpLabel">Health Potion</span>
-              <button class="potion-switch-btn" id="invHpSwitch" title="Switch potion type for key 1"><span data-pxi="swap"></span></button>
+              <span class="potion-caret">▾</span>
               <span class="slot-badge" id="invHpCount">3</span>
             </div>
-            <div class="action-slot potion-quick-btn" id="invMpSlot" title="Click to Drink Mana Potion (2)">
+            <div class="action-slot potion-quick-btn" id="invMpSlot" title="Click to choose Mana Potion for key 2">
               <span class="slot-icon" data-pxi="mp_potion"></span>
               <span class="potion-label" id="invMpLabel">Mana Potion</span>
-              <button class="potion-switch-btn" id="invMpSwitch" title="Switch potion type for key 2"><span data-pxi="swap"></span></button>
+              <span class="potion-caret">▾</span>
               <span class="slot-badge" id="invMpCount">2</span>
             </div>
+            <div class="inv-potion-picker" id="invPotionPicker" style="display: none;"></div>
           </div>
         </section>
 

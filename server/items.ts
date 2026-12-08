@@ -133,6 +133,17 @@ function requiredClass(item: Item) {
   return (base && base.cls) || item.cls || null;
 }
 
+// Minimum character level required to equip an item (1 if unrestricted).
+// Takes the higher of the base definition's reqLevel and any rolled itemLevel,
+// so both tier-gated weapons and higher-level rolled gear (capes, armor, etc.) are checked.
+function requiredLevel(item: Item): number {
+  if (!item) return 1;
+  const base = ITEMS[item.id];
+  const baseReq = (base && base.reqLevel) || item.reqLevel || 1;
+  const iLvl = item.itemLevel || 1;
+  return Math.max(baseReq, iLvl);
+}
+
 // Equipment drop pools by source. Monsters and plain chests roll from
 // common/rare gear, bosses and boss chests from rare-and-up gear.
 const GEAR_POOLS = {
@@ -623,6 +634,7 @@ export {
   ITEMS,
   ITEM_CATEGORIES,
   requiredClass,
+  requiredLevel,
   WEAPON_ABILITIES,
   weaponAbility,
   WEAPON_POWERS,
@@ -708,6 +720,7 @@ module.exports = {
   ITEMS,
   ITEM_CATEGORIES,
   requiredClass,
+  requiredLevel,
   WEAPON_ABILITIES,
   weaponAbility,
   WEAPON_POWERS,

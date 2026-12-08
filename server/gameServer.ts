@@ -22,6 +22,7 @@ import {
   enhanceCost,
   enhanceChance,
   requiredClass,
+  requiredLevel,
   WEAPON_ABILITIES,
   weaponAbility,
   weaponPower,
@@ -910,16 +911,27 @@ class GameServer {
       }
     }
 
-    // Weapons became class-locked; tag older saved items and move a wrong-class weapon back to the bag
+    // Weapons became class-locked & level-gated; tag older saved items and move a wrong-class weapon back to the bag
     for (const it of [...player.inventory.items, ...Object.values(player.equipment)]) {
       const c = it && it.type === 'sp_card' ? ((SP.CARD_BY_ID as any)[it.cardId] || {}).cls : requiredClass(it);
       if (c) it.cls = c;
+      const reqLvl = requiredLevel(it);
+      if (it && reqLvl > 1) it.reqLevel = reqLvl;
     }
     const heldWeapon = player.equipment.weapon;
     const heldCls = requiredClass(heldWeapon);
     if (heldCls && heldCls !== player.characterClass) {
       player.inventory.items.push(ItemFactory.stack(heldWeapon));
       player.equipment.weapon = null;
+    }
+    // Also move any equipped gear above the hero's level back to the bag
+    const heroLvl = player.level || 1;
+    for (const [slot, eq] of Object.entries(player.equipment) as [string, any][]) {
+      if (!eq || slot === 'sp' || eq.type === 'sp_card') continue;
+      if (requiredLevel(eq) > heroLvl) {
+        player.inventory.items.push(ItemFactory.stack(eq));
+        player.equipment[slot] = null;
+      }
     }
 
     // SP cards from before the +100 scale: keep their strength (+N -> +N*10)

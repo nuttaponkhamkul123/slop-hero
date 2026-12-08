@@ -4,7 +4,7 @@
 import * as DF from '../dungeonFeatures';
 import type { GameServer } from '../gameServer';
 import { isRangedClass } from '../data/heroClasses';
-import { ITEMS, weaponPower, ensureSockets, ARMOR_SOCKET_SLOTS, ARMOR_SETS, equippedSetCounts } from '../items';
+import { ITEMS, weaponPower, ensureSockets, ARMOR_SOCKET_SLOTS, ARMOR_SETS, equippedSetCounts, requiredLevel } from '../items';
 import { masteryMult } from '../progression';
 import * as SP from '../spCards';
 import * as ATTR from '../itemAttributes';
@@ -50,9 +50,15 @@ export class StatsSystem {
     const totalElementResist: Record<string, number> = {};
     this.gs.refundStaleTalents(player);
 
+    const playerLvl = player.level || 1;
+    const isUsable = (eq: any) => !!eq && (eq.type === 'sp_card' || playerLvl >= requiredLevel(eq));
+    const activeEquipment: Record<string, any> = {};
     if (player.equipment) {
-      for (const eq of Object.values(player.equipment) as any[]) ensureSockets(eq);
-      for (const eq of (Object.values(player.equipment) as any[])) {
+      for (const [slot, eq] of Object.entries(player.equipment) as [string, any][]) {
+        ensureSockets(eq);
+        if (isUsable(eq)) activeEquipment[slot] = eq;
+      }
+      for (const eq of Object.values(activeEquipment)) {
         if (!eq) continue;
         if (eq.elementResist) {
           for (const [el, val] of Object.entries(eq.elementResist)) {
@@ -99,9 +105,9 @@ export class StatsSystem {
     player.armorRunes = armorRunes;
 
     // Item attributes (Jerry) plus HP / MP regen and cooldown reduction written on gear
-    const attrs = ATTR.sumAttrs(player.equipment);
+    const attrs = ATTR.sumAttrs(activeEquipment);
     let hpRegenFlat = attrs.hpRegen, mpRegenFlat = attrs.mpRegen, cdrPct = attrs.cdr;
-    for (const eq of Object.values(player.equipment || {}) as any[]) {
+    for (const eq of Object.values(activeEquipment)) {
       if (!eq) continue;
       hpRegenFlat += eq.hpRegen || 0;
       mpRegenFlat += eq.mpRegen || 0;
@@ -148,7 +154,7 @@ export class StatsSystem {
 
     // Armor sets: 2-piece stat bonuses here; the 4-piece effects are read by
     // combat code through player.set4[setId] (see the SET EFFECTS section)
-    const setCounts = equippedSetCounts(player.equipment);
+    const setCounts = equippedSetCounts(activeEquipment);
     player.setCounts = setCounts;
     player.set2 = {};
     player.set4 = {};
@@ -188,7 +194,7 @@ export class StatsSystem {
     // Combat Mastery multiplies every source of damage at high level
     player.mastery = Number(masteryMult(player.level).toFixed(2));
     // James the Gatekeeper's weapons: passive powers (Gatekeeper's Greatsword -30%, Sunfire Conduit +10%)
-    const power = weaponPower(player.equipment && player.equipment.weapon);
+    const power = weaponPower(activeEquipment.weapon);
     player.weaponPower = power;
     const pctMult = (v: any) => Math.max(0.1, 1 + v);   // a keystone trade-off can lower a stat, never zero it
     player.dmg = Math.round((player.baseStats.dmg + totalBonusDmg) * pctMult(talentPct.dmgPct) * player.mastery * ((power && power.dmgMult) || 1));
@@ -250,9 +256,10 @@ export class StatsSystem {
   // Defensive runes socketed in the worn armor pieces: { bulwark: 2, aegis: 1, ... }
   getArmorRuneCounts(player: any): Record<string, number> {
     const counts: Record<string, number> = {};
+    const playerLvl = (player && player.level) || 1;
     for (const slot of ARMOR_SOCKET_SLOTS) {
       const it = player?.equipment?.[slot];
-      if (!it || !Array.isArray(it.sockets)) continue;
+      if (!it || !Array.isArray(it.sockets) || playerLvl < requiredLevel(it)) continue;
       for (const s of it.sockets) {
         if (!s) continue;
         const def = ITEMS[s];
@@ -265,7 +272,8 @@ export class StatsSystem {
   getWeaponRuneCounts(player: any): Record<string, number> {
     const counts: Record<string, number> = { flame: 0, frost: 0, tempest: 0, vampiric: 0 };
     const weapon = player?.equipment?.weapon;
-    if (!weapon || !Array.isArray(weapon.sockets)) return counts;
+    const playerLvl = (player && player.level) || 1;
+    if (!weapon || !Array.isArray(weapon.sockets) || playerLvl < requiredLevel(weapon)) return counts;
     for (const s of weapon.sockets) {
       if (!s) continue;
       const key = String(s).replace(/^rune_/, '');

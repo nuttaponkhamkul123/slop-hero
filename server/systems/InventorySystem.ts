@@ -2,7 +2,7 @@
 // Moved verbatim out of GameServer (Phase C of docs/REFACTOR_PLAN.md): `this` is the server, reached as this.gs;
 // GameServer keeps one-line forwarding methods, so no call site changed.
 import type { GameServer } from '../gameServer';
-import { ITEMS, requiredClass } from '../items';
+import { ITEMS, requiredClass, requiredLevel } from '../items';
 import { DEFAULT_BAG_SLOTS, MAX_BAG_SLOTS } from '../config/constants';
 import { ItemFactory } from '../entities/item';
 
@@ -22,6 +22,13 @@ export class InventorySystem {
     if (cls && cls !== player.characterClass) {
       const socket = this.gs.io.sockets.sockets.get(socketId);
       if (socket) socket.emit('floating_text', { x: player.x, y: player.y - 0.7, text: `Only a ${cls} can use this weapon!`, color: '#ef4444' });
+      return;
+    }
+
+    const reqLvl = requiredLevel(item);
+    if (reqLvl > 1 && (player.level || 1) < reqLvl) {
+      const socket = this.gs.io.sockets.sockets.get(socketId);
+      if (socket) socket.emit('floating_text', { x: player.x, y: player.y - 0.7, text: `Requires Lv. ${reqLvl} to equip!`, color: '#ef4444' });
       return;
     }
 
