@@ -195,7 +195,10 @@
 
   function modalVisible(id) {
     const el = document.getElementById(id);
-    return !!el && getComputedStyle(el).display !== 'none';
+    if (!el) return false;
+    if (el.style.display === 'none') return false;
+    if (el.style.display === 'flex' || el.style.display === 'block') return true;
+    return getComputedStyle(el).display !== 'none';
   }
 
   function syncRails() {

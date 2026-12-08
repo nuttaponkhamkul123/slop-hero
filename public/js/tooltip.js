@@ -257,10 +257,12 @@
     return null;
   }
 
+  let tipW = 0, tipH = 0;
+
   function place(x, y) {
     const t = ensureTip();
     const pad = 14;
-    const w = t.offsetWidth, h = t.offsetHeight;
+    const w = tipW || t.offsetWidth, h = tipH || t.offsetHeight;
     let left = x + pad, top = y + pad;
     if (left + w > window.innerWidth - 6) left = x - w - pad;
     if (top + h > window.innerHeight - 6) top = y - h - pad;
@@ -275,6 +277,8 @@
     current = src.el;
     t.innerHTML = html;
     t.style.display = 'block';
+    tipW = t.offsetWidth;
+    tipH = t.offsetHeight;
     place(x, y);
   }
 
@@ -287,13 +291,13 @@
     const src = sourceFor(e.target);
     if (!src) { if (current) hide(); return; }
     if (src.el !== current) show(src, e.clientX, e.clientY);
-  });
+  }, { passive: true });
   document.addEventListener('mousemove', (e) => {
     if (current) {
       if (!document.body.contains(current)) return hide();
       place(e.clientX, e.clientY);
     }
-  });
+  }, { passive: true });
   document.addEventListener('mousedown', hide, true);
   window.addEventListener('blur', hide);
 

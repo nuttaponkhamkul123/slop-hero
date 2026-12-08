@@ -21,6 +21,16 @@ class SoundFX {
     this.masterGain = null;
     this.bgmTracks = {};
     this.currentZone = 'login';
+    this._lastPlayed = Object.create(null);
+    this._sweepBuffer = null;
+  }
+
+  _canPlay(key, minGapMs = 35) {
+    const now = performance.now();
+    const prev = this._lastPlayed[key] || 0;
+    if (now - prev < minGapMs) return false;
+    this._lastPlayed[key] = now;
+    return true;
   }
 
   init() {
@@ -111,7 +121,7 @@ class SoundFX {
 
   // Melee Sword Swing / Slash (Punchy & Meatier)
   playSlash() {
-    if (this.muted) return;
+    if (this.muted || !this._canPlay('slash', 35)) return;
     this.init();
     if (!this.ctx) return;
 
@@ -146,22 +156,26 @@ class SoundFX {
 
   // Minecraft-Style Sweeping Edge Sword Slash / Airy Whoosh
   playSweepingEdge() {
-    if (this.muted) return;
+    if (this.muted || !this._canPlay('sweep', 35)) return;
     this.init();
     if (!this.ctx) return;
 
     const t = this.ctx.currentTime;
 
-    // 1. Sweeping wind noise whoosh
+    // 1. Sweeping wind noise whoosh (cached buffer avoids per-swing allocation & Math.exp loop)
     try {
-      const bufferSize = Math.floor(this.ctx.sampleRate * 0.22);
-      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.07));
+      if (!this._sweepBuffer || this._sweepBuffer.sampleRate !== this.ctx.sampleRate) {
+        const bufferSize = Math.floor(this.ctx.sampleRate * 0.22);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        const invDecay = -1 / (this.ctx.sampleRate * 0.07);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(i * invDecay);
+        }
+        this._sweepBuffer = buffer;
       }
       const noise = this.ctx.createBufferSource();
-      noise.buffer = buffer;
+      noise.buffer = this._sweepBuffer;
 
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'bandpass';
@@ -196,7 +210,7 @@ class SoundFX {
 
   // Magic Fireball Cast
   playFireball() {
-    if (this.muted) return;
+    if (this.muted || !this._canPlay('fireball', 40)) return;
     this.init();
     if (!this.ctx) return;
 
@@ -219,7 +233,7 @@ class SoundFX {
 
   // Explosion / Impact
   playExplosion() {
-    if (this.muted) return;
+    if (this.muted || !this._canPlay('explosion', 40)) return;
     this.init();
     if (!this.ctx) return;
 
@@ -242,7 +256,7 @@ class SoundFX {
 
   // Hit Impact
   playHit() {
-    if (this.muted) return;
+    if (this.muted || !this._canPlay('hit', 35)) return;
     this.init();
     if (!this.ctx) return;
 
@@ -291,7 +305,7 @@ class SoundFX {
 
   // Gold Coin Chime
   playCoin() {
-    if (this.muted) return;
+    if (this.muted || !this._canPlay('coin', 45)) return;
     this.init();
     if (!this.ctx) return;
 

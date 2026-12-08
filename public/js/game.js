@@ -1100,12 +1100,19 @@ document.addEventListener('DOMContentLoaded', () => {
   // SP Signature slot: shown while transformed, the overlay drains as it
   // charges, and it glows in the card's colour once ready
   let ultSlotCard = null;
+  let ultSlotShown = null;
+  let ultSlotLastText = null;
+  let ultSlotLastReady = null;
   if (slotUlt) slotUlt.addEventListener('click', () => useSkill('ult'));
   function updateUltSlot() {
     if (!slotUlt) return;
     const card = localPlayer && localPlayer.spTransformed ? transformedCard() : null;
     const sig = card && card.signature;
-    slotUlt.style.display = sig ? '' : 'none';
+    const show = !!sig;
+    if (ultSlotShown !== show) {
+      ultSlotShown = show;
+      slotUlt.style.display = show ? '' : 'none';
+    }
     if (!sig) { ultSlotCard = null; return; }
     if (ultSlotCard !== card.id) {
       ultSlotCard = card.id;
@@ -1115,17 +1122,32 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const charge = Math.max(0, Math.min(100, localPlayer.ultCharge || 0));
     setElementHeightPct(cdOverlayUlt, 100 - charge);
-    if (slotUltCharge) slotUltCharge.textContent = charge >= 100 ? '' : Math.floor(charge) + '%';
-    slotUlt.classList.toggle('ult-ready', charge >= 100);
+    const ready = charge >= 100;
+    const txt = ready ? '' : Math.floor(charge) + '%';
+    if (slotUltCharge && ultSlotLastText !== txt) {
+      ultSlotLastText = txt;
+      slotUltCharge.textContent = txt;
+    }
+    if (ultSlotLastReady !== ready) {
+      ultSlotLastReady = ready;
+      slotUlt.classList.toggle('ult-ready', ready);
+    }
   }
 
+  let _lastSkillHudSig = null;
+  const _slotAttackIconEl = document.getElementById('slotAttackIcon');
   function setupClassSkillHUD(cls) {
     if (!cls) return;
+    const eq = localPlayer && localPlayer.equippedSkills;
+    const weaponId = localPlayer && localPlayer.equipment && localPlayer.equipment.weapon ? localPlayer.equipment.weapon.id : '';
+    const sig = `${cls}|${localPlayer ? (localPlayer.level || 1) : 0}|${weaponId}|${localPlayer ? (localPlayer.spTransformed ? (localPlayer.spCardId || '1') : '0') : '0'}|${eq ? JSON.stringify(eq) : ''}`;
+    if (sig === _lastSkillHudSig) return;
+    _lastSkillHudSig = sig;
     setupWeaponAbilityHUD();
     if (playerAvatarIcon) playerAvatarIcon.innerHTML = heroPortraitHtml(cls);
     const basicAttackIcons = { warrior: 'basic_attack', mage: 'basic_attack_mage', rogue: 'basic_attack_rogue' };
     const atkIconKey = basicAttackIcons[cls] || 'basic_attack';
-    SkillIcons.apply(document.getElementById('slotAttackIcon'), atkIconKey);
+    SkillIcons.apply(_slotAttackIconEl, atkIconKey);
     if (mobileAttackIcon) SkillIcons.apply(mobileAttackIcon, atkIconKey);
 
     // If player has equippedSkills configured:
@@ -1726,10 +1748,31 @@ document.addEventListener('DOMContentLoaded', () => {
     openDungeonPortalModal();
   });
 
+  // Reusable tick lookup collections & cached Target HUD DOM refs
+  const _tickPlayerMap = new Map();
+  const _tickIncomingPlayerIds = new Set();
+  const _tickMobMap = new Map();
+  const _tickIncomingMobIds = new Set();
+  const _targetElemBadgeEl = document.getElementById('targetElementBadge');
+  const _targetWeakRowEl = document.getElementById('targetWeaknessRow');
+  const _ELEM_NAMES = { fire: '🔥 Fire', ice: '❄️ Ice', lightning: '⚡ Lightning', earth: '🌿 Earth', holy: '✨ Holy', dark: '🌑 Dark', neutral: '⚪ Neutral' };
+  const _ELEM_ICONS = { fire: '🔥', ice: '❄️', lightning: '⚡', earth: '🌿', holy: '✨', dark: '🌑' };
+  let _lastTargetMobId = null;
+  let _lastTargetHpPct = -1;
+  let _lastTargetNameLvl = '';
+
   socket.on('game_tick', (tickData) => {
     const incomingPlayers = tickData.players || [];
-    incomingPlayers.forEach(p => {
-      const existing = gameState.players.find(oldP => oldP.id === p.id);
+    _tickPlayerMap.clear();
+    for (let i = 0; i < gameState.players.length; i++) {
+      const oldP = gameState.players[i];
+      _tickPlayerMap.set(oldP.id, oldP);
+    }
+    _tickIncomingPlayerIds.clear();
+    for (let i = 0; i < incomingPlayers.length; i++) {
+      const p = incomingPlayers[i];
+      _tickIncomingPlayerIds.add(p.id);
+      const existing = _tickPlayerMap.get(p.id);
       if (existing) {
         existing.targetX = p.x;
         existing.targetY = p.y;
@@ -1780,9 +1823,19 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
         gameState.players.push(p);
+        _tickPlayerMap.set(p.id, p);
       }
-    });
-    gameState.players = gameState.players.filter(oldP => incomingPlayers.some(p => p.id === oldP.id));
+    }
+    // Remove players no longer present in O(N)
+    if (gameState.players.length !== _tickIncomingPlayerIds.size) {
+      let write = 0;
+      for (let i = 0; i < gameState.players.length; i++) {
+        if (_tickIncomingPlayerIds.has(gameState.players[i].id)) {
+          gameState.players[write++] = gameState.players[i];
+        }
+      }
+      gameState.players.length = write;
+    }
 
     if (localPlayer) {
       const isTown = localPlayer.zone === 'town';
@@ -1791,13 +1844,18 @@ document.addEventListener('DOMContentLoaded', () => {
         : isDungeonZone ? (tickData.dungeonMobs || [])
         : ((tickData.fieldMobs && tickData.fieldMobs[localPlayer.zone]) || []);
       
-      const knownMobs = new Map(gameState.mobs.map(oldM => [oldM.id, oldM]));
-      const incomingIds = new Set();
+      _tickMobMap.clear();
+      for (let i = 0; i < gameState.mobs.length; i++) {
+        const oldM = gameState.mobs[i];
+        _tickMobMap.set(oldM.id, oldM);
+      }
+      _tickIncomingMobIds.clear();
       // dungeon ticks are diffs between full refreshes: unchanged mobs are left out
       const mobDiff = isDungeonZone && tickData.dungeonMobsFull === false;
-      incomingMobs.forEach(m => {
-        incomingIds.add(m.id);
-        const existingMob = knownMobs.get(m.id);
+      for (let i = 0; i < incomingMobs.length; i++) {
+        const m = incomingMobs[i];
+        _tickIncomingMobIds.add(m.id);
+        const existingMob = _tickMobMap.get(m.id);
         if (existingMob) {
           existingMob.targetX = m.x;
           existingMob.targetY = m.y;
@@ -1822,19 +1880,35 @@ document.addEventListener('DOMContentLoaded', () => {
           m.targetX = m.x;
           m.targetY = m.y;
           gameState.mobs.push(m);
+          _tickMobMap.set(m.id, m);
         }
-      });
+      }
       if (mobDiff) {
-        const gone = new Set(tickData.dungeonMobsGone || []);
-        if (gone.size) gameState.mobs = gameState.mobs.filter(oldM => !gone.has(oldM.id));
+        const goneArr = tickData.dungeonMobsGone;
+        if (goneArr && goneArr.length) {
+          const gone = new Set(goneArr);
+          let write = 0;
+          for (let i = 0; i < gameState.mobs.length; i++) {
+            const oldM = gameState.mobs[i];
+            if (!gone.has(oldM.id)) gameState.mobs[write++] = oldM;
+            else _tickMobMap.delete(oldM.id);
+          }
+          gameState.mobs.length = write;
+        }
       } else {
-        gameState.mobs = gameState.mobs.filter(oldM => incomingIds.has(oldM.id));
+        let write = 0;
+        for (let i = 0; i < gameState.mobs.length; i++) {
+          const oldM = gameState.mobs[i];
+          if (_tickIncomingMobIds.has(oldM.id)) gameState.mobs[write++] = oldM;
+          else _tickMobMap.delete(oldM.id);
+        }
+        gameState.mobs.length = write;
       }
 
       if (!isDungeonZone) gameState.chests = [];
       else if (tickData.dungeonChests) gameState.chests = withOwnChestState(tickData.dungeonChests);
 
-      const me = gameState.players.find(p => p.id === localPlayerId);
+      const me = _tickPlayerMap.get(localPlayerId);
       if (me) {
         // fields only our own player_updated carries (not the shared snapshot): keep them
         if (localPlayer && localPlayer !== me) {
@@ -1844,15 +1918,16 @@ document.addEventListener('DOMContentLoaded', () => {
         updatePlayerHUD(me);
         renderer.setCameraTarget(me.x, me.y);
 
-        if (me.isDead) {
-          if (deathScreen) deathScreen.classList.add('active');
-        } else {
-          if (deathScreen) deathScreen.classList.remove('active');
+        if (deathScreen) {
+          const dead = !!me.isDead;
+          if (deathScreen.classList.contains('active') !== dead) {
+            deathScreen.classList.toggle('active', dead);
+          }
         }
       }
     }
 
-    // Update target HUD with Elemental Badge and Weaknesses
+    // Update target HUD with Elemental Badge and Weaknesses (dirty-checked)
     if (!monsterLockTargetOn) {
       if (selectedTargetId) {
         selectedTargetId = null;
@@ -1860,56 +1935,69 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (targetHud && targetHud.classList.contains('active')) {
         targetHud.classList.remove('active');
-        const elemBadge = document.getElementById('targetElementBadge');
-        if (elemBadge) elemBadge.style.display = 'none';
-        const weakRow = document.getElementById('targetWeaknessRow');
-        if (weakRow) weakRow.style.display = 'none';
+        if (_targetElemBadgeEl) _targetElemBadgeEl.style.display = 'none';
+        if (_targetWeakRowEl) _targetWeakRowEl.style.display = 'none';
+        _lastTargetMobId = null;
+        _lastTargetHpPct = -1;
+        _lastTargetNameLvl = '';
       }
     } else if (selectedTargetId && gameState.mobs) {
-      const mob = gameState.mobs.find(m => m.id === selectedTargetId);
+      const mob = _tickMobMap.get(selectedTargetId);
       if (mob && mob.state !== 'dead') {
-        targetHud.classList.add('active');
-        targetName.textContent = `${mob.name} (Lv. ${mob.level})`;
-        const hpPct = Math.round((mob.hp / mob.maxHp) * 100);
-        targetHpFill.style.width = `${hpPct}%`;
-        setHpTrail(targetHpTrail, hpPct, !targetHpTrail || targetHpTrail.__mobId !== mob.id);
-        if (targetHpTrail) targetHpTrail.__mobId = mob.id;
-        targetIcon.dataset.pxi = mob.isBoss ? 'crown' : mob.isMiniboss ? 'sword' : 'skull';
-
-        const elemBadge = document.getElementById('targetElementBadge');
-        const weakRow = document.getElementById('targetWeaknessRow');
-        if (elemBadge) {
-          const elem = mob.element || 'neutral';
-          const elemNames = { fire: '🔥 Fire', ice: '❄️ Ice', lightning: '⚡ Lightning', earth: '🌿 Earth', holy: '✨ Holy', dark: '🌑 Dark', neutral: '⚪ Neutral' };
-          elemBadge.textContent = elemNames[elem] || elem.toUpperCase();
-          elemBadge.className = `target-element-badge elem-${elem}`;
-          elemBadge.style.display = 'inline-flex';
+        const isNewTarget = _lastTargetMobId !== mob.id;
+        if (isNewTarget || !targetHud.classList.contains('active')) {
+          targetHud.classList.add('active');
         }
-        if (weakRow) {
-          if (mob.elementResist && Object.keys(mob.elementResist).length > 0) {
-            const weaknesses = [];
-            const resists = [];
-            for (const [k, v] of Object.entries(mob.elementResist)) {
-              const icon = k === 'fire' ? '🔥' : k === 'ice' ? '❄️' : k === 'lightning' ? '⚡' : k === 'earth' ? '🌿' : k === 'holy' ? '✨' : k === 'dark' ? '🌑' : '';
-              if (v < 0) weaknesses.push(`${icon} +${Math.round(Math.abs(v) * 100)}%`);
-              else if (v > 0) resists.push(`${icon} -${Math.round(v * 100)}%`);
+        const nameLvl = `${mob.name} (Lv. ${mob.level})`;
+        if (_lastTargetNameLvl !== nameLvl) {
+          _lastTargetNameLvl = nameLvl;
+          targetName.textContent = nameLvl;
+        }
+        const hpPct = Math.round((mob.hp / mob.maxHp) * 100);
+        if (isNewTarget || _lastTargetHpPct !== hpPct) {
+          _lastTargetHpPct = hpPct;
+          targetHpFill.style.width = `${hpPct}%`;
+          setHpTrail(targetHpTrail, hpPct, isNewTarget || !targetHpTrail || targetHpTrail.__mobId !== mob.id);
+          if (targetHpTrail) targetHpTrail.__mobId = mob.id;
+        }
+        if (isNewTarget) {
+          _lastTargetMobId = mob.id;
+          const iconKey = mob.isBoss ? 'crown' : mob.isMiniboss ? 'sword' : 'skull';
+          if (targetIcon.dataset.pxi !== iconKey) targetIcon.dataset.pxi = iconKey;
+
+          if (_targetElemBadgeEl) {
+            const elem = mob.element || 'neutral';
+            _targetElemBadgeEl.textContent = _ELEM_NAMES[elem] || elem.toUpperCase();
+            _targetElemBadgeEl.className = `target-element-badge elem-${elem}`;
+            _targetElemBadgeEl.style.display = 'inline-flex';
+          }
+          if (_targetWeakRowEl) {
+            if (mob.elementResist && Object.keys(mob.elementResist).length > 0) {
+              const weaknesses = [];
+              const resists = [];
+              for (const [k, v] of Object.entries(mob.elementResist)) {
+                const icon = _ELEM_ICONS[k] || '';
+                if (v < 0) weaknesses.push(`${icon} +${Math.round(Math.abs(v) * 100)}%`);
+                else if (v > 0) resists.push(`${icon} -${Math.round(v * 100)}%`);
+              }
+              let infoText = '';
+              if (weaknesses.length > 0) infoText += `Weak: ${weaknesses.join(' ')} `;
+              if (resists.length > 0) infoText += `| Resist: ${resists.join(' ')}`;
+              _targetWeakRowEl.textContent = infoText.trim();
+              _targetWeakRowEl.style.display = infoText ? 'block' : 'none';
+            } else {
+              _targetWeakRowEl.style.display = 'none';
             }
-            let infoText = '';
-            if (weaknesses.length > 0) infoText += `Weak: ${weaknesses.join(' ')} `;
-            if (resists.length > 0) infoText += `| Resist: ${resists.join(' ')}`;
-            weakRow.textContent = infoText.trim();
-            weakRow.style.display = infoText ? 'block' : 'none';
-          } else {
-            weakRow.style.display = 'none';
           }
         }
       } else {
         targetHud.classList.remove('active');
         selectedTargetId = null;
-        const elemBadge = document.getElementById('targetElementBadge');
-        if (elemBadge) elemBadge.style.display = 'none';
-        const weakRow = document.getElementById('targetWeaknessRow');
-        if (weakRow) weakRow.style.display = 'none';
+        _lastTargetMobId = null;
+        _lastTargetHpPct = -1;
+        _lastTargetNameLvl = '';
+        if (_targetElemBadgeEl) _targetElemBadgeEl.style.display = 'none';
+        if (_targetWeakRowEl) _targetWeakRowEl.style.display = 'none';
       }
     }
 
@@ -1924,13 +2012,15 @@ document.addEventListener('DOMContentLoaded', () => {
     localPlayer = updatedPlayer;
     updatePlayerHUD(localPlayer);
     setupClassSkillHUD(localPlayer.characterClass);
-    renderInventoryGrid();
-    renderShopSellList();
-    if (shopModal && shopModal.style.display === 'flex' && tabShopBuy && tabShopBuy.classList.contains('active')) renderShopBuyList();
+    if (inventoryModal && inventoryModal.style.display === 'flex') renderInventoryGrid();
+    if (shopModal && shopModal.style.display === 'flex') {
+      renderShopSellList();
+      if (tabShopBuy && tabShopBuy.classList.contains('active')) renderShopBuyList();
+    }
     if (enchanterModal && enchanterModal.style.display === 'flex') renderEnchanter();
     if (attrModal && attrModal.style.display === 'flex') renderAttrSmith();
     if (window.Crafting) window.Crafting.render();
-    if (shopPlayerGold) shopPlayerGold.textContent = (localPlayer.gold || 0).toLocaleString();
+    if (shopPlayerGold) setText(shopPlayerGold, (localPlayer.gold || 0).toLocaleString());
     if (skillTreeModal && skillTreeModal.style.display === 'flex') {
       if (activeSkillsModalTab === 'loadout') {
         renderCustomSkillLoadout();
@@ -3518,14 +3608,22 @@ document.addEventListener('DOMContentLoaded', () => {
     return stack ? (stack.count || 1) : 0;
   }
 
+  const _potionLabelMeta = [
+    { kind: 'health', label: document.getElementById('invHpLabel'), slot: document.getElementById('invHpSlot'), key: '1' },
+    { kind: 'mana', label: document.getElementById('invMpLabel'), slot: document.getElementById('invMpSlot'), key: '2' }
+  ];
   function renderPotionSlotLabels(p) {
-    [['health', 'invHpLabel', 'invHpSlot', '1'], ['mana', 'invMpLabel', 'invMpSlot', '2']].forEach(([kind, labelId, slotId, key]) => {
-      const current = POTION_CHOICES[kind].find(c => c.id === selectedPotion(p, kind)) || POTION_CHOICES[kind][0];
-      const label = document.getElementById(labelId);
-      const slot = document.getElementById(slotId);
-      setText(label, current.name);
-      setTitle(slot, `Click to drink ${current.name} (${key})`);
-    });
+    for (let i = 0; i < _potionLabelMeta.length; i++) {
+      const m = _potionLabelMeta[i];
+      const selId = selectedPotion(p, m.kind);
+      const choices = POTION_CHOICES[m.kind];
+      let current = choices[0];
+      for (let j = 0; j < choices.length; j++) {
+        if (choices[j].id === selId) { current = choices[j]; break; }
+      }
+      setText(m.label, current.name);
+      setTitle(m.slot, `Click to drink ${current.name} (${m.key})`);
+    }
   }
 
   function switchPotionSlot(kind) {
@@ -3565,15 +3663,24 @@ document.addEventListener('DOMContentLoaded', () => {
       mOverlay: document.getElementById('mobileCdMpPotion'), mText: document.getElementById('mobileCdTextMpPotion')
     }
   };
+  let _potionCdActive = false;
+  const _POTION_KINDS = ['health', 'mana'];
   socket.on('potion_cooldown', (d) => {
     if (!d || !potionCd[d.kind]) return;
     potionCd[d.kind].left = (d.remainingMs || 0) / 1000;
     potionCd[d.kind].max = (d.totalMs || d.remainingMs || 1000) / 1000;
+    _potionCdActive = true;
   });
   function updatePotionCooldowns(dt) {
-    for (const kind of ['health', 'mana']) {
+    if (!_potionCdActive) return;
+    let anyLeft = false;
+    for (let i = 0; i < _POTION_KINDS.length; i++) {
+      const kind = _POTION_KINDS[i];
       const cd = potionCd[kind], els = potionCdEls[kind];
-      if (cd.left > 0) cd.left = Math.max(0, cd.left - dt);
+      if (cd.left > 0) {
+        cd.left = Math.max(0, cd.left - dt);
+        if (cd.left > 0) anyLeft = true;
+      }
       const pct = cd.left > 0 ? (cd.left / cd.max) * 100 : 0;
       const label = cd.left > 0 ? String(Math.ceil(cd.left)) : '';
       setElementHeightPct(els.overlay, pct);
@@ -3581,6 +3688,7 @@ document.addEventListener('DOMContentLoaded', () => {
       setText(els.text, label);
       setText(els.mText, label);
     }
+    _potionCdActive = anyLeft;
   }
 
   function drinkPotion(type) {
@@ -3607,9 +3715,11 @@ document.addEventListener('DOMContentLoaded', () => {
   } catch (_) {}
 
   function updateAutoPotion(now) {
+    if (!autoPotion.health && !autoPotion.mana) return;
     const p = localPlayer;
     if (!p || p.isDead) return;
-    for (const kind of ['health', 'mana']) {
+    for (let i = 0; i < _POTION_KINDS.length; i++) {
+      const kind = _POTION_KINDS[i];
       const pct = autoPotion[kind];
       if (!pct || now - autoPotion.last[kind] < AUTO_POTION_GAP_MS || potionCd[kind].left > 0) continue;
       const cur = kind === 'health' ? p.hp : p.mp, max = kind === 'health' ? p.maxHp : p.maxMp;
@@ -4684,10 +4794,15 @@ document.addEventListener('DOMContentLoaded', () => {
   let buffTraySig = '';
   function renderBuffTray(p) {
     if (!buffTray || !Array.isArray(p.buffs)) return;
-    const sig = JSON.stringify(p.buffs);
+    const buffs = p.buffs;
+    let sig = '';
+    for (let i = 0; i < buffs.length; i++) {
+      const b = buffs[i];
+      sig += `${b.k}|${b.t || ''}|${b.v !== undefined ? b.v : ''}|${b.d ? 1 : 0};`;
+    }
     if (sig === buffTraySig) return;
     buffTraySig = sig;
-    buffTray.replaceChildren(...p.buffs.map(b => {
+    buffTray.replaceChildren(...buffs.map(b => {
       const chip = document.createElement('div');
       chip.className = 'buff-chip' + (b.d ? ' is-debuff' : '');
       chip.title = b.n + (b.v !== undefined ? ` (${b.v})` : '') + (b.t ? ` - ${b.t}s` : b.d ? '' : ' - until switched off');
@@ -4723,6 +4838,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function setHpTrail(el, pct, reset = false) {
     if (!el) return;
     const prev = el.__trailPct;
+    if (!reset && prev === pct) return;
     if (reset || prev === undefined || pct >= prev) {
       el.classList.remove('draining');
       el.style.width = pct.toFixed(1) + '%';
@@ -4733,6 +4849,15 @@ document.addEventListener('DOMContentLoaded', () => {
     el.__trailPct = pct;
   }
   window.setHpTrail = setHpTrail;
+
+  const _invHpCountEl = document.getElementById('invHpCount');
+  const _invMpCountEl = document.getElementById('invMpCount');
+  const _invGoldTextEl = document.getElementById('invGoldText');
+  const _hudJobBadgeEl = document.getElementById('hudJobBadge');
+  const _hudJobFillEl = document.getElementById('hudJobFill');
+  let _lastGoldVal = -1;
+  let _lastGoldStr = '0';
+  let _lastStatsRenderAt = 0;
 
   function updatePlayerHUD(p) {
     renderBuffTray(p);
@@ -4749,7 +4874,8 @@ document.addEventListener('DOMContentLoaded', () => {
     setHpTrail(hudHpTrail, hpPct);
     if (hudHpAbsorb) {
       const absorbPct = Math.min(100 - hpPct, (shield / span) * 100);
-      if (hudHpAbsorb.__left !== hpPct) { hudHpAbsorb.__left = hpPct; hudHpAbsorb.style.left = hpPct.toFixed(1) + '%'; }
+      const leftStr = hpPct.toFixed(1) + '%';
+      if (hudHpAbsorb.__left !== leftStr) { hudHpAbsorb.__left = leftStr; hudHpAbsorb.style.left = leftStr; }
       setWidth(hudHpAbsorb, absorbPct);
     }
     setWidth(hudEsFill, p.esMax > 0 ? Math.max(0, Math.min(100, (p.es / p.esMax) * 100)) : 0);
@@ -4761,8 +4887,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     setWidth(hudExpFill, Math.max(0, Math.min(100, (p.exp / p.expNext) * 100)));
 
-    setText(goldCountText, `${(p.gold || 0).toLocaleString()} Gold`);
-    if (shopPlayerGold) setText(shopPlayerGold, (p.gold || 0).toLocaleString());
+    const goldVal = p.gold || 0;
+    if (goldVal !== _lastGoldVal) {
+      _lastGoldVal = goldVal;
+      _lastGoldStr = goldVal.toLocaleString();
+    }
+    setText(goldCountText, `${_lastGoldStr} Gold`);
+    if (shopPlayerGold) setText(shopPlayerGold, _lastGoldStr);
 
     if (p.inventory) {
       const hpId = selectedPotion(p, 'health');
@@ -4778,66 +4909,99 @@ document.addEventListener('DOMContentLoaded', () => {
       const isGreaterMp = mpId === 'greater_mana_potion';
 
       if (slotHealthPotion) {
-        slotHealthPotion.classList.toggle('greater-potion', isGreaterHp);
+        if (slotHealthPotion.__isGreater !== isGreaterHp) {
+          slotHealthPotion.__isGreater = isGreaterHp;
+          slotHealthPotion.classList.toggle('greater-potion', isGreaterHp);
+        }
         setTitle(slotHealthPotion, `${isGreaterHp ? '★ Greater Health Potion (+75% HP)' : 'Health Potion (+45% HP)'} [x${hpCount}]\n• Click or ⇄ to Switch Size\n• Press [1] to Drink`);
       }
       if (slotManaPotion) {
-        slotManaPotion.classList.toggle('greater-potion', isGreaterMp);
+        if (slotManaPotion.__isGreater !== isGreaterMp) {
+          slotManaPotion.__isGreater = isGreaterMp;
+          slotManaPotion.classList.toggle('greater-potion', isGreaterMp);
+        }
         setTitle(slotManaPotion, `${isGreaterMp ? '★ Greater Mana Potion (+80% MP)' : 'Mana Potion (+50% MP)'} [x${mpCount}]\n• Click or ⇄ to Switch Size\n• Press [2] to Drink`);
       }
 
-      setText(document.getElementById('invHpCount'), hpCount);
-      setText(document.getElementById('invMpCount'), mpCount);
-      setText(document.getElementById('invGoldText'), (p.gold || 0).toLocaleString());
+      setText(_invHpCountEl, hpCount);
+      setText(_invMpCountEl, mpCount);
+      setText(_invGoldTextEl, _lastGoldStr);
       renderPotionSlotLabels(p);
     }
 
     // Job level bar and SP transform slot
     const jobPct = p.jobExpNext ? Math.max(0, Math.min(100, ((p.jobExp || 0) / p.jobExpNext) * 100)) : 0;
-    setText(document.getElementById('hudJobBadge'), `JOB ${p.jobLevel || 1}`);
-    setWidth(document.getElementById('hudJobFill'), jobPct);
+    setText(_hudJobBadgeEl, `JOB ${p.jobLevel || 1}`);
+    setWidth(_hudJobFillEl, jobPct);
     updateSpSlot(p);
-    if (statsModal && statsModal.style.display === 'flex') renderStatsPanel(p);
+    if (statsModal && statsModal.style.display === 'flex') {
+      const now = performance.now();
+      if (now - _lastStatsRenderAt >= 250) {
+        _lastStatsRenderAt = now;
+        renderStatsPanel(p);
+      }
+    }
   }
 
   // ---------------------------------------------------------------- SP cards
+  let _spCatalogRef = null;
+  const _spCardMap = new Map();
   function spCardDef(cardId) {
     if (!spCatalog || !cardId) return null;
-    for (const list of Object.values(spCatalog.cards)) {
-      const c = list.find(x => x.id === cardId);
-      if (c) return c;
-    }
-    return null;
-  }
-
-  function updateSpSlot(p) {
-    const slot = document.getElementById('slotSpCard');
-    const mobileSp = document.getElementById('mobileBtnSp');
-    const cardItem = p.equipment && p.equipment.sp;
-    const card = cardItem && spCardDef(cardItem.cardId);
-    [slot, mobileSp].forEach(el => {
-      if (!el) return;
-      el.classList.toggle('has-card', !!card);
-      el.classList.toggle('is-active', !!p.spTransformed);
-    });
-    // the T slot wears the equipped card's face; the plain card icon when there is none
-    const spIcon = document.getElementById('slotSpIcon');
-    if (spIcon && window.PixelIcons && PixelIcons.cardFaceUrl) {
-      const url = card ? PixelIcons.cardFaceUrl(card.id) : null;
-      if (url && spIcon.dataset.face !== card.id) {
-        delete spIcon.dataset.pxi; delete spIcon.dataset.pxiDone;
-        spIcon.innerHTML = `<img class="pxi sp-card-face" src="${url}" alt="" draggable="false">`;
-        spIcon.dataset.face = card.id;
-      } else if (!url && spIcon.dataset.face) {
-        spIcon.dataset.face = '';
-        spIcon.innerHTML = '';
-        spIcon.dataset.pxi = 'card';
+    if (_spCatalogRef !== spCatalog) {
+      _spCatalogRef = spCatalog;
+      _spCardMap.clear();
+      if (spCatalog.cards) {
+        for (const list of Object.values(spCatalog.cards)) {
+          for (let i = 0; i < list.length; i++) _spCardMap.set(list[i].id, list[i]);
+        }
       }
     }
-    if (slot && window.GameTooltip) {
-      GameTooltip.html(slot, () => card
-        ? `<div class="tip-text"><b style="color:${card.color}">${escapeHtml(card.name)}${cardItem.upgradeLevel ? ' +' + cardItem.upgradeLevel : ''}</b><br>${p.spTransformed ? 'Transformed - press T to revert' : 'Press T to transform'}${(p.jobLevel || 1) < card.jobReq ? `<br><span style="color:#ff6b6b">Requires Job Lv. ${card.jobReq}</span>` : ''}</div>`
-        : '<div class="tip-text"><b>SP Card</b><br>Equip an SP card in your inventory, then press T to transform.</div>');
+    return _spCardMap.get(cardId) || null;
+  }
+
+  const _slotSpCardEl = document.getElementById('slotSpCard');
+  const _mobileSpEl = document.getElementById('mobileBtnSp');
+  const _slotSpIconEl = document.getElementById('slotSpIcon');
+  let _lastSpSlotSig = null;
+
+  function updateSpSlot(p) {
+    const cardItem = p.equipment && p.equipment.sp;
+    const card = cardItem && spCardDef(cardItem.cardId);
+    const hasCard = !!card;
+    const transformed = !!p.spTransformed;
+    const upg = cardItem ? (cardItem.upgradeLevel || 0) : 0;
+    const jobReqMet = !card || (p.jobLevel || 1) >= card.jobReq;
+    const sig = `${card ? card.id : ''}|${upg}|${transformed ? 1 : 0}|${jobReqMet ? 1 : 0}`;
+    if (sig === _lastSpSlotSig) return;
+    _lastSpSlotSig = sig;
+
+    if (_slotSpCardEl) {
+      _slotSpCardEl.classList.toggle('has-card', hasCard);
+      _slotSpCardEl.classList.toggle('is-active', transformed);
+    }
+    if (_mobileSpEl) {
+      _mobileSpEl.classList.toggle('has-card', hasCard);
+      _mobileSpEl.classList.toggle('is-active', transformed);
+    }
+    // the T slot wears the equipped card's face; the plain card icon when there is none
+    if (_slotSpIconEl && window.PixelIcons && PixelIcons.cardFaceUrl) {
+      const url = card ? PixelIcons.cardFaceUrl(card.id) : null;
+      if (url && _slotSpIconEl.dataset.face !== card.id) {
+        delete _slotSpIconEl.dataset.pxi; delete _slotSpIconEl.dataset.pxiDone;
+        _slotSpIconEl.innerHTML = `<img class="pxi sp-card-face" src="${url}" alt="" draggable="false">`;
+        _slotSpIconEl.dataset.face = card.id;
+      } else if (!url && _slotSpIconEl.dataset.face) {
+        _slotSpIconEl.dataset.face = '';
+        _slotSpIconEl.innerHTML = '';
+        _slotSpIconEl.dataset.pxi = 'card';
+      }
+    }
+    if (_slotSpCardEl && window.GameTooltip) {
+      const tipHtml = card
+        ? `<div class="tip-text"><b style="color:${card.color}">${escapeHtml(card.name)}${upg ? ' +' + upg : ''}</b><br>${transformed ? 'Transformed - press T to revert' : 'Press T to transform'}${!jobReqMet ? `<br><span style="color:#ff6b6b">Requires Job Lv. ${card.jobReq}</span>` : ''}</div>`
+        : '<div class="tip-text"><b>SP Card</b><br>Equip an SP card in your inventory, then press T to transform.</div>';
+      GameTooltip.html(_slotSpCardEl, tipHtml);
     }
   }
 
@@ -7710,9 +7874,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const mode = portal ? 'portal' : 'door';
     const label = portal ? portalLabel(portal) : `Choose: ${DOOR_LABELS[door.icon] || 'Path'}`;
-    portalPrompt.dataset.mode = mode;
-    if (portalPromptText.textContent !== label) portalPromptText.textContent = label;
-    if (portalPromptKey) portalPromptKey.textContent = mode === 'portal' ? 'F' : 'WALK';
+    if (portalPrompt.dataset.mode !== mode) portalPrompt.dataset.mode = mode;
+    setText(portalPromptText, label);
+    if (portalPromptKey) setText(portalPromptKey, mode === 'portal' ? 'F' : 'WALK');
     if (portalPrompt.style.display !== 'inline-flex') portalPrompt.style.display = 'inline-flex';
   }
   if (portalPrompt) portalPrompt.addEventListener('click', (e) => {
@@ -7727,6 +7891,32 @@ document.addEventListener('DOMContentLoaded', () => {
     usePortal();
   });
 
+  let _cachedTownObsRef = null;
+  let _cachedTownNpcs = null;
+  function getTownNpcs(townObstacles) {
+    if (_cachedTownObsRef === townObstacles && _cachedTownNpcs) return _cachedTownNpcs;
+    _cachedTownObsRef = townObstacles;
+    let merchant = null, brom = null, valka = null, dungeonPortal = null, personalChest = null, james = null, jerry = null;
+    for (let i = 0; i < townObstacles.length; i++) {
+      const o = townObstacles[i];
+      if (o.id === 'npc_merchant') merchant = o;
+      else if (o.id === 'npc_blacksmith') brom = o;
+      else if (o.id === 'npc_enchanter') valka = o;
+      else if (o.id === 'portal_dungeon') dungeonPortal = o;
+      else if (o.id === 'npc_treasurer' || o.type === 'treasurer') personalChest = o;
+      else if (o.id === 'npc_james') james = o;
+      else if (o.id === 'npc_jerry') jerry = o;
+    }
+    _cachedTownNpcs = {
+      merchant: merchant || { x: 16.2, y: 19.6 },
+      brom: brom || { x: 16.2, y: 23.4 },
+      valka: valka || { x: 23.8, y: 23.4 },
+      dungeonPortal: dungeonPortal || { x: 37.2, y: 20.5 },
+      personalChest, james, jerry
+    };
+    return _cachedTownNpcs;
+  }
+
   function updateMobileContextualInteract() {
     if (!mobileBtnInteract || !localPlayer) return;
 
@@ -7734,23 +7924,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (localPlayer.zone === 'town') {
       const townObstacles = (gameState.map && gameState.map.obstacles) || [];
-      const merchant = townObstacles.find(o => o.id === 'npc_merchant') || { x: 16.2, y: 19.6 };
-      const brom = townObstacles.find(o => o.id === 'npc_blacksmith') || { x: 16.2, y: 23.4 };
+      const npcs = getTownNpcs(townObstacles);
+      const px = localPlayer.x, py = localPlayer.y;
 
-      const distOlaf = Math.hypot(merchant.x - localPlayer.x, merchant.y - localPlayer.y);
-      const distBrom = Math.hypot(brom.x - localPlayer.x, brom.y - localPlayer.y);
-      const valka = townObstacles.find(o => o.id === 'npc_enchanter') || { x: 23.8, y: 23.4 };
-      const distValka = Math.hypot(valka.x - localPlayer.x, valka.y - localPlayer.y);
-      const dungeonPortal = townObstacles.find(o => o.id === 'portal_dungeon') || { x: 37.2, y: 20.5 };
-      const distDungeon = Math.hypot(dungeonPortal.x - localPlayer.x, dungeonPortal.y - localPlayer.y);
-      const distFrost = Math.hypot(16.5 - localPlayer.x, 16.5 - localPlayer.y);
+      const distOlaf = Math.hypot(npcs.merchant.x - px, npcs.merchant.y - py);
+      const distBrom = Math.hypot(npcs.brom.x - px, npcs.brom.y - py);
+      const distValka = Math.hypot(npcs.valka.x - px, npcs.valka.y - py);
+      const distDungeon = Math.hypot(npcs.dungeonPortal.x - px, npcs.dungeonPortal.y - py);
+      const distFrost = Math.hypot(16.5 - px, 16.5 - py);
 
-      const personalChest = townObstacles.find(o => o.id === 'npc_treasurer' || o.type === 'treasurer');
-      const distChest = personalChest ? Math.hypot(personalChest.x - localPlayer.x, personalChest.y - localPlayer.y) : Infinity;
-      const james = townObstacles.find(o => o.id === 'npc_james');
-      const distJames = james ? Math.hypot(james.x - localPlayer.x, james.y - localPlayer.y) : Infinity;
-      const jerry = townObstacles.find(o => o.id === 'npc_jerry');
-      const distJerry = jerry ? Math.hypot(jerry.x - localPlayer.x, jerry.y - localPlayer.y) : Infinity;
+      const distChest = npcs.personalChest ? Math.hypot(npcs.personalChest.x - px, npcs.personalChest.y - py) : Infinity;
+      const distJames = npcs.james ? Math.hypot(npcs.james.x - px, npcs.james.y - py) : Infinity;
+      const distJerry = npcs.jerry ? Math.hypot(npcs.jerry.x - px, npcs.jerry.y - py) : Infinity;
       if (distJerry <= 3) {
         targetInteract = {
           icon: 'attr_roller',
@@ -8147,6 +8332,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // Cached state for hot-loop aura toggle & contextual prompt throttling
+  let _lastAuraRef = null;
+  let _lastAuraEqRef = null;
+  const _auraSet = new Set();
+  const _EMPTY_OBJ = {};
+  const _auraSlots = [
+    { slot: 'slot1', el1: slotSkill1, el2: mobileBtnSkill1 },
+    { slot: 'slot2', el1: slotSkill2, el2: mobileBtnSkill2 },
+    { slot: 'slot3', el1: slotSkill3, el2: mobileBtnSkill3 }
+  ];
+  let _lastPromptCheckAt = 0;
+
   // Main Render Loop (with Target FPS throttling for low-end hardware)
   function gameLoop(currentTime) {
     if (frameInterval > 0) {
@@ -8218,15 +8415,28 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     updateUltSlot();
 
-    // Toggled blood auras light up their hotbar slots
+    // Toggled blood auras light up their hotbar slots (only recompute when toggles/equippedSkills change)
     if (localPlayer) {
-      // ticks send a list; a raw 'player_updated' object holds the server's map
-      const auras = localPlayer.spToggles || [];
-      const on = new Set(Array.isArray(auras) ? auras.map(a => a.id) : Object.keys(auras));
-      const eq = localPlayer.equippedSkills || {};
-      for (const [slot, els] of [['slot1', [slotSkill1, mobileBtnSkill1]], ['slot2', [slotSkill2, mobileBtnSkill2]], ['slot3', [slotSkill3, mobileBtnSkill3]]]) {
-        const active = on.has(eq[slot]);
-        for (const el of els) if (el && el.classList.contains('is-toggled') !== active) el.classList.toggle('is-toggled', active);
+      const auras = localPlayer.spToggles;
+      const eq = localPlayer.equippedSkills;
+      if (auras !== _lastAuraRef || eq !== _lastAuraEqRef) {
+        _lastAuraRef = auras;
+        _lastAuraEqRef = eq;
+        _auraSet.clear();
+        if (auras) {
+          if (Array.isArray(auras)) {
+            for (let i = 0; i < auras.length; i++) _auraSet.add(auras[i].id);
+          } else {
+            for (const k in auras) _auraSet.add(k);
+          }
+        }
+        const eqObj = eq || _EMPTY_OBJ;
+        for (let i = 0; i < _auraSlots.length; i++) {
+          const pair = _auraSlots[i];
+          const active = _auraSet.has(eqObj[pair.slot]);
+          if (pair.el1 && pair.el1.classList.contains('is-toggled') !== active) pair.el1.classList.toggle('is-toggled', active);
+          if (pair.el2 && pair.el2.classList.contains('is-toggled') !== active) pair.el2.classList.toggle('is-toggled', active);
+        }
       }
     }
 
@@ -8243,28 +8453,35 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Contextual interaction detection for mobile, and the portal button
-    updateMobileContextualInteract();
-    updatePortalPrompt();
+    // Contextual interaction detection for mobile, and the portal button (throttled to ~10Hz)
+    if (currentTime - _lastPromptCheckAt >= 100) {
+      _lastPromptCheckAt = currentTime;
+      updateMobileContextualInteract();
+      updatePortalPrompt();
+    }
 
     // Smooth entity position interpolation (0.35 per 60 fps frame, scaled by
     // dt so heroes and mobs don't trail behind on slow machines)
     const lerpFactor = 1 - Math.pow(0.65, dt * 60);
-    if (gameState.players) {
-      gameState.players.forEach(p => {
+    const players = gameState.players;
+    if (players) {
+      for (let i = 0; i < players.length; i++) {
+        const p = players[i];
         if (p.targetX !== undefined) {
           p.x += (p.targetX - p.x) * lerpFactor;
           p.y += (p.targetY - p.y) * lerpFactor;
         }
-      });
+      }
     }
-    if (gameState.mobs) {
-      gameState.mobs.forEach(m => {
+    const mobs = gameState.mobs;
+    if (mobs) {
+      for (let i = 0; i < mobs.length; i++) {
+        const m = mobs[i];
         if (m.targetX !== undefined) {
           m.x += (m.targetX - m.x) * lerpFactor;
           m.y += (m.targetY - m.y) * lerpFactor;
         }
-      });
+      }
     }
 
     try {
