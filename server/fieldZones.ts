@@ -464,6 +464,27 @@ function nearObstacles(grid: any, x: any, y: any) {
   return out;
 }
 
+// Zero-allocation collision check against the 5x5 tile neighborhood around (x, y)
+function hasNearObstacleCollision(grid: any, x: number, y: number, radius: number): boolean {
+  const tx = Math.floor(x), ty = Math.floor(y);
+  for (let dy = -2; dy <= 2; dy++) {
+    const rowBase = (ty + dy) * 4096 + tx;
+    for (let dx = -2; dx <= 2; dx++) {
+      const list = grid.get(rowBase + dx);
+      if (!list) continue;
+      for (let i = 0; i < list.length; i++) {
+        const o = list[i];
+        if (o.destroyed) continue;
+        const r = radius + (o.radius || 0.65);
+        const odx = o.x - x;
+        const ody = o.y - y;
+        if (odx * odx + ody * ody < r * r) return true;
+      }
+    }
+  }
+  return false;
+}
+
 // Mob roster for a zone: natural packs (3-5 mobs clustered together), roaming loners,
 // Rare Elite guardians at side clearings, and the Zone Boss staged in its Boss Arena.
 function buildFieldMobs(zone: any, map: any) {
@@ -569,8 +590,8 @@ function buildFieldMobs(zone: any, map: any) {
   return defs;
 }
 
-export { FIELD_ZONES, FIELD_ZONE_BY_ID, FIELD_TILES, FIELD_MID, generateFieldMap, buildFieldMobs, mobStats, fieldObstacleGrid, nearObstacles };
+export { FIELD_ZONES, FIELD_ZONE_BY_ID, FIELD_TILES, FIELD_MID, generateFieldMap, buildFieldMobs, mobStats, fieldObstacleGrid, nearObstacles, hasNearObstacleCollision };
 export default FIELD_ZONES;
-module.exports = { FIELD_ZONES, FIELD_ZONE_BY_ID, FIELD_TILES, FIELD_MID, generateFieldMap, buildFieldMobs, mobStats, fieldObstacleGrid, nearObstacles };
+module.exports = { FIELD_ZONES, FIELD_ZONE_BY_ID, FIELD_TILES, FIELD_MID, generateFieldMap, buildFieldMobs, mobStats, fieldObstacleGrid, nearObstacles, hasNearObstacleCollision };
 
 
