@@ -608,6 +608,8 @@
       let action = 'idle', idx = PH.loopIndex(cls, 'idle', t);
       if (p.isDead) { action = 'death'; idx = PH.meta(cls, 'death').frames - 1; }
       else if (p.isMoving) { action = 'run'; idx = PH.loopIndex(cls, 'run', t); }
+      // first person never shows the local hero's own swing pose (the body fades
+      // out as the camera reaches the eyes), so a walking hero simply runs
       const seen = facingSeenFrom(p.facing || 'S', camYaw);
       const img = this.r2d.heroFrameFor(p, HERO_VIEW[seen] || 'S', action, idx);
       return { img, ax: PH.AX || 40, ay: PH.AY || 66, flip: FLIPPED.has(seen), top: ((PH.AY || 66) - 16) * TEXEL };
@@ -638,67 +640,103 @@
     updateSprites(gameState, localId, e, camYaw) {
       const now = performance.now();
       this.frameNo = (this.frameNo || 0) + 1;
+      const setWorld = (s, x, y) => {
+        const w = s.sprite.userData.world;
+        if (w) { w.x = x; w.y = y; }
+        else s.sprite.userData.world = { x, y };
+      };
+      const me = this.me;
+      const maxD = (this.fogFar || 45) + 12;
+      const maxD2 = maxD * maxD;
 
       for (const p of gameState.players || []) {
         if (p.zone && gameState.zone && p.zone !== gameState.zone) continue;
         const isSelf = p.id === localId;
         // our own body fades out as the camera reaches our eyes
         if (isSelf && e > 0.82) continue;
+        if (!isSelf && me) {
+          const dx = p.x - me.x, dy = p.y - me.y;
+          if (dx * dx + dy * dy > maxD2) continue;
+        }
         const f = this.heroFrame(p, camYaw, now);
         if (!f || !f.img) continue;
         const s = this.spriteFor('p:' + p.id, 1);
         this.placeFrame(s, f.img, f.ax, f.ay, p.x, p.y, 1, f.flip);
-        s.sprite.userData.world = { x: p.x, y: p.y };
+        setWorld(s, p.x, p.y);
         s.sprite.userData.self = isSelf;
         if (!isSelf && p.maxHp) this.hpBar('ph:' + p.id, clamp(p.hp / p.maxHp, 0, 1), p.x, p.y, f.top, '#4ade80');
       }
 
       for (const m of gameState.mobs || []) {
         if (m.state === 'dead') continue;
+        if (me && !m.isBoss) {
+          const dx = m.x - me.x, dy = m.y - me.y;
+          if (dx * dx + dy * dy > maxD2) continue;
+        }
         const f = this.mobFrame(m, camYaw, now);
         if (!f) continue;
         const scale = m.scale || 1;
         const s = this.spriteFor('m:' + m.id, 1);
         this.placeFrame(s, f.img, f.ax, f.ay, m.x, m.y, scale, f.flip);
-        s.sprite.userData.world = { x: m.x, y: m.y };
+        setWorld(s, m.x, m.y);
         if (m.maxHp) this.hpBar('mh:' + m.id, clamp(m.hp / m.maxHp, 0, 1), m.x, m.y, f.top * scale, m.isBoss ? '#f59e0b' : '#ef4444');
       }
 
       if (window.PixelMobs) {
         for (const c of gameState.chests || []) {
+          if (me) {
+            const dx = c.x - me.x, dy = c.y - me.y;
+            if (dx * dx + dy * dy > maxD2) continue;
+          }
           const img = window.PixelMobs.chestFrame(c.isGold, c.opened);
           const s = this.spriteFor('c:' + c.id, 1);
           // chests are drawn 1 texel per screen px (not hero scale)
           this.placeFrame(s, img, img.anchorX, img.anchorY, c.x, c.y, 1 / 0.92, false);
-          s.sprite.userData.world = { x: c.x, y: c.y };
+          setWorld(s, c.x, c.y);
         }
         const time = this.r2d.animations ? this.r2d.animations.time : now / 1000;
         for (const { obs, keeper } of this.keepers || []) {
+          if (me) {
+            const dx = obs.x - me.x, dy = obs.y - me.y;
+            if (dx * dx + dy * dy > maxD2) continue;
+          }
           const img = window.PixelMobs.npcFrame(keeper.npc, time + (obs.variant || 0) * 1.37, obs.variant || 0, keeper.view);
           const s = this.spriteFor('k:' + obs.id + ':' + obs.x + ':' + obs.y, 1);
           const tile = 32 * Math.SQRT2;
           const kx = obs.x + keeper.x / tile, ky = obs.y + keeper.z / tile;
           this.placeFrame(s, img, img.anchorX, img.anchorY, kx, ky, keeper.scale || 1, !!keeper.flip);
-          s.sprite.userData.world = { x: obs.x, y: obs.y };
+          setWorld(s, obs.x, obs.y);
         }
       }
 
+      // Share two cached textures for gold vs item drops instead of creating a canvas/texture per drop
+      const itemTex = (isGold) => {
+        const key = isGold ? '_goldItemTex' : '_lootItemTex';
+        if (this[key]) return this[key];
+        const c = document.createElement('canvas');
+        c.width = 8; c.height = 8;
+        const g = c.getContext('2d');
+        g.fillStyle = isGold ? '#facc15' : '#e9d5ff';
+        g.beginPath(); g.moveTo(4, 0); g.lineTo(8, 4); g.lineTo(4, 8); g.lineTo(0, 4); g.fill();
+        g.fillStyle = '#fff'; g.fillRect(3, 2, 2, 2);
+        return (this[key] = this.texture(c));
+      };
       for (const it of gameState.groundItems || []) {
+        if (me) {
+          const dx = it.x - me.x, dy = it.y - me.y;
+          if (dx * dx + dy * dy > maxD2) continue;
+        }
         const s = this.spriteFor('i:' + it.id, 1);
-        if (!s.canvas) {
-          s.canvas = document.createElement('canvas');
-          s.canvas.width = 8; s.canvas.height = 8;
-          const g = s.canvas.getContext('2d');
-          g.fillStyle = it.type === 'gold' ? '#facc15' : '#e9d5ff';
-          g.beginPath(); g.moveTo(4, 0); g.lineTo(8, 4); g.lineTo(4, 8); g.lineTo(0, 4); g.fill();
-          g.fillStyle = '#fff'; g.fillRect(3, 2, 2, 2);
-          s.sprite.material.map = this.texture(s.canvas);
+        const tex = itemTex(it.type === 'gold');
+        if (s.sprite.material.map !== tex) {
+          s.sprite.material.map = tex;
           s.sprite.material.fog = false;
+          s.sprite.material.needsUpdate = true;
         }
         s.sprite.scale.set(0.2, 0.2, 1);
         s.sprite.center.set(0.5, 0.5);
         s.sprite.position.set(it.x, 0.3 + Math.sin(now / 250 + it.x) * 0.06, it.y);
-        s.sprite.userData.world = { x: it.x, y: it.y };
+        setWorld(s, it.x, it.y);
         s.sprite.visible = true;
       }
 
@@ -713,6 +751,10 @@
         } else {
           v.sprite.visible = false;
         }
+      }
+      // prune stale mob animation state entries periodically
+      if (this.mobState && this.mobState.size > 120 && (this.frameNo & 127) === 0) {
+        for (const [id, st] of this.mobState) if (now - st.seen > 15000) this.mobState.delete(id);
       }
     }
 
@@ -745,12 +787,19 @@
     updateParticles() {
       const anim = this.r2d.animations;
       const list = (anim && anim.particles) || [];
+      const colCache = this._pColCache || (this._pColCache = new Map());
       let n = 0;
       const push = (x, h, y, col, k) => {
         if (n >= this.pMax) return;
         this.pPos[n * 3] = x; this.pPos[n * 3 + 1] = h; this.pPos[n * 3 + 2] = y;
-        try { this.tmpColor.set(col); } catch (_) { this.tmpColor.set('#ffffff'); }
-        this.pCol[n * 3] = this.tmpColor.r * k; this.pCol[n * 3 + 1] = this.tmpColor.g * k; this.pCol[n * 3 + 2] = this.tmpColor.b * k;
+        let rgb = colCache.get(col);
+        if (!rgb) {
+          if (colCache.size > 256) colCache.clear();
+          try { this.tmpColor.set(col); } catch (_) { this.tmpColor.set('#ffffff'); }
+          rgb = [this.tmpColor.r, this.tmpColor.g, this.tmpColor.b];
+          colCache.set(col, rgb);
+        }
+        this.pCol[n * 3] = rgb[0] * k; this.pCol[n * 3 + 1] = rgb[1] * k; this.pCol[n * 3 + 2] = rgb[2] * k;
         n++;
       };
       for (const p of list) {
@@ -767,8 +816,11 @@
       }
       const geo = this.points.geometry;
       geo.setDrawRange(0, n);
-      geo.attributes.position.needsUpdate = true;
-      geo.attributes.color.needsUpdate = true;
+      if (n > 0 || this._lastPCount > 0) {
+        geo.attributes.position.needsUpdate = true;
+        geo.attributes.color.needsUpdate = true;
+      }
+      this._lastPCount = n;
     }
 
     // ---------------------------------------------------------------- hud
@@ -790,24 +842,29 @@
 
       // floating combat text, projected from the world into this view
       const anim = this.r2d.animations;
-      const v = new THREE.Vector3();
-      if (anim && anim.floatingTexts) {
+      const v = this._hudVec || (this._hudVec = new THREE.Vector3());
+      const camPos = this.camera.position;
+      if (anim && anim.floatingTexts && anim.floatingTexts.length) {
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.lineJoin = 'round';
+        g.lineWidth = 3;
+        g.strokeStyle = 'rgba(0,0,0,0.85)';
+        const fadeE = clamp((e - 0.5) * 2, 0, 1);
+        let lastSize = -1;
         for (const ft of anim.floatingTexts) {
+          const dx = ft.x - camPos.x, dy = 1.5 - camPos.y, dz = ft.y - camPos.z;
+          const dist2 = dx * dx + dy * dy + dz * dz;
+          if (dist2 > 900) continue;
           v.set(ft.x, 1.5, ft.y).project(this.camera);
           if (v.z > 1 || v.z < -1) continue;
-          const dist = this.camera.position.distanceTo(new THREE.Vector3(ft.x, 1.5, ft.y));
-          if (dist > 30) continue;
+          const dist = Math.sqrt(dist2);
           const sx = (v.x * 0.5 + 0.5) * w + (ft.screenOffsetX || 0);
           const sy = (-v.y * 0.5 + 0.5) * h + (ft.screenOffsetY || 0);
           const size = Math.round(clamp((ft.size || 16) * 4 / Math.max(2, dist), 10, 40));
-          g.font = `${size}px "DotGothic16", monospace`;
+          if (size !== lastSize) { g.font = `${size}px "DotGothic16", monospace`; lastSize = size; }
           const a = clamp(ft.life / ((ft.maxLife || 1) * 0.3), 0, 1);
-          g.globalAlpha = a * clamp((e - 0.5) * 2, 0, 1);
-          g.lineWidth = 3;
-          g.strokeStyle = 'rgba(0,0,0,0.85)';
+          g.globalAlpha = a * fadeE;
           g.strokeText(ft.text, sx, sy);
           g.fillStyle = ft.color || '#fff';
           g.fillText(ft.text, sx, sy);
@@ -880,11 +937,17 @@
         this.buildWorld(map);
         if (this.isoFx) this.isoFx.clear();
         this.propKey = null;
-        for (const v of this.sprites.values()) { this.spriteGroup.remove(v.sprite); v.sprite.material.dispose(); }
+        for (const v of this.sprites.values()) {
+          this.spriteGroup.remove(v.sprite);
+          if (v.canvas && v.sprite.material.map) v.sprite.material.map.dispose();
+          v.sprite.material.dispose();
+        }
         this.sprites.clear();
+        if (this.mobState) this.mobState.clear();
       }
       const sealed = this.r2d.sealedDoorTiles ? this.r2d.sealedDoorTiles(map) : null;
-      const propKey = (map.obstacles ? map.obstacles.length : 0) + '|' + (sealed ? [...sealed].join(';') : '');
+      const obsLen = map.obstacles ? map.obstacles.length : 0;
+      const propKey = (sealed && sealed.size) ? (obsLen + '|' + [...sealed].join(';')) : obsLen;
       if (this.propKey !== propKey || this.propObs !== map.obstacles) {
         this.propKey = propKey;
         this.propObs = map.obstacles;
@@ -900,7 +963,7 @@
 
       const yaw = ISO_YAW + this.yawOffset * e;
       const pitch = lerp(ISO_PITCH, this.pitch, e);
-      const fwd = new THREE.Vector3(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch));
+      const fwd = (this._fwdVec || (this._fwdVec = new THREE.Vector3())).set(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch));
 
       const zoom = cam2d.zoom || 1;
       const isoHeight = h / (TILE_PX * zoom);                         // tiles visible top to bottom in the iso view
@@ -911,7 +974,7 @@
       const bob = this.settled && me.isMoving ? Math.sin(performance.now() / 95) * 0.035 : 0;
       const eyeH = lerp(0.45, EYE + bob, e);
 
-      const look = new THREE.Vector3(px, eyeH, py).addScaledVector(fwd, LOOK * e);
+      const look = (this._lookVec || (this._lookVec = new THREE.Vector3())).set(px, eyeH, py).addScaledVector(fwd, LOOK * e);
       this.camera.position.copy(look).addScaledVector(fwd, -dist);
       this.camera.fov = 2 * Math.atan(visH / 2 / dist) * 180 / Math.PI;
       this.camera.near = Math.max(0.05, dist - 60 > 1 ? dist - 60 : 0.05);

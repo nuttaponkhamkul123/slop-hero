@@ -195,7 +195,10 @@
 
   function modalVisible(id) {
     const el = document.getElementById(id);
-    return !!el && getComputedStyle(el).display !== 'none';
+    if (!el) return false;
+    if (el.style.display === 'none') return false;
+    if (el.style.display === 'flex' || el.style.display === 'block') return true;
+    return getComputedStyle(el).display !== 'none';
   }
 
   function syncRails() {
@@ -269,11 +272,22 @@
 
   window.UXHubs = {
     init: initHubs,
-    // Reopen the wing where you left off
+    // Reopen the wing where you left off (or close it if already open)
     openLast(hubId) {
-      const pane = lastPaneFor(hubId || 'character');
+      const id = hubId || 'character';
+      const hub = HUBS.find((h) => h.id === id);
+      if (hub) {
+        for (const modalId of Object.keys(hub.modals)) {
+          if (modalVisible(modalId)) {
+            const el = document.getElementById(modalId);
+            if (el) el.style.display = 'none';
+            return true;
+          }
+        }
+      }
+      const pane = lastPaneFor(id);
       if (!pane) return false;
-      const target = paneByPane[`${hubId || 'character'}:${pane}`];
+      const target = paneByPane[`${id}:${pane}`];
       if (!target) return false;
       openPane(target.modalId, target.hubId, target.pane);
       return true;

@@ -467,7 +467,8 @@
         const rp = l.r * TILE_PX * z;
         if (s.x < -rp || s.x > W + rp || s.y < -rp / 2 || s.y > H + rp / 2) return;
         const flick = l.steady || simple ? 1 : 1 + 0.05 * Math.sin(t * 9 + l.seed) + 0.03 * Math.sin(t * 23 + l.seed * 1.7);
-        out.push({ x: l.x, y: l.y, r: l.r * flick, s: l.s, col: l.col, sx: s.x, sy: s.y });
+        const r = l.r * flick;
+        out.push({ x: l.x, y: l.y, r, r2: r * r, s: l.s, col: l.col, sx: s.x, sy: s.y });
       };
       for (const l of this.staticLights) add(l);
       for (const p of (gameState && gameState.players) || []) {
@@ -483,9 +484,13 @@
     darknessAt(x, y) {
       if (this.lightingOff) return 0;
       let lit = 0;
-      for (const l of this.frameLights) {
-        const d = Math.hypot(x - l.x, y - l.y);
-        if (d >= l.r) continue;
+      const lights = this.frameLights;
+      for (let i = 0; i < lights.length; i++) {
+        const l = lights[i];
+        const dx = x - l.x, dy = y - l.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= l.r2) continue;
+        const d = Math.sqrt(d2);
         const k = Math.pow(1 - d / l.r, 1.3) * l.s * 1.3;
         if (k > lit) lit = k;
       }
@@ -508,16 +513,16 @@
       const lights = this.gatherLights(R, gameState, localPlayerId, simple);
       const W = R.viewW, H = R.viewH, z = R.camera.zoom, q = simple ? 0.125 : 0.25;
       const lw = Math.ceil(W * q), lh = Math.ceil(H * q);
-      const layer = (c) => {
+      const layer = (c, ctxKey) => {
         if (c.width !== lw || c.height !== lh) { c.width = lw; c.height = lh; }
-        const g = c.getContext('2d');
+        const g = this[ctxKey] || (this[ctxKey] = c.getContext('2d'));
         g.globalAlpha = 1;
         g.globalCompositeOperation = 'source-over';
         g.clearRect(0, 0, lw, lh);
         return g;
       };
 
-      const g = layer(this.canvas);
+      const g = layer(this.canvas, '_canvasCtx');
       const [dr, dg, db] = this.T.dark;
       g.fillStyle = `rgba(${dr}, ${dg}, ${db}, ${this.T.darkness})`;
       g.fillRect(0, 0, lw, lh);
@@ -534,7 +539,7 @@
       }
 
       if (!this.glowCanvas) this.glowCanvas = document.createElement('canvas');
-      const gl = layer(this.glowCanvas);
+      const gl = layer(this.glowCanvas, '_glowCtx');
       gl.globalCompositeOperation = 'lighter';
       for (const l of lights) stamp(gl, glowBlob(l.col || this.T.light), l.sx * q, l.sy * q, l.r * TILE_PX * z * 0.75 * q, 0.22 * l.s);
 
@@ -562,13 +567,14 @@
       const M = MOTES[this.T.mote] || MOTES.dust;
       const [mr, mg, mb] = M.col;
       const p = Math.max(1, Math.round(1.2 * z));
+      ctx.fillStyle = `rgb(${mr}, ${mg}, ${mb})`;
       for (const m of this.motes) {
         const s = Isometric.worldToScreen(m.x, m.y, m.z, R.camera, W, H);
         if (s.x < 0 || s.y < 0 || s.x > W || s.y > H) continue;
         const k = m.age / m.life;
         const fade = Math.min(1, k * 5, (1 - k) * 4);
         const tw = this.T.mote === 'star' ? 0.5 + 0.5 * Math.sin(t * 6 + m.phase * 3) : 0.75 + 0.25 * Math.sin(t * 3 + m.phase);
-        ctx.fillStyle = `rgba(${mr}, ${mg}, ${mb}, ${0.75 * fade * tw})`;
+        ctx.globalAlpha = 0.75 * fade * tw;
         const x = Math.round(s.x), y = Math.round(s.y);
         if (this.T.mote === 'drip') ctx.fillRect(x, y, p, p * 3);
         else ctx.fillRect(x, y, p, p);

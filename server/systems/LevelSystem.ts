@@ -138,6 +138,9 @@ export class LevelSystem {
 
   awardExp(player: Player, amount: any) {
     if (player.level >= 150) return;
+    if (player.fieldShrineBuff && player.fieldShrineBuff.kind === 'fortune' && player.fieldShrineBuff.expiresAt > Date.now()) {
+      amount = Math.round(amount * 1.35);
+    }
     if (player.dungeonRun && !player.dungeonRun.cleared) player.dungeonRun.exp = (player.dungeonRun.exp || 0) + amount;
     player.exp += amount;
     this.gs.emitZone(player.zone, 'floating_text', { x: player.x, y: player.y - 1.0, text: `+${amount} EXP`, color: '#a855f7' });

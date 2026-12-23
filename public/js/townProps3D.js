@@ -907,6 +907,16 @@
     return { root };
   };
 
+  BUILDERS.torch = () => {
+    const root = new THREE.Group();
+    cyl(root, 5.5, 7, 5, '#64748b', 0, 0, 0, 8);
+    cyl(root, 1.8, 2.2, 26, '#2c3038', 0, 5, 0, 8);
+    cyl(root, 3.2, 3.2, 2.5, '#3a3f47', 0, 18, 0, 8);
+    cyl(root, 8.5, 4.2, 8, '#2c3038', 0, 31, 0, 8);
+    cyl(root, 7.2, 7.2, 2, glow('#f97316', 1.2), 0, 38, 0, 8);
+    return { root };
+  };
+
   BUILDERS.crates = (variant = 0) => {
     const root = new THREE.Group();
     const crate = (x, y, z, s) => {
@@ -984,6 +994,164 @@
     box(root, 2.2, 19.5, 17.2, '#facc15', 7, 0, 0);
     box(root, 4, 5, 1.2, '#facc15', 0, 11, 8.4);
     box(root, 1.6, 2, 0.4, '#1e293b', 0, 11, 9.1);
+    return { root };
+  };
+
+  // ---- Hexagon Treasury (walk-in personal storage building, styled in the town's medieval palette) ----
+  const TREASURY_R_3D = 2.4 * TILE;
+  function buildTreasuryHex(interior) {
+    const root = new THREE.Group();
+    const R = TREASURY_R_3D;
+    const F = 6, WALL_H = 54, T = 5;
+    const plaster = HOUSE_PLASTER[0]; // '#f1e4c4' warm cream plaster
+    const roofCol = HOUSE_ROOFS[0];   // '#a8402f' warm terracotta tile roof
+    const brass = '#c9a14a';          // aged muted gold/brass trim
+
+    // Hexagonal stone plinth / floor (rotation.y = 0 aligns flat faces on +x/-x, facing right toward the fountain)
+    cyl(root, R + 3, R + 5, F, hmat(STONE_DK), 0, 0, 0, 6);
+    if (interior) {
+      cyl(root, R - 1, R - 1, 1.5, hmat('#7a4e2a'), 0, F, 0, 6);
+      cyl(root, R * 0.56, R * 0.56, 0.8, hmat('#8f3326'), 0, F + 1.5, 0, 6);
+      cyl(root, R * 0.45, R * 0.45, 0.9, hmat(brass), 0, F + 1.5, 0, 6);
+    } else {
+      cyl(root, R - 1, R - 1, 1.5, hmat(STONE), 0, F, 0, 6);
+    }
+
+    // 6 hexagon vertices (pointy-top in x,z: edge 5 is +x East/right facing the fountain)
+    const verts = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3 + Math.PI / 6;
+      verts.push([Math.cos(a) * R, Math.sin(a) * R]);
+    }
+    const addWallSeg = (x0, z0, x1, z1, h, col, withWindow) => {
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      const ang = Math.atan2(z1 - z0, x1 - x0);
+      const g = new THREE.Group();
+      g.position.set((x0 + x1) / 2, F, (z0 + z1) / 2);
+      g.rotation.y = -ang;
+      box(g, len, h, T, hmat(col), 0, 0, 0);
+      // Stone splash band at bottom & dark oak timber beam at top & mid-wall
+      box(g, len + 0.6, 7, T + 0.8, hmat(STONE), 0, 0, 0);
+      box(g, len + 1, 3.5, T + 1, hmat(TIMBER), 0, h - 3.5, 0);
+      if (h > 20) box(g, len + 0.6, 2.6, T + 0.8, hmat(TIMBER), 0, h * 0.48, 0);
+      if (withWindow && h > 30) {
+        box(g, 14, 14, T + 1.2, hmat('#9fd3f0'), 0, 22, 0);
+        box(g, 16, 2.2, T + 1.6, hmat(TIMBER), 0, 20, 0);
+        box(g, 16, 2.2, T + 1.6, hmat(TIMBER), 0, 36, 0);
+      }
+      root.add(g);
+    };
+    // Corner oak timber posts
+    for (let i = 0; i < 6; i++) {
+      const h = interior && (i === 0 || i === 1 || i === 5) ? 14 : WALL_H + 2;
+      cyl(root, 4.2, 4.6, h, hmat(TIMBER), verts[i][0], F, verts[i][1], 6);
+    }
+    // 6 walls: in interior mode, front/street-side walls are low stubs so hero & treasurer stay visible
+    for (let i = 0; i < 6; i++) {
+      const [x0, z0] = verts[i], [x1, z1] = verts[(i + 1) % 6];
+      const isFront = i === 5;
+      const isBack = i === 2 || i === 3 || i === 4;
+      const h = interior ? (isBack ? WALL_H : 12) : WALL_H;
+      if (isFront) {
+        const doorW = 1.3 * TILE;
+        const minZ = Math.min(z0, z1), maxZ = Math.max(z0, z1);
+        const g0 = -doorW / 2, g1 = doorW / 2;
+        if (g0 > minZ) addWallSeg(x0, minZ, x0, g0, h, plaster, false);
+        if (g1 < maxZ) addWallSeg(x0, g1, x0, maxZ, h, plaster, false);
+        if (!interior) {
+          // Timber & brass archway lintel + stone step at the right (+x) doorway
+          box(root, 8, 3, doorW + 10, hmat(STONE), x0 + 3, 0, 0);
+          box(root, T + 2.5, 11, doorW + 10, hmat(TIMBER), x0, 41, 0);
+          box(root, T + 3, 5, doorW + 4, hmat(brass), x0, 44, 0);
+          box(root, 4, 8, 12, hmat(brass), x0 + 2, 44, 0);
+          box(root, 5.5, 41, 5.5, hmat(TIMBER), x0, F, g0);
+          box(root, 5.5, 41, 5.5, hmat(TIMBER), x0, F, g1);
+        }
+      } else {
+        addWallSeg(x0, z0, x1, z1, h, plaster, !interior && (i === 0 || i === 1));
+      }
+    }
+
+    if (interior) {
+      // Vault chests & gold stacks inside along the back (-x / -z) walls
+      const addMiniChest = (cx, cz, rotY) => {
+        const cg = new THREE.Group();
+        cg.position.set(cx, F + 1.5, cz);
+        cg.rotation.y = rotY;
+        box(cg, 20, 12, 14, hmat('#6d4423'), 0, 0, 0);
+        box(cg, 21, 5, 15, hmat('#8a5a32'), 0, 12, 0);
+        box(cg, 2.2, 17, 15.2, hmat(brass), -6, 0, 0);
+        box(cg, 2.2, 17, 15.2, hmat(brass), 6, 0, 0);
+        box(cg, 4, 4, 1.2, hmat(brass), 0, 10, 7.6);
+        root.add(cg);
+      };
+      addMiniChest(-48, -42, 0.8);
+      addMiniChest(24, -62, 0.0);
+      cyl(root, 8, 12, 6, hmat(brass), -64, F + 1.5, 14, 8);
+      cyl(root, 7, 10, 5, hmat(brass), -20, F + 1.5, -66, 8);
+    } else {
+      // Stepped medieval terracotta hexagonal roof with dark timber eave & aged brass finial
+      cyl(root, R + 12, R + 14, 4, hmat(shade(roofCol, 0.72)), 0, F + WALL_H, 0, 6);
+      cyl(root, (R + 10) * 0.72, R + 10, 16, hmat(roofCol), 0, F + WALL_H + 4, 0, 6);
+      cyl(root, (R + 10) * 0.42, (R + 10) * 0.72, 16, hmat(shade(roofCol, 0.88)), 0, F + WALL_H + 20, 0, 6);
+      cyl(root, 12, (R + 10) * 0.42, 14, hmat(roofCol), 0, F + WALL_H + 36, 0, 6);
+      cyl(root, 2, 14, 14, hmat(brass), 0, F + WALL_H + 50, 0, 6);
+      sphere(root, 4.5, hmat(brass), 0, F + WALL_H + 66, 0, 8);
+    }
+    return { root };
+  }
+  BUILDERS.treasury = () => buildTreasuryHex(false);
+  BUILDERS.treasury_interior = () => buildTreasuryHex(true);
+
+  // ---- Town Signpost & Notice Board (pointing East toward Dungeon/Rift & North toward Outskirts) ----
+  BUILDERS.signpost = () => {
+    const root = new THREE.Group();
+    const oak = '#8a5a32';
+    const oakLt = '#a67446';
+    const brass = '#c9a14a';
+    const parchment = '#f1e4c4';
+
+    // Stepped stone plinth base
+    box(root, 15, 4.5, 15, hmat(STONE_DK), 0, 0, 0);
+    box(root, 11.5, 2.5, 11.5, hmat(STONE), 0, 4.5, 0);
+
+    // Main sturdy timber post + beveled cap & brass finial
+    box(root, 5.2, 48, 5.2, hmat(TIMBER), 0, 7, 0);
+    box(root, 8.5, 2.8, 8.5, hmat(TIMBER), 0, 55, 0);
+    sphere(root, 2.4, hmat(brass), 0, 59.5, 0, 6);
+
+    // East (+x) directional arrow sign pointing toward Dungeon Portal & Eternal Rift
+    box(root, 22, 7.2, 2.4, hmat(oak), 10, 44, 0);
+    box(root, 16, 4.6, 2.8, hmat(oakLt), 9, 45.3, 0);
+    // Pointed arrow tip on +x end
+    const tipE = new THREE.Mesh(new THREE.ConeGeometry(4.4, 7.5, 4), hmat(oak));
+    tipE.rotation.z = -Math.PI / 2;
+    tipE.rotation.x = Math.PI / 4;
+    tipE.position.set(24.5, 47.6, 0);
+    root.add(tipE);
+    // Brass rivets on the East sign
+    box(root, 1.4, 1.4, 3.0, hmat(brass), 0, 47.2, 0);
+
+    // North (-z) directional arrow sign pointing toward the City Gate / Outskirts
+    box(root, 2.4, 6.4, 18, hmat(oak), 0, 35, -8.5);
+    box(root, 2.8, 4.0, 13, hmat(oakLt), 0, 36.2, -7.8);
+    const tipN = new THREE.Mesh(new THREE.ConeGeometry(3.8, 6.5, 4), hmat(oak));
+    tipN.rotation.x = -Math.PI / 2;
+    tipN.rotation.z = Math.PI / 4;
+    tipN.position.set(0, 38.2, -20.2);
+    root.add(tipN);
+
+    // Pinned parchment notice on the front (+z) face of the post with a red wax seal
+    box(root, 7.5, 9.5, 1.0, hmat(parchment), 0, 22, 3.0);
+    box(root, 1.8, 1.8, 1.3, hmat('#a8402f'), 0, 29.5, 3.1);
+
+    // Small hanging brass lantern on the West (-x) iron arm
+    box(root, 9.5, 1.6, 1.6, hmat('#353a42'), -6.5, 48, 0);
+    box(root, 1.2, 4.5, 1.2, hmat('#353a42'), -10.5, 44, 0);
+    box(root, 4.4, 1.6, 4.4, hmat(brass), -10.5, 43.2, 0);
+    box(root, 3.6, 5.2, 3.6, glow('#ffb347', 0.9), -10.5, 38.0, 0);
+    box(root, 4.4, 1.4, 4.4, hmat(brass), -10.5, 36.8, 0);
+
     return { root };
   };
 
@@ -1122,7 +1290,7 @@
       this.camera.bottom = f.maxY * zoom - h;
       this.camera.updateProjectionMatrix();
 
-      for (const other of this.instances.values()) other.tilt.visible = other === inst;
+      inst.tilt.visible = true;
       this.renderer.setViewport(0, this.bufH - h, w, h);
       this.renderer.setScissor(0, this.bufH - h, w, h);
       this.renderer.setScissorTest(true);
@@ -1173,10 +1341,10 @@
           inst.frameZoom = zoomKey;
         }
         const fs = zoom / Number(inst.frameZoom);
-        ctx.save();
+        const prevSmooth = ctx.imageSmoothingEnabled;
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(inst.frameImg, Math.round(dx), Math.round(dy), Math.round(inst.frameImg.cssW * fs), Math.round(inst.frameImg.cssH * fs));
-        ctx.restore();
+        ctx.imageSmoothingEnabled = prevSmooth;
       } else {
         // Cache at zoom steps of 0.05 and scale the image in between, so a
         // smooth camera zoom doesn't re-render every static prop each frame;
@@ -1206,10 +1374,10 @@
           this.cache.set(inst.key, img);
         }
         const s = zoom / bucket;
-        ctx.save();
+        const prevSmooth = ctx.imageSmoothingEnabled;
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(img, Math.round(dx), Math.round(dy), Math.round(img.cssW * s), Math.round(img.cssH * s));
-        ctx.restore();
+        ctx.imageSmoothingEnabled = prevSmooth;
       }
 
       return { top: dy, events, sparkOffset: inst.prop.sparkOffset };

@@ -69,7 +69,7 @@ export const BASE_SKILL_HANDLERS: Record<string, SkillHandler> = {
     const { gs, skill, player, slot, cooldown, runeId, mobsMap, playerTalents, applySkillDamage, computeDashVector } = c;
     const { normX, normY } = computeDashVector();
     const startX = player.x, startY = player.y;
-    const dashDist = skill.distance || 4.8;
+    const dashDist = skill.distance || 2.5;
     let newX = startX, newY = startY;
     const steps = Math.floor(dashDist / 0.25);
     for (let s = 1; s <= steps; s++) {
@@ -85,11 +85,8 @@ export const BASE_SKILL_HANDLERS: Record<string, SkillHandler> = {
     for (const mob of mobsMap.values()) {
       if (mob.state === 'dead') continue;
       const dist = gs.distToSegment(mob.x, mob.y, startX, startY, newX, newY);
-      if (dist <= 1.4) {
+      if (dist <= 1.2) {
         applySkillDamage(mob, Math.round(player.dmg * chargeDmgMult), true);
-        const kx = mob.x + normX * 0.8;
-        const ky = mob.y + normY * 0.8;
-        if (!gs.isColliding(kx, ky, player.zone)) { mob.x = kx; mob.y = ky; }
       }
     }
     gs.emitZone(player.zone, 'skill_fx', { rune: runeId, type: 'blade_charge', skillSlot: slot, cooldown, startX, startY, x: newX, y: newY, playerId: player.id });
@@ -106,8 +103,17 @@ export const BASE_SKILL_HANDLERS: Record<string, SkillHandler> = {
     }
     const hitX = targetMob ? targetMob.x : player.x;
     const hitY = targetMob ? targetMob.y : player.y;
-    player.shieldHp = (player.shieldHp || 0) + (skill.shieldHp || 80);
-    gs.emitZone(player.zone, 'floating_text', { x: player.x, y: player.y - 0.7, text: `🛡️ Shield Barrier +${skill.shieldHp || 80}!`, color: '#38bdf8' });
+    const grant = skill.shieldHp || 80;
+    const shieldCap = Math.max(grant, Math.round((player.maxHp || 150) * 0.5));
+    const prevShield = player.shieldHp || 0;
+    player.shieldHp = Math.min(shieldCap, prevShield + grant);
+    const gained = Math.max(0, Math.round(player.shieldHp - prevShield));
+    gs.emitZone(player.zone, 'floating_text', {
+      x: player.x,
+      y: player.y - 0.7,
+      text: gained > 0 ? `🛡️ Shield Barrier +${gained}!` : `🛡️ Shield Max (${shieldCap})`,
+      color: '#38bdf8'
+    });
     gs.emitZone(player.zone, 'skill_fx', { rune: runeId, type: 'shield_slam', skillSlot: slot, cooldown, x: hitX, y: hitY, playerId: player.id });
     if (targetMob) {
       applySkillDamage(targetMob, Math.round(player.dmg * skill.dmgMult), true);
@@ -204,9 +210,13 @@ export const BASE_SKILL_HANDLERS: Record<string, SkillHandler> = {
 
   titan_bastion: (c) => {
     const { gs, skill, player, slot, cooldown, runeId } = c;
-    player.shieldHp = (player.shieldHp || 0) + (skill.shieldHp || 350);
+    const grant = skill.shieldHp || 350;
+    const shieldCap = Math.max(grant, Math.round((player.maxHp || 150) * 0.75));
+    const prevShield = player.shieldHp || 0;
+    player.shieldHp = Math.min(shieldCap, prevShield + grant);
+    const gained = Math.max(0, Math.round(player.shieldHp - prevShield));
     player.ironFortressTimer = skill.duration || 5.0;
-    gs.emitZone(player.zone, 'floating_text', { x: player.x, y: player.y - 0.7, text: `🏛️ TITAN BASTION (+${skill.shieldHp || 350} Shield & Armor)`, color: '#facc15', size: 19 });
+    gs.emitZone(player.zone, 'floating_text', { x: player.x, y: player.y - 0.7, text: gained > 0 ? `🏛️ TITAN BASTION (+${gained} Shield & Armor)` : `🏛️ TITAN BASTION (Shield Max ${shieldCap})`, color: '#facc15', size: 19 });
     gs.emitZone(player.zone, 'skill_fx', { rune: runeId, type: 'titan_bastion', skillSlot: slot, cooldown, x: player.x, y: player.y, playerId: player.id });
   },
 
@@ -332,7 +342,9 @@ export const BASE_SKILL_HANDLERS: Record<string, SkillHandler> = {
 
   mana_shield: (c) => {
     const { gs, skill, player, slot, cooldown, runeId } = c;
-    player.shieldHp = (player.shieldHp || 0) + (skill.absorbHp || 120);
+    const grant = skill.absorbHp || 120;
+    const shieldCap = Math.max(grant, Math.round((player.maxHp || 150) * 0.6));
+    player.shieldHp = Math.min(shieldCap, (player.shieldHp || 0) + grant);
     gs.emitZone(player.zone, 'floating_text', { x: player.x, y: player.y - 0.7, text: `✨ Mana Barrier +${skill.absorbHp || 120} Shield!`, color: '#67e8f9' });
     gs.emitZone(player.zone, 'skill_fx', { rune: runeId, type: 'mana_shield', skillSlot: slot, cooldown, x: player.x, y: player.y, playerId: player.id });
   },

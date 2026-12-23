@@ -2319,6 +2319,7 @@
         "element": "neutral",
         "nextWanderTime": 0,
         "targetPlayerId": "h1",
+        "_arch": "brawler",
         "facing": "SE"
       }
     },
@@ -2393,6 +2394,7 @@
         "nextWanderTime": 0,
         "targetPlayerId": "h1",
         "hasCommanderBuff": true,
+        "_arch": "brawler",
         "facing": "SE"
       }
     },
@@ -2441,6 +2443,7 @@
         "nextWanderTime": 0,
         "targetPlayerId": "h1",
         "chillTimer": 4.0000000000000036,
+        "_arch": "brawler",
         "facing": "SE"
       }
     },
@@ -2488,6 +2491,7 @@
         "element": "neutral",
         "nextWanderTime": 0,
         "targetPlayerId": "h1",
+        "_arch": "brawler",
         "facing": "S"
       }
     },
@@ -2535,6 +2539,7 @@
         "element": "neutral",
         "nextWanderTime": 0,
         "targetPlayerId": "h1",
+        "_arch": "brawler",
         "facing": "S"
       }
     },
@@ -2582,6 +2587,7 @@
         "element": "neutral",
         "nextWanderTime": 0,
         "targetPlayerId": "h1",
+        "_arch": "brawler",
         "facing": "S"
       }
     },
@@ -2701,6 +2707,7 @@
         "element": "neutral",
         "nextWanderTime": 0,
         "targetPlayerId": "h1",
+        "_arch": "brawler",
         "facing": "SE"
       }
     },
@@ -2820,6 +2827,7 @@
         "element": "neutral",
         "nextWanderTime": 0,
         "targetPlayerId": "h1",
+        "_arch": "brawler",
         "facing": "SE"
       }
     },
@@ -2939,6 +2947,7 @@
         "element": "neutral",
         "nextWanderTime": 0,
         "targetPlayerId": "h1",
+        "_arch": "brawler",
         "facing": "SE"
       }
     },
@@ -3035,6 +3044,7 @@
         "element": "neutral",
         "nextWanderTime": 0,
         "targetPlayerId": "h1",
+        "_arch": "brawler",
         "facing": "SE"
       }
     },
@@ -3082,6 +3092,7 @@
         "element": "neutral",
         "nextWanderTime": 0,
         "targetPlayerId": "h1",
+        "_arch": "brawler",
         "facing": "SE"
       }
     },
@@ -3130,6 +3141,7 @@
         "element": "neutral",
         "nextWanderTime": 0,
         "targetPlayerId": "h1",
+        "_arch": "brawler",
         "facing": "SE"
       }
     },
@@ -3392,6 +3404,7 @@
         "element": "neutral",
         "nextWanderTime": 0,
         "targetPlayerId": "h1",
+        "_arch": "brawler",
         "facing": "SE"
       },
       "b": {
@@ -3412,6 +3425,7 @@
         "element": "neutral",
         "nextWanderTime": 0,
         "targetPlayerId": "h1",
+        "_arch": "brawler",
         "facing": "NW"
       },
       "c": {
@@ -3432,6 +3446,7 @@
         "element": "neutral",
         "nextWanderTime": 0,
         "targetPlayerId": "h1",
+        "_arch": "brawler",
         "facing": "SW"
       }
     },

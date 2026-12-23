@@ -170,19 +170,21 @@ const DECOR_RADIUS = {
   boulder: 0.6
 };
 
-// Field zones are big open maps (160x160, about 15x the city's area) holding
-// 45x each species' base count, so they are busy with monsters
-const FIELD_SIZE = 160;
-const FIELD_MOB_MULT = 45;
+// Field zones are lively open maps (112x112, ~7x the city's area) with
+// handcrafted landmarks (Boss Arena, Waypoint Camp, Side Clearings with Chests & Shrines)
+// and pack-based monster spawning (~22x base species count + Rare Elite guardians).
+const FIELD_SIZE = 112;
+const FIELD_MOB_MULT = 22;
 // The road winds across the map; lakes are scattered on a jittered grid
 const ROAD_SWAY = Math.round(FIELD_SIZE / 9);
 const ROAD_FREQ = 0.15 * 72 / FIELD_SIZE;
-const LAKE_GRID = 5;
+const LAKE_GRID = 4;
 const FIELD_MID = Math.floor(FIELD_SIZE / 2);
 const SOUTH_PORTAL = { x: FIELD_MID, y: FIELD_SIZE - 6 };   // back to the previous zone
 const SOUTH_ARRIVAL = { x: FIELD_MID, y: FIELD_SIZE - 9 };
 const NORTH_PORTAL = { x: FIELD_MID, y: 4 };                // on to the next zone
 const NORTH_ARRIVAL = { x: FIELD_MID, y: 7 };
+const BOSS_ARENA = { x: FIELD_MID, y: 15, r: 6.5 };
 
 function seededRandom(seed: any) {
   let s = seed;
@@ -233,12 +235,36 @@ function generateFieldMap(zone: any) {
 
   // a winding road from the south portal up to the north portal
   const roadX = (y: any) => FIELD_MID + Math.round(Math.sin(y * ROAD_FREQ + zone.index) * ROAD_SWAY);
-  // liquid features (lake / lava / void): one per cell of a jittered grid
-  const lakes = [];
+
+  // Handcrafted Points of Interest (POIs) per zone:
+  // 1. Roadside Waypoint Camp (mid-map) with a healing campfire & signpost
+  // 2. Three off-road Side Clearings (connected by side trails) holding Treasure Chests & Buff Shrines
+  const campY = Math.round(height * 0.54);
+  const campSide = zone.index % 2 === 0 ? 1 : -1;
+  const campPos = { x: Math.max(14, Math.min(width - 14, roadX(campY) + campSide * 8)), y: campY, r: 3.8, kind: 'camp' };
+
+  const sideClearings = [
+    { x: Math.round(width * (0.20 + rand() * 0.08)), y: Math.round(height * (0.72 + rand() * 0.08)), r: 4.2, kind: 'chest', isGold: false },
+    { x: Math.round(width * (0.72 + rand() * 0.08)), y: Math.round(height * (0.48 + rand() * 0.08)), r: 4.2, kind: 'shrine', shrineKind: zone.index % 2 === 0 ? 'might' : 'swiftness' },
+    { x: Math.round(width * (0.22 + rand() * 0.08)), y: Math.round(height * (0.28 + rand() * 0.07)), r: 4.4, kind: 'chest', isGold: true },
+    { x: Math.round(width * (0.74 + rand() * 0.08)), y: Math.round(height * (0.25 + rand() * 0.07)), r: 4.0, kind: 'shrine', shrineKind: 'fortune' }
+  ];
+  const allPois = [
+    { x: BOSS_ARENA.x, y: BOSS_ARENA.y, r: BOSS_ARENA.r, kind: 'boss_arena' },
+    campPos,
+    ...sideClearings
+  ];
+
+  // liquid features (lake / lava / void): one per cell of a jittered grid, kept clear of POIs & portals
+  const lakes: any[] = [];
   const cell = width / LAKE_GRID;
   for (let gy = 0; gy < LAKE_GRID; gy++) {
     for (let gx = 0; gx < LAKE_GRID; gx++) {
-      lakes.push({ x: cell * (gx + 0.2 + rand() * 0.6), y: cell * (gy + 0.2 + rand() * 0.6), r: 3.5 + rand() * 4 });
+      const lx = cell * (gx + 0.2 + rand() * 0.6);
+      const ly = cell * (gy + 0.2 + rand() * 0.6);
+      const lr = 3.2 + rand() * 3.4;
+      if (allPois.some(p => Math.hypot(lx - p.x, ly - p.y) < p.r + lr + 3.5)) continue;
+      lakes.push({ x: lx, y: ly, r: lr });
     }
   }
 
@@ -246,36 +272,150 @@ function generateFieldMap(zone: any) {
     tiles[y] = [];
     for (let x = 0; x < width; x++) {
       let tile = T.ground;
-      // keep the portals and arrival points dry, or players land inside a lake and can't move
+      // keep the portals, arrival points, and POIs dry
       const nearPortal = [SOUTH_PORTAL, SOUTH_ARRIVAL, NORTH_PORTAL, NORTH_ARRIVAL].some(p => Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y) < 5);
-      if (!nearPortal && lakes.some(l => Math.hypot((x - l.x) * 1.1, y - l.y) < l.r)) tile = T.liquid;
+      const nearPoi = allPois.some(p => Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y) < p.r + 1.5);
+      if (!nearPortal && !nearPoi && lakes.some(l => Math.hypot((x - l.x) * 1.1, y - l.y) < l.r)) tile = T.liquid;
       if (Math.abs(x - roadX(y)) <= 1) tile = T.path;
+      // carved circular plazas for Boss Arena, Waypoint Camp, and Side Clearings
+      for (const p of allPois) {
+        if (Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y) <= p.r) tile = T.path;
+      }
       // portal plazas
       if (Math.abs(x - FIELD_MID) <= 2 && (Math.abs(y - SOUTH_PORTAL.y) <= 2 || Math.abs(y - NORTH_PORTAL.y) <= 2)) tile = T.path;
       if (x <= 1 || x >= width - 2 || y <= 1 || y >= height - 2) tile = T.cliff;
       tiles[y][x] = tile;
     }
   }
-  // make sure the road reaches both plazas
+  // make sure the road reaches both portals and Boss Arena cleanly
   for (let y = NORTH_PORTAL.y; y <= SOUTH_PORTAL.y; y++) {
     const rx = roadX(y);
     for (let x = Math.min(rx, FIELD_MID); x <= Math.max(rx, FIELD_MID); x++) {
-      if (y <= NORTH_PORTAL.y + 2 || y >= SOUTH_PORTAL.y - 2) tiles[y][x] = T.path;
+      if (y <= BOSS_ARENA.y + 4 || y >= SOUTH_PORTAL.y - 2) tiles[y][x] = T.path;
+    }
+  }
+  // carve narrow side trails linking the Waypoint Camp and every Side Clearing back to the main road
+  const carveTrail = (x0: number, y0: number, x1: number, y1: number) => {
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1) * 2;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const sway = Math.sin(t * Math.PI) * 2.2;
+      const cx = Math.round(x0 + (x1 - x0) * t);
+      const cy = Math.round(y0 + (y1 - y0) * t + sway);
+      for (let dy = 0; dy <= 1; dy++) {
+        for (let dx = 0; dx <= 1; dx++) {
+          const tx = cx + dx, ty = cy + dy;
+          if (tx > 2 && tx < width - 3 && ty > 2 && ty < height - 3 && tiles[ty][tx] !== T.cliff) {
+            tiles[ty][tx] = T.path;
+          }
+        }
+      }
+    }
+  };
+  carveTrail(campPos.x, campPos.y, roadX(campPos.y), campPos.y);
+  for (const c of sideClearings) carveTrail(c.x, c.y, roadX(c.y), c.y);
+
+  const obstacles: any[] = portalObstacles(zone);
+  const pillarType = zone.decor.some((d: any) => d.type === 'frost_monolith') ? 'frost_monolith' : 'stone_pillar';
+  const pillarHue = (zone.decor.find((d: any) => d.type === pillarType) || {}).hue;
+  const rockType = zone.decor.some((d: any) => d.type === 'ice_crystal') ? 'ice_crystal' : 'boulder';
+  const rockHue = (zone.decor.find((d: any) => d.type === rockType) || {}).hue;
+
+  // 1. Boss Arena stone circle: 8 pillars around the perimeter, leaving north & south road entrances open
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    if (Math.abs(Math.cos(a)) < 0.25) continue; // keep direct North & South approaches open
+    const px = +(BOSS_ARENA.x + Math.cos(a) * (BOSS_ARENA.r + 0.6)).toFixed(1);
+    const py = +(BOSS_ARENA.y + Math.sin(a) * (BOSS_ARENA.r + 0.6)).toFixed(1);
+    obstacles.push({
+      id: `${zone.id}_boss_pillar_${i}`, x: px, y: py, type: pillarType,
+      hue: pillarHue, collidable: true, radius: (DECOR_RADIUS as any)[pillarType] || 0.45
+    });
+  }
+
+  // 2. Roadside Waypoint Camp: healing campfire, directional signpost, crates
+  obstacles.push({
+    id: `${zone.id}_camp_fire`, x: campPos.x, y: campPos.y, type: 'campfire',
+    label: '🔥 Waypoint Camp (Restores HP/MP)', collidable: false, radius: 0.55
+  });
+  obstacles.push({
+    id: `${zone.id}_camp_sign`, x: campPos.x - campSide * 2.2, y: campPos.y - 1.4, type: 'signpost',
+    label: `North → ${zone.boss.name} [Lv. ${zone.boss.level}]`, collidable: true, radius: 0.4
+  });
+  obstacles.push({
+    id: `${zone.id}_camp_crates`, x: campPos.x + campSide * 2.0, y: campPos.y + 1.5, type: 'crates',
+    variant: zone.index % 2, collidable: true, radius: 0.45
+  });
+
+  // 3. Side Clearings: Field Treasure Chests & Buff Shrines framed by thematic ruins
+  const SHRINE_LABELS: Record<string, string> = {
+    might: '⚔️ Shrine of Might (+20% ATK)',
+    swiftness: '💨 Shrine of Swiftness (+20% SPD)',
+    fortune: '✨ Shrine of Fortune (+35% EXP & Gold)'
+  };
+  sideClearings.forEach((c: any, idx: number) => {
+    if (c.kind === 'chest') {
+      obstacles.push({
+        id: `${zone.id}_field_chest_${idx}`, x: c.x, y: c.y, type: 'field_chest',
+        isGold: !!c.isGold, opened: false, collidable: false, radius: 0.6,
+        label: c.isGold ? '👑 Gilded Field Chest' : '📦 Field Treasure Chest'
+      });
+    } else if (c.kind === 'shrine') {
+      obstacles.push({
+        id: `${zone.id}_field_shrine_${idx}`, x: c.x, y: c.y, type: 'field_shrine',
+        shrineKind: c.shrineKind || 'might', used: false, collidable: false, radius: 0.6,
+        label: SHRINE_LABELS[c.shrineKind || 'might']
+      });
+    }
+    // frame the far arc of each clearing with 3 thematic pillars/crystals
+    const dirAway = c.x < FIELD_MID ? Math.PI : 0;
+    for (const off of [-0.7, 0, 0.7]) {
+      const a = dirAway + off;
+      const rx = +(c.x + Math.cos(a) * (c.r + 0.5)).toFixed(1);
+      const ry = +(c.y + Math.sin(a) * (c.r + 0.5)).toFixed(1);
+      obstacles.push({
+        id: `${zone.id}_clearing_ruin_${idx}_${off}`, x: rx, y: ry,
+        type: off === 0 ? pillarType : rockType,
+        hue: off === 0 ? pillarHue : rockHue,
+        collidable: true, radius: (DECOR_RADIUS as any)[off === 0 ? pillarType : rockType] || 0.5
+      });
+    }
+  });
+
+  // 4. Clustered groves around lakeshores + organic wild decor
+  const totalWeight = zone.decor.reduce((s: any, d: any) => s + d.weight, 0);
+  const pickDecor = () => {
+    let pick = rand() * totalWeight;
+    return zone.decor.find((d: any) => (pick -= d.weight) < 0) || zone.decor[0];
+  };
+  for (const lake of lakes) {
+    const count = 4 + Math.floor(rand() * 3);
+    for (let k = 0; k < count; k++) {
+      const a = rand() * Math.PI * 2;
+      const dist = lake.r + 1.4 + rand() * 2.4;
+      const tx = Math.round(lake.x + Math.cos(a) * dist);
+      const ty = Math.round(lake.y + Math.sin(a) * dist);
+      if (tx < 3 || tx >= width - 3 || ty < 3 || ty >= height - 3) continue;
+      if (tiles[ty][tx] !== T.ground) continue;
+      if (obstacles.some(o => Math.hypot(o.x - tx, o.y - ty) < 1.8)) continue;
+      const deco = pickDecor();
+      obstacles.push({
+        id: `${zone.id}_grove_${tx}_${ty}`, x: tx, y: ty, type: deco.type,
+        hue: deco.hue, collidable: true, radius: (DECOR_RADIUS as any)[deco.type] || 0.6
+      });
     }
   }
 
-  const obstacles: any[] = portalObstacles(zone);
-  const totalWeight = zone.decor.reduce((s: any, d: any) => s + d.weight, 0);
-  const DECOR_TRIES = Math.round(110 * (width * height) / (42 * 42));
+  const DECOR_TRIES = Math.round(95 * (width * height) / (42 * 42));
   for (let i = 0; i < DECOR_TRIES; i++) {
     const tx = Math.floor(rand() * (width - 6)) + 3;
     const ty = Math.floor(rand() * (height - 6)) + 3;
     if (tiles[ty][tx] !== T.ground) continue;
     if (Math.abs(tx - roadX(ty)) <= 2) continue;
     if (Math.hypot(tx - FIELD_MID, ty - SOUTH_PORTAL.y) < 4.5 || Math.hypot(tx - FIELD_MID, ty - NORTH_PORTAL.y) < 4.5) continue;
-    if (obstacles.some(o => Math.hypot(o.x - tx, o.y - ty) < 2.0)) continue;
-    let pick = rand() * totalWeight;
-    const deco = zone.decor.find((d: any) => (pick -= d.weight) < 0) || zone.decor[0];
+    if (allPois.some(p => Math.hypot(tx - p.x, ty - p.y) < p.r + 2.0)) continue;
+    if (obstacles.some(o => Math.hypot(o.x - tx, o.y - ty) < 2.1)) continue;
+    const deco = pickDecor();
     obstacles.push({
       id: `${zone.id}_deco_${tx}_${ty}`, x: tx, y: ty, type: deco.type,
       hue: deco.hue, collidable: true, radius: (DECOR_RADIUS as any)[deco.type] || 0.6
@@ -287,6 +427,9 @@ function generateFieldMap(zone: any) {
     theme: zone.theme,
     zoneId: zone.id,
     zoneName: zone.name,
+    bossArena: { x: BOSS_ARENA.x, y: BOSS_ARENA.y, r: BOSS_ARENA.r, color: zone.color },
+    pois: sideClearings,
+    camp: campPos,
     blockingTiles: [T.liquid, T.cliff],
     spawnPoint: SOUTH_ARRIVAL,
     arrivals: { south: SOUTH_ARRIVAL, north: NORTH_ARRIVAL }
@@ -321,55 +464,134 @@ function nearObstacles(grid: any, x: any, y: any) {
   return out;
 }
 
-// Mob roster for a zone, spread over open ground away from the portals
+// Zero-allocation collision check against the 5x5 tile neighborhood around (x, y)
+function hasNearObstacleCollision(grid: any, x: number, y: number, radius: number): boolean {
+  const tx = Math.floor(x), ty = Math.floor(y);
+  for (let dy = -2; dy <= 2; dy++) {
+    const rowBase = (ty + dy) * 4096 + tx;
+    for (let dx = -2; dx <= 2; dx++) {
+      const list = grid.get(rowBase + dx);
+      if (!list) continue;
+      for (let i = 0; i < list.length; i++) {
+        const o = list[i];
+        if (o.destroyed) continue;
+        const r = radius + (o.radius || 0.65);
+        const odx = o.x - x;
+        const ody = o.y - y;
+        if (odx * odx + ody * ody < r * r) return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Mob roster for a zone: natural packs (3-5 mobs clustered together), roaming loners,
+// Rare Elite guardians at side clearings, and the Zone Boss staged in its Boss Arena.
 function buildFieldMobs(zone: any, map: any) {
   if (zone.custom) return null; // a hand-made zone (custom: true) keeps its own roster
   const rand = seededRandom(5000 + zone.index * 131);
   const blocking = new Set(map.blockingTiles);
   const spots: any = [];
-  const yMin = 9, yMax = map.height - 11;
+  const yMin = 10, yMax = map.height - 11;
   const grid = fieldObstacleGrid(map);
+  const camp = map.camp;
+  const arena = map.bossArena || BOSS_ARENA;
   for (let y = yMin; y <= yMax; y++) {
     for (let x = 4; x <= map.width - 4; x++) {
-      // mobs stand at tile centres; keep them clear of liquids, cliffs and props
+      // mobs stand at tile centres; keep them clear of liquids, cliffs, props, Waypoint Camp, and Boss Arena
       if (blocking.has(map.tiles[y][x])) continue;
+      if (camp && Math.hypot(x + 0.5 - camp.x, y + 0.5 - camp.y) < camp.r + 2.5) continue;
+      if (Math.hypot(x + 0.5 - arena.x, y + 0.5 - arena.y) < arena.r + 1.8) continue;
       if (nearObstacles(grid, x + 0.5, y + 0.5).some(o => Math.hypot(o.x - (x + 0.5), o.y - (y + 0.5)) < (o.radius || 0.6) + 0.6)) continue;
       spots.push({ x, y });
     }
   }
-  const defs = [];
+  const defs: any[] = [];
+  const makeMobDef = (m: any, s: { x: number; y: number }, isElite = false, patrol = 3) => {
+    const level = m.level + (isElite ? 2 : Math.floor(rand() * 3));
+    const baseStats = { ...mobStats(level, false), ...(m.stats || {}) };
+    if (m.stats && m.stats.maxHp) baseStats.maxHp = Math.round(m.stats.maxHp * mobHpMult(level));
+    if (isElite) {
+      baseStats.maxHp = Math.round(baseStats.maxHp * 2.5);
+      baseStats.dmg = Math.round(baseStats.dmg * 1.35);
+      baseStats.def = Math.round(baseStats.def * 1.2);
+      baseStats.gold = Math.round(baseStats.gold * 3);
+    }
+    return {
+      type: m.type,
+      name: isElite ? `★ ${m.name}` : m.name,
+      level,
+      hue: m.hue,
+      scale: isElite ? +((m.scale || 1) * 1.28).toFixed(2) : m.scale,
+      isElite,
+      buffs: m.buffs || [],
+      element: m.element,
+      elementResist: m.elementResist,
+      ...baseStats,
+      speed: m.speed || (m.type === 'golem' ? 2.2 : m.type === 'frost_wolf' ? 3.8 : 3.0),
+      zone: { minX: s.x - patrol, maxX: s.x + patrol, minY: s.y - patrol, maxY: s.y + patrol },
+      spawn: { x: s.x + 0.5, y: s.y + 0.5 }
+    };
+  };
+
   zone.mobs.forEach((m: any, mi: any) => {
     // each species keeps to its own band of the map (south -> north = weaker -> stronger)
     const bandH = (yMax - yMin) / zone.mobs.length;
     const band = spots.filter((s: any) => s.y >= yMax - (mi + 1) * bandH && s.y <= yMax - mi * bandH);
-    for (let i = 0; i < m.count * FIELD_MOB_MULT; i++) {
-      const s = band[Math.floor(rand() * band.length)] || spots[Math.floor(rand() * spots.length)];
-      const level = m.level + Math.floor(rand() * 3);
-      defs.push({
-        type: m.type, name: m.name, level, hue: m.hue, scale: m.scale, buffs: m.buffs || [],
-        element: m.element, elementResist: m.elementResist,
-        ...mobStats(level, false), ...(m.stats || {}),
-        ...(m.stats && m.stats.maxHp ? { maxHp: Math.round(m.stats.maxHp * mobHpMult(level)) } : {}),
-        speed: m.speed || (m.type === 'golem' ? 2.2 : m.type === 'frost_wolf' ? 3.8 : 3.0),
-        zone: { minX: s.x - 3, maxX: s.x + 3, minY: s.y - 3, maxY: s.y + 3 },
-        spawn: { x: s.x + 0.5, y: s.y + 0.5 }
-      });
+    const pool = band.length ? band : spots;
+    const total = m.count * FIELD_MOB_MULT;
+    let placed = 0;
+
+    // ~65% spawn in natural packs of 3-5 around cluster anchors
+    const packTarget = Math.floor(total * 0.65);
+    while (placed < packTarget) {
+      const anchor = pool[Math.floor(rand() * pool.length)];
+      const packSize = Math.min(packTarget - placed, 3 + Math.floor(rand() * 3));
+      const nearby = pool.filter((s: any) => Math.hypot(s.x - anchor.x, s.y - anchor.y) <= 4.5);
+      for (let k = 0; k < packSize; k++) {
+        const s = nearby.length ? nearby[Math.floor(rand() * nearby.length)] : anchor;
+        defs.push(makeMobDef(m, s, false, 3.5));
+        placed++;
+      }
+    }
+
+    // remaining ~35% roam the wilds individually
+    while (placed < total) {
+      const s = pool[Math.floor(rand() * pool.length)];
+      defs.push(makeMobDef(m, s, false, 4));
+      placed++;
     }
   });
+
+  // Rare Elite guardians (+ 2 escorts) defending each off-road side clearing (Chests & Shrines)
+  const pois = map.pois || [];
+  pois.forEach((p: any, idx: number) => {
+    const species = zone.mobs[Math.min(zone.mobs.length - 1, Math.floor((idx / Math.max(1, pois.length)) * zone.mobs.length))] || zone.mobs[0];
+    const ex = Math.round(p.x + (p.x < FIELD_MID ? 1.8 : -1.8));
+    const ey = Math.round(p.y + 1.5);
+    defs.push(makeMobDef(species, { x: ex, y: ey }, true, 3.5));
+    for (const [dx, dy] of [[-2, 1], [2, -1]]) {
+      const sx = Math.max(4, Math.min(map.width - 5, Math.round(p.x + dx)));
+      const sy = Math.max(yMin, Math.min(yMax, Math.round(p.y + dy)));
+      if (!blocking.has(map.tiles[sy][sx])) defs.push(makeMobDef(species, { x: sx, y: sy }, false, 3));
+    }
+  });
+
+  // Zone Boss staged in the center of the carved Boss Arena
   const b = zone.boss;
   defs.push({
     type: b.type, name: `${b.name} [Boss]`, level: b.level, hue: b.hue, scale: b.scale, buffs: b.buffs || [],
     element: b.element, elementResist: b.elementResist,
     isBoss: true, ...mobStats(b.level, true), ...(b.stats || {}), speed: 2.2,
     ...(b.stats && b.stats.maxHp ? { maxHp: Math.round(b.stats.maxHp * mobHpMult(b.level)) } : {}),
-    zone: { minX: FIELD_MID - 3, maxX: FIELD_MID + 3, minY: 9, maxY: 13 }, spawn: { x: FIELD_MID, y: 11 }
+    zone: { minX: arena.x - 4, maxX: arena.x + 4, minY: arena.y - 4, maxY: arena.y + 4 }, spawn: { x: arena.x, y: arena.y }
   });
   for (const d of defs) d.def = Math.round((d.def || 0) * mobDefMult(d.level));
   return defs;
 }
 
-export { FIELD_ZONES, FIELD_ZONE_BY_ID, FIELD_TILES, FIELD_MID, generateFieldMap, buildFieldMobs, mobStats, fieldObstacleGrid, nearObstacles };
+export { FIELD_ZONES, FIELD_ZONE_BY_ID, FIELD_TILES, FIELD_MID, generateFieldMap, buildFieldMobs, mobStats, fieldObstacleGrid, nearObstacles, hasNearObstacleCollision };
 export default FIELD_ZONES;
-module.exports = { FIELD_ZONES, FIELD_ZONE_BY_ID, FIELD_TILES, FIELD_MID, generateFieldMap, buildFieldMobs, mobStats, fieldObstacleGrid, nearObstacles };
+module.exports = { FIELD_ZONES, FIELD_ZONE_BY_ID, FIELD_TILES, FIELD_MID, generateFieldMap, buildFieldMobs, mobStats, fieldObstacleGrid, nearObstacles, hasNearObstacleCollision };
 
 

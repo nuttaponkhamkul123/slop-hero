@@ -21,6 +21,16 @@ class SoundFX {
     this.masterGain = null;
     this.bgmTracks = {};
     this.currentZone = 'login';
+    this._lastPlayed = Object.create(null);
+    this._sweepBuffer = null;
+  }
+
+  _canPlay(key, minGapMs = 35) {
+    const now = performance.now();
+    const prev = this._lastPlayed[key] || 0;
+    if (now - prev < minGapMs) return false;
+    this._lastPlayed[key] = now;
+    return true;
   }
 
   init() {
@@ -111,7 +121,7 @@ class SoundFX {
 
   // Melee Sword Swing / Slash (Punchy & Meatier)
   playSlash() {
-    if (this.muted) return;
+    if (this.muted || !this._canPlay('slash', 35)) return;
     this.init();
     if (!this.ctx) return;
 
@@ -146,22 +156,26 @@ class SoundFX {
 
   // Minecraft-Style Sweeping Edge Sword Slash / Airy Whoosh
   playSweepingEdge() {
-    if (this.muted) return;
+    if (this.muted || !this._canPlay('sweep', 35)) return;
     this.init();
     if (!this.ctx) return;
 
     const t = this.ctx.currentTime;
 
-    // 1. Sweeping wind noise whoosh
+    // 1. Sweeping wind noise whoosh (cached buffer avoids per-swing allocation & Math.exp loop)
     try {
-      const bufferSize = Math.floor(this.ctx.sampleRate * 0.22);
-      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.07));
+      if (!this._sweepBuffer || this._sweepBuffer.sampleRate !== this.ctx.sampleRate) {
+        const bufferSize = Math.floor(this.ctx.sampleRate * 0.22);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        const invDecay = -1 / (this.ctx.sampleRate * 0.07);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(i * invDecay);
+        }
+        this._sweepBuffer = buffer;
       }
       const noise = this.ctx.createBufferSource();
-      noise.buffer = buffer;
+      noise.buffer = this._sweepBuffer;
 
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'bandpass';
@@ -196,7 +210,7 @@ class SoundFX {
 
   // Magic Fireball Cast
   playFireball() {
-    if (this.muted) return;
+    if (this.muted || !this._canPlay('fireball', 40)) return;
     this.init();
     if (!this.ctx) return;
 
@@ -219,7 +233,7 @@ class SoundFX {
 
   // Explosion / Impact
   playExplosion() {
-    if (this.muted) return;
+    if (this.muted || !this._canPlay('explosion', 40)) return;
     this.init();
     if (!this.ctx) return;
 
@@ -242,7 +256,7 @@ class SoundFX {
 
   // Hit Impact
   playHit() {
-    if (this.muted) return;
+    if (this.muted || !this._canPlay('hit', 35)) return;
     this.init();
     if (!this.ctx) return;
 
@@ -291,7 +305,7 @@ class SoundFX {
 
   // Gold Coin Chime
   playCoin() {
-    if (this.muted) return;
+    if (this.muted || !this._canPlay('coin', 45)) return;
     this.init();
     if (!this.ctx) return;
 
@@ -763,6 +777,80 @@ class SoundFX {
       gain.connect(this.dest);
       osc.start(t + delay);
       osc.stop(t + delay + 0.09);
+    }
+  }
+
+  // Rare+ loot drop chime (scaled by rarity)
+  playRareDropChime(rarity = 'rare') {
+    if (this.muted || !this._canPlay('rare_drop', 180)) return;
+    this.init();
+    if (!this.ctx) return;
+    const notes = rarity === 'divine' ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+      : rarity === 'mythic' ? [493.88, 659.25, 783.99, 987.77, 1174.66]
+      : rarity === 'legendary' ? [440, 554.37, 659.25, 880]
+      : rarity === 'epic' ? [392, 493.88, 659.25]
+      : [392, 523.25];
+    const t = this.ctx.currentTime;
+    const step = rarity === 'rare' ? 0.08 : 0.07;
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, t + i * step);
+      gain.gain.setValueAtTime(0.001, t + i * step);
+      gain.gain.linearRampToValueAtTime(rarity === 'rare' ? 0.14 : 0.2, t + i * step + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + i * step + 0.45);
+      osc.connect(gain);
+      gain.connect(this.dest);
+      osc.start(t + i * step);
+      osc.stop(t + i * step + 0.48);
+    });
+  }
+
+  // Elemental status combo detonation cue
+  playComboBurst(kind = 'melt') {
+    if (this.muted || !this._canPlay('combo_burst', 120)) return;
+    this.init();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (kind === 'shatter') {
+      [1174.66, 1567.98, 2093].forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t + i * 0.025);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.55, t + 0.22);
+        gain.gain.setValueAtTime(0.16, t + i * 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.connect(gain);
+        gain.connect(this.dest);
+        osc.start(t + i * 0.025);
+        osc.stop(t + 0.27);
+      });
+    } else if (kind === 'overload') {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, t);
+      osc.frequency.exponentialRampToValueAtTime(55, t + 0.28);
+      gain.gain.setValueAtTime(0.24, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      osc.connect(gain);
+      gain.connect(this.dest);
+      osc.start(t);
+      osc.stop(t + 0.32);
+    } else {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, t);
+      osc.frequency.exponentialRampToValueAtTime(880, t + 0.14);
+      gain.gain.setValueAtTime(0.12, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.connect(gain);
+      gain.connect(this.dest);
+      osc.start(t);
+      osc.stop(t + 0.18);
     }
   }
 

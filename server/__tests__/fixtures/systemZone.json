@@ -7272,8 +7272,8 @@
   },
   "initField": {
     "meadow": {
-      "count": 811,
-      "hash": "71331c7778efba45ab92f59e7b9c4606f9c8fd2a",
+      "count": 409,
+      "hash": "928a51d3bf6e3658f2f6f1ed62ea4be06c72ed49",
       "keys": [
         "meadow_mob_500",
         "meadow_mob_501",
@@ -7283,17 +7283,17 @@
       "hasOld": false
     },
     "celestial": {
-      "count": 766,
-      "hash": "b8a67fe3862c3303ba858717a20a518e55248c57",
+      "count": 387,
+      "hash": "5166e3e461478e56722c2aaba570e4e63d7de035",
       "keys": [
-        "celestial_mob_1311",
-        "celestial_mob_1312",
-        "celestial_mob_1313",
-        "celestial_mob_1314"
+        "celestial_mob_909",
+        "celestial_mob_910",
+        "celestial_mob_911",
+        "celestial_mob_912"
       ],
       "hasOld": false
     },
-    "nextEntityId": 2077
+    "nextEntityId": 1296
   },
   "initDungeon": {
     "__map": [
@@ -7425,10 +7425,10 @@
     },
     "floor": 8,
     "diff": "nightmare",
-    "dungeonHash": "b7f5b950752eb0361c3cfea7b67ba938d5a96d00",
+    "dungeonHash": "66e46b2d502c4609627f1d01eb65c2c69df9f1f3",
     "mobCount": 197,
     "groundItems": 0,
-    "mobsHash": "cd386e149611df2ab1b7f9b9a3f746526a38cda2"
+    "mobsHash": "35851eb6617091611f96b43182fe59ea460adec1"
   },
   "regen 99 mystery": {
     "log": [

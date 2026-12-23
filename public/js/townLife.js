@@ -845,7 +845,14 @@
       }
 
       // pigeons peck about and burst into the air when someone walks close
-      const near = (x, y, r) => walkers.some(w => Math.hypot(w.x - x, w.y - y) < r);
+      const near = (x, y, r) => {
+        const r2 = r * r;
+        for (let i = 0; i < walkers.length; i++) {
+          const dx = walkers[i].x - x, dy = walkers[i].y - y;
+          if (dx * dx + dy * dy < r2) return true;
+        }
+        return false;
+      };
       for (const p of this.pigeons) {
         p.t -= dt;
         if (p.state === 'ground') {
@@ -1002,24 +1009,27 @@
     // Cloud and bird shadows sliding over the ground (under everything standing)
     drawGround(ctx, R) {
       const z = R.camera.zoom;
+      if (!TownLife._cloudBlob) {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const gctx = c.getContext('2d');
+        const g = gctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+        g.addColorStop(0, 'rgba(12, 22, 40, 0.16)');
+        g.addColorStop(0.6, 'rgba(12, 22, 40, 0.1)');
+        g.addColorStop(1, 'rgba(12, 22, 40, 0)');
+        gctx.fillStyle = g;
+        gctx.fillRect(0, 0, 128, 128);
+        TownLife._cloudBlob = c;
+      }
+      const blob = TownLife._cloudBlob;
       ctx.save();
       for (const c of this.clouds) {
         for (const l of c.lobes) {
           const s = worldToScreen(R, c.x + l.dx, c.y + l.dy);
           const rx = l.r * TILE_PX * z;
-          if (s.x < -rx || s.x > R.viewW + rx || s.y < -rx / 2 || s.y > R.viewH + rx / 2) continue;
-          ctx.save();
-          ctx.translate(s.x, s.y);
-          ctx.scale(1, 0.5);
-          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
-          g.addColorStop(0, 'rgba(12, 22, 40, 0.16)');
-          g.addColorStop(0.6, 'rgba(12, 22, 40, 0.1)');
-          g.addColorStop(1, 'rgba(12, 22, 40, 0)');
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(0, 0, rx, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
+          const ry = rx * 0.5;
+          if (s.x < -rx || s.x > R.viewW + rx || s.y < -ry || s.y > R.viewH + ry) continue;
+          ctx.drawImage(blob, s.x - rx, s.y - ry, rx * 2, rx);
         }
       }
       ctx.fillStyle = 'rgba(10, 16, 24, 0.22)';
@@ -1036,13 +1046,29 @@
       ctx.restore();
     }
 
-    // Depth-sorted creatures for the renderer's painter's-algorithm pass
+    // Depth-sorted creatures for the renderer's painter's-algorithm pass (reused array & entries)
     critters() {
-      const out = [];
-      for (const p of this.pigeons) if (p.state !== 'gone') out.push({ kind: 'pigeon', c: p, x: p.x, y: p.y });
-      for (const b of this.butterflies) out.push({ kind: 'butterfly', c: b, x: b.x, y: b.y });
-      for (const c of this.cats) out.push({ kind: 'cat', c, x: c.x, y: c.y });
-      out.push({ kind: 'dog', c: this.dog, x: this.dog.x, y: this.dog.y });
+      if (!this._crittersOut) {
+        this._crittersOut = [];
+        this._critterPool = [];
+      }
+      const out = this._crittersOut;
+      const pool = this._critterPool;
+      let idx = 0;
+      const push = (kind, c) => {
+        let e = pool[idx];
+        if (!e) { e = { kind, c, x: c.x, y: c.y }; pool[idx] = e; }
+        else { e.kind = kind; e.c = c; e.x = c.x; e.y = c.y; }
+        out[idx++] = e;
+      };
+      for (let i = 0; i < this.pigeons.length; i++) {
+        const p = this.pigeons[i];
+        if (p.state !== 'gone') push('pigeon', p);
+      }
+      for (let i = 0; i < this.butterflies.length; i++) push('butterfly', this.butterflies[i]);
+      for (let i = 0; i < this.cats.length; i++) push('cat', this.cats[i]);
+      push('dog', this.dog);
+      out.length = idx;
       return out;
     }
 
@@ -1121,7 +1147,7 @@
         ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
         ctx.fill();
       }
-      const LEAF = [['#c9862e', '#8a5a1c'], ['#d9b23c', '#9a7a20'], ['#7aa03c', '#4e6e24']];
+      const LEAF = TownLife._LEAF || (TownLife._LEAF = [['#c9862e', '#8a5a1c'], ['#d9b23c', '#9a7a20'], ['#7aa03c', '#4e6e24']]);
       for (const l of this.leaves) {
         const s = worldToScreen(R, l.x, l.y, l.z);
         if (!onScreen(R, s, 20)) continue;

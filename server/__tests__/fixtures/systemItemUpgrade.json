@@ -12705,7 +12705,7 @@
         "enhance_result",
         {
           "ok": false,
-          "message": "Need 900 Gold!"
+          "message": "Need 1,600 Gold!"
         }
       ]
     ],
@@ -12756,7 +12756,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999999600,
+          "gold": 999999350,
           "inventory": {
             "items": [
               {
@@ -12796,7 +12796,7 @@
           "success": true,
           "downgraded": false,
           "level": 1,
-          "cost": 400,
+          "cost": 650,
           "item": {
             "id": "iron_blade",
             "name": "Blade +1",
@@ -12847,7 +12847,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999999600,
+      "gold": 999999350,
       "inventory": {
         "items": [
           {
@@ -12899,7 +12899,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999999100,
+          "gold": 999998400,
           "inventory": {
             "items": [
               {
@@ -12939,7 +12939,7 @@
           "success": true,
           "downgraded": false,
           "level": 1,
-          "cost": 900,
+          "cost": 1600,
           "item": {
             "id": "iron_blade",
             "name": "Blade +1",
@@ -12990,7 +12990,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999999100,
+      "gold": 999998400,
       "inventory": {
         "items": [
           {
@@ -13042,7 +13042,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999998000,
+          "gold": 999996500,
           "inventory": {
             "items": [
               {
@@ -13082,7 +13082,7 @@
           "success": true,
           "downgraded": false,
           "level": 1,
-          "cost": 2000,
+          "cost": 3500,
           "item": {
             "id": "iron_blade",
             "name": "Blade +1",
@@ -13133,7 +13133,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999998000,
+      "gold": 999996500,
       "inventory": {
         "items": [
           {
@@ -13185,7 +13185,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999995500,
+          "gold": 999992500,
           "inventory": {
             "items": [
               {
@@ -13225,7 +13225,7 @@
           "success": true,
           "downgraded": false,
           "level": 1,
-          "cost": 4500,
+          "cost": 7500,
           "item": {
             "id": "iron_blade",
             "name": "Blade +1",
@@ -13276,7 +13276,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999995500,
+      "gold": 999992500,
       "inventory": {
         "items": [
           {
@@ -13328,7 +13328,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999999039,
+          "gold": 999998336,
           "inventory": {
             "items": [
               {
@@ -13368,7 +13368,7 @@
           "success": true,
           "downgraded": false,
           "level": 3,
-          "cost": 961,
+          "cost": 1664,
           "item": {
             "id": "iron_blade",
             "name": "Blade +3",
@@ -13419,7 +13419,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999999039,
+      "gold": 999998336,
       "inventory": {
         "items": [
           {
@@ -13471,7 +13471,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999997838,
+          "gold": 999995904,
           "inventory": {
             "items": [
               {
@@ -13511,7 +13511,7 @@
           "success": true,
           "downgraded": false,
           "level": 3,
-          "cost": 2162,
+          "cost": 4096,
           "item": {
             "id": "iron_blade",
             "name": "Blade +3",
@@ -13562,7 +13562,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999997838,
+      "gold": 999995904,
       "inventory": {
         "items": [
           {
@@ -13614,7 +13614,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999995195,
+          "gold": 999991040,
           "inventory": {
             "items": [
               {
@@ -13654,7 +13654,7 @@
           "success": true,
           "downgraded": false,
           "level": 3,
-          "cost": 4805,
+          "cost": 8960,
           "item": {
             "id": "iron_blade",
             "name": "Blade +3",
@@ -13705,7 +13705,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999995195,
+      "gold": 999991040,
       "inventory": {
         "items": [
           {
@@ -13757,7 +13757,150 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999989189,
+          "gold": 999980800,
+          "inventory": {
+            "items": [
+              {
+                "id": "iron_blade",
+                "name": "Blade +2",
+                "type": "equipment",
+                "slot": "weapon",
+                "rarity": "legendary",
+                "count": 1,
+                "bonusDmg": 19,
+                "bonusSwipe": 36,
+                "upgradeLevel": 2,
+                "baseName": "Blade",
+                "baseBonusDmg": 10,
+                "baseBonusDef": 0,
+                "baseBonusHp": 0,
+                "baseBonusMp": 0,
+                "baseBonusSpeed": 0,
+                "baseBonusAttackSpeed": 0,
+                "baseBonusSwipe": 30,
+                "bonusDef": 0,
+                "bonusHp": 0,
+                "bonusMp": 0,
+                "bonusSpeed": 0,
+                "bonusAttackSpeed": 0.04
+              }
+            ]
+          },
+          "equipment": {}
+        }
+      ],
+      [
+        "socket",
+        "enhance_result",
+        {
+          "ok": true,
+          "success": false,
+          "downgraded": false,
+          "level": 2,
+          "cost": 19200,
+          "item": {
+            "id": "iron_blade",
+            "name": "Blade +2",
+            "type": "equipment",
+            "slot": "weapon",
+            "rarity": "legendary",
+            "count": 1,
+            "bonusDmg": 19,
+            "bonusSwipe": 36,
+            "upgradeLevel": 2,
+            "baseName": "Blade",
+            "baseBonusDmg": 10,
+            "baseBonusDef": 0,
+            "baseBonusHp": 0,
+            "baseBonusMp": 0,
+            "baseBonusSpeed": 0,
+            "baseBonusAttackSpeed": 0,
+            "baseBonusSwipe": 30,
+            "bonusDef": 0,
+            "bonusHp": 0,
+            "bonusMp": 0,
+            "bonusSpeed": 0,
+            "bonusAttackSpeed": 0.04
+          },
+          "target": "inventory",
+          "itemIndex": 0
+        }
+      ],
+      [
+        "zone",
+        "town",
+        "floating_text",
+        {
+          "x": 10,
+          "y": 9.2,
+          "text": "ENHANCE FAILED",
+          "color": "#ef4444",
+          "size": 20
+        }
+      ]
+    ],
+    "hero": {
+      "id": "h1",
+      "name": "Hero",
+      "zone": "town",
+      "x": 10,
+      "y": 10,
+      "level": 40,
+      "characterClass": "warrior",
+      "isDead": false,
+      "gold": 999980800,
+      "inventory": {
+        "items": [
+          {
+            "id": "iron_blade",
+            "name": "Blade +2",
+            "type": "equipment",
+            "slot": "weapon",
+            "rarity": "legendary",
+            "count": 1,
+            "bonusDmg": 19,
+            "bonusSwipe": 36,
+            "upgradeLevel": 2,
+            "baseName": "Blade",
+            "baseBonusDmg": 10,
+            "baseBonusDef": 0,
+            "baseBonusHp": 0,
+            "baseBonusMp": 0,
+            "baseBonusSpeed": 0,
+            "baseBonusAttackSpeed": 0,
+            "baseBonusSwipe": 30,
+            "bonusDef": 0,
+            "bonusHp": 0,
+            "bonusMp": 0,
+            "bonusSpeed": 0,
+            "bonusAttackSpeed": 0.04
+          }
+        ]
+      },
+      "equipment": {}
+    },
+    "threw": null
+  },
+  "enhance +3 try 0": {
+    "log": [
+      [
+        "call",
+        "savePlayerAccount",
+        "h1"
+      ],
+      [
+        "socket",
+        "player_updated",
+        {
+          "id": "h1",
+          "name": "Hero",
+          "zone": "town",
+          "x": 10,
+          "y": 10,
+          "level": 40,
+          "characterClass": "warrior",
+          "isDead": false,
+          "gold": 999997338,
           "inventory": {
             "items": [
               {
@@ -13765,7 +13908,7 @@
                 "name": "Blade +3",
                 "type": "equipment",
                 "slot": "weapon",
-                "rarity": "legendary",
+                "rarity": "common",
                 "count": 1,
                 "bonusDmg": 24,
                 "bonusSwipe": 39,
@@ -13794,16 +13937,16 @@
         "enhance_result",
         {
           "ok": true,
-          "success": true,
+          "success": false,
           "downgraded": false,
           "level": 3,
-          "cost": 10811,
+          "cost": 2662,
           "item": {
             "id": "iron_blade",
             "name": "Blade +3",
             "type": "equipment",
             "slot": "weapon",
-            "rarity": "legendary",
+            "rarity": "common",
             "count": 1,
             "bonusDmg": 24,
             "bonusSwipe": 39,
@@ -13833,8 +13976,8 @@
         {
           "x": 10,
           "y": 9.2,
-          "text": "ENHANCED +3!",
-          "color": "#facc15",
+          "text": "ENHANCE FAILED",
+          "color": "#ef4444",
           "size": 20
         }
       ]
@@ -13848,7 +13991,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999989189,
+      "gold": 999997338,
       "inventory": {
         "items": [
           {
@@ -13856,7 +13999,7 @@
             "name": "Blade +3",
             "type": "equipment",
             "slot": "weapon",
-            "rarity": "legendary",
+            "rarity": "common",
             "count": 1,
             "bonusDmg": 24,
             "bonusSwipe": 39,
@@ -13874,149 +14017,6 @@
             "bonusMp": 0,
             "bonusSpeed": 0,
             "bonusAttackSpeed": 0.06
-          }
-        ]
-      },
-      "equipment": {}
-    },
-    "threw": null
-  },
-  "enhance +3 try 0": {
-    "log": [
-      [
-        "call",
-        "savePlayerAccount",
-        "h1"
-      ],
-      [
-        "socket",
-        "player_updated",
-        {
-          "id": "h1",
-          "name": "Hero",
-          "zone": "town",
-          "x": 10,
-          "y": 10,
-          "level": 40,
-          "characterClass": "warrior",
-          "isDead": false,
-          "gold": 999998510,
-          "inventory": {
-            "items": [
-              {
-                "id": "iron_blade",
-                "name": "Blade +4",
-                "type": "equipment",
-                "slot": "weapon",
-                "rarity": "common",
-                "count": 1,
-                "bonusDmg": 28,
-                "bonusSwipe": 42,
-                "upgradeLevel": 4,
-                "baseName": "Blade",
-                "baseBonusDmg": 10,
-                "baseBonusDef": 0,
-                "baseBonusHp": 0,
-                "baseBonusMp": 0,
-                "baseBonusSpeed": 0,
-                "baseBonusAttackSpeed": 0,
-                "baseBonusSwipe": 30,
-                "bonusDef": 0,
-                "bonusHp": 0,
-                "bonusMp": 0,
-                "bonusSpeed": 0,
-                "bonusAttackSpeed": 0.08
-              }
-            ]
-          },
-          "equipment": {}
-        }
-      ],
-      [
-        "socket",
-        "enhance_result",
-        {
-          "ok": true,
-          "success": true,
-          "downgraded": false,
-          "level": 4,
-          "cost": 1490,
-          "item": {
-            "id": "iron_blade",
-            "name": "Blade +4",
-            "type": "equipment",
-            "slot": "weapon",
-            "rarity": "common",
-            "count": 1,
-            "bonusDmg": 28,
-            "bonusSwipe": 42,
-            "upgradeLevel": 4,
-            "baseName": "Blade",
-            "baseBonusDmg": 10,
-            "baseBonusDef": 0,
-            "baseBonusHp": 0,
-            "baseBonusMp": 0,
-            "baseBonusSpeed": 0,
-            "baseBonusAttackSpeed": 0,
-            "baseBonusSwipe": 30,
-            "bonusDef": 0,
-            "bonusHp": 0,
-            "bonusMp": 0,
-            "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.08
-          },
-          "target": "inventory",
-          "itemIndex": 0
-        }
-      ],
-      [
-        "zone",
-        "town",
-        "floating_text",
-        {
-          "x": 10,
-          "y": 9.2,
-          "text": "ENHANCED +4!",
-          "color": "#facc15",
-          "size": 20
-        }
-      ]
-    ],
-    "hero": {
-      "id": "h1",
-      "name": "Hero",
-      "zone": "town",
-      "x": 10,
-      "y": 10,
-      "level": 40,
-      "characterClass": "warrior",
-      "isDead": false,
-      "gold": 999998510,
-      "inventory": {
-        "items": [
-          {
-            "id": "iron_blade",
-            "name": "Blade +4",
-            "type": "equipment",
-            "slot": "weapon",
-            "rarity": "common",
-            "count": 1,
-            "bonusDmg": 28,
-            "bonusSwipe": 42,
-            "upgradeLevel": 4,
-            "baseName": "Blade",
-            "baseBonusDmg": 10,
-            "baseBonusDef": 0,
-            "baseBonusHp": 0,
-            "baseBonusMp": 0,
-            "baseBonusSpeed": 0,
-            "baseBonusAttackSpeed": 0,
-            "baseBonusSwipe": 30,
-            "bonusDef": 0,
-            "bonusHp": 0,
-            "bonusMp": 0,
-            "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.08
           }
         ]
       },
@@ -14043,19 +14043,19 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999996649,
+          "gold": 999993446,
           "inventory": {
             "items": [
               {
                 "id": "iron_blade",
-                "name": "Blade +4",
+                "name": "Blade +3",
                 "type": "equipment",
                 "slot": "weapon",
                 "rarity": "rare",
                 "count": 1,
-                "bonusDmg": 28,
-                "bonusSwipe": 42,
-                "upgradeLevel": 4,
+                "bonusDmg": 24,
+                "bonusSwipe": 39,
+                "upgradeLevel": 3,
                 "baseName": "Blade",
                 "baseBonusDmg": 10,
                 "baseBonusDef": 0,
@@ -14068,7 +14068,7 @@
                 "bonusHp": 0,
                 "bonusMp": 0,
                 "bonusSpeed": 0,
-                "bonusAttackSpeed": 0.08
+                "bonusAttackSpeed": 0.06
               }
             ]
           },
@@ -14080,20 +14080,20 @@
         "enhance_result",
         {
           "ok": true,
-          "success": true,
+          "success": false,
           "downgraded": false,
-          "level": 4,
-          "cost": 3351,
+          "level": 3,
+          "cost": 6554,
           "item": {
             "id": "iron_blade",
-            "name": "Blade +4",
+            "name": "Blade +3",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "rare",
             "count": 1,
-            "bonusDmg": 28,
-            "bonusSwipe": 42,
-            "upgradeLevel": 4,
+            "bonusDmg": 24,
+            "bonusSwipe": 39,
+            "upgradeLevel": 3,
             "baseName": "Blade",
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
@@ -14106,7 +14106,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.08
+            "bonusAttackSpeed": 0.06
           },
           "target": "inventory",
           "itemIndex": 0
@@ -14119,8 +14119,8 @@
         {
           "x": 10,
           "y": 9.2,
-          "text": "ENHANCED +4!",
-          "color": "#facc15",
+          "text": "ENHANCE FAILED",
+          "color": "#ef4444",
           "size": 20
         }
       ]
@@ -14134,19 +14134,19 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999996649,
+      "gold": 999993446,
       "inventory": {
         "items": [
           {
             "id": "iron_blade",
-            "name": "Blade +4",
+            "name": "Blade +3",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "rare",
             "count": 1,
-            "bonusDmg": 28,
-            "bonusSwipe": 42,
-            "upgradeLevel": 4,
+            "bonusDmg": 24,
+            "bonusSwipe": 39,
+            "upgradeLevel": 3,
             "baseName": "Blade",
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
@@ -14159,7 +14159,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.08
+            "bonusAttackSpeed": 0.06
           }
         ]
       },
@@ -14186,7 +14186,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999992552,
+          "gold": 999985664,
           "inventory": {
             "items": [
               {
@@ -14226,7 +14226,7 @@
           "success": true,
           "downgraded": false,
           "level": 4,
-          "cost": 7448,
+          "cost": 14336,
           "item": {
             "id": "iron_blade",
             "name": "Blade +4",
@@ -14277,7 +14277,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999992552,
+      "gold": 999985664,
       "inventory": {
         "items": [
           {
@@ -14329,7 +14329,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999983243,
+          "gold": 999969280,
           "inventory": {
             "items": [
               {
@@ -14369,7 +14369,7 @@
           "success": true,
           "downgraded": false,
           "level": 4,
-          "cost": 16757,
+          "cost": 30720,
           "item": {
             "id": "iron_blade",
             "name": "Blade +4",
@@ -14420,7 +14420,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999983243,
+      "gold": 999969280,
       "inventory": {
         "items": [
           {
@@ -14472,7 +14472,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999994453,
+          "gold": 999989095,
           "inventory": {
             "items": [
               {
@@ -14512,7 +14512,7 @@
           "success": true,
           "downgraded": false,
           "level": 7,
-          "cost": 5547,
+          "cost": 10905,
           "item": {
             "id": "iron_blade",
             "name": "Blade +7",
@@ -14563,7 +14563,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999994453,
+      "gold": 999989095,
       "inventory": {
         "items": [
           {
@@ -14615,19 +14615,19 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999987519,
+          "gold": 999973156,
           "inventory": {
             "items": [
               {
                 "id": "iron_blade",
-                "name": "Blade +6",
+                "name": "Blade +5",
                 "type": "equipment",
                 "slot": "weapon",
                 "rarity": "rare",
                 "count": 1,
-                "bonusDmg": 37,
-                "bonusSwipe": 48,
-                "upgradeLevel": 6,
+                "bonusDmg": 33,
+                "bonusSwipe": 45,
+                "upgradeLevel": 5,
                 "baseName": "Blade",
                 "baseBonusDmg": 10,
                 "baseBonusDef": 0,
@@ -14640,7 +14640,7 @@
                 "bonusHp": 0,
                 "bonusMp": 0,
                 "bonusSpeed": 0,
-                "bonusAttackSpeed": 0.12
+                "bonusAttackSpeed": 0.1
               }
             ]
           },
@@ -14653,19 +14653,19 @@
         {
           "ok": true,
           "success": false,
-          "downgraded": false,
-          "level": 6,
-          "cost": 12481,
+          "downgraded": true,
+          "level": 5,
+          "cost": 26844,
           "item": {
             "id": "iron_blade",
-            "name": "Blade +6",
+            "name": "Blade +5",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "rare",
             "count": 1,
-            "bonusDmg": 37,
-            "bonusSwipe": 48,
-            "upgradeLevel": 6,
+            "bonusDmg": 33,
+            "bonusSwipe": 45,
+            "upgradeLevel": 5,
             "baseName": "Blade",
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
@@ -14678,7 +14678,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.12
+            "bonusAttackSpeed": 0.1
           },
           "target": "inventory",
           "itemIndex": 0
@@ -14691,7 +14691,7 @@
         {
           "x": 10,
           "y": 9.2,
-          "text": "ENHANCE FAILED",
+          "text": "FAILED - dropped to +5",
           "color": "#ef4444",
           "size": 20
         }
@@ -14706,19 +14706,19 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999987519,
+      "gold": 999973156,
       "inventory": {
         "items": [
           {
             "id": "iron_blade",
-            "name": "Blade +6",
+            "name": "Blade +5",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "rare",
             "count": 1,
-            "bonusDmg": 37,
-            "bonusSwipe": 48,
-            "upgradeLevel": 6,
+            "bonusDmg": 33,
+            "bonusSwipe": 45,
+            "upgradeLevel": 5,
             "baseName": "Blade",
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
@@ -14731,7 +14731,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.12
+            "bonusAttackSpeed": 0.1
           }
         ]
       },
@@ -14758,19 +14758,19 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999972266,
+          "gold": 999941280,
           "inventory": {
             "items": [
               {
                 "id": "iron_blade",
-                "name": "Blade +6",
+                "name": "Blade +5",
                 "type": "equipment",
                 "slot": "weapon",
                 "rarity": "epic",
                 "count": 1,
-                "bonusDmg": 37,
-                "bonusSwipe": 48,
-                "upgradeLevel": 6,
+                "bonusDmg": 33,
+                "bonusSwipe": 45,
+                "upgradeLevel": 5,
                 "baseName": "Blade",
                 "baseBonusDmg": 10,
                 "baseBonusDef": 0,
@@ -14783,7 +14783,7 @@
                 "bonusHp": 0,
                 "bonusMp": 0,
                 "bonusSpeed": 0,
-                "bonusAttackSpeed": 0.12
+                "bonusAttackSpeed": 0.1
               }
             ]
           },
@@ -14796,19 +14796,19 @@
         {
           "ok": true,
           "success": false,
-          "downgraded": false,
-          "level": 6,
-          "cost": 27734,
+          "downgraded": true,
+          "level": 5,
+          "cost": 58720,
           "item": {
             "id": "iron_blade",
-            "name": "Blade +6",
+            "name": "Blade +5",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "epic",
             "count": 1,
-            "bonusDmg": 37,
-            "bonusSwipe": 48,
-            "upgradeLevel": 6,
+            "bonusDmg": 33,
+            "bonusSwipe": 45,
+            "upgradeLevel": 5,
             "baseName": "Blade",
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
@@ -14821,7 +14821,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.12
+            "bonusAttackSpeed": 0.1
           },
           "target": "inventory",
           "itemIndex": 0
@@ -14834,7 +14834,7 @@
         {
           "x": 10,
           "y": 9.2,
-          "text": "ENHANCE FAILED",
+          "text": "FAILED - dropped to +5",
           "color": "#ef4444",
           "size": 20
         }
@@ -14849,19 +14849,19 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999972266,
+      "gold": 999941280,
       "inventory": {
         "items": [
           {
             "id": "iron_blade",
-            "name": "Blade +6",
+            "name": "Blade +5",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "epic",
             "count": 1,
-            "bonusDmg": 37,
-            "bonusSwipe": 48,
-            "upgradeLevel": 6,
+            "bonusDmg": 33,
+            "bonusSwipe": 45,
+            "upgradeLevel": 5,
             "baseName": "Blade",
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
@@ -14874,7 +14874,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.12
+            "bonusAttackSpeed": 0.1
           }
         ]
       },
@@ -14901,7 +14901,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999937597,
+          "gold": 999874171,
           "inventory": {
             "items": [
               {
@@ -14941,7 +14941,7 @@
           "success": true,
           "downgraded": false,
           "level": 7,
-          "cost": 62403,
+          "cost": 125829,
           "item": {
             "id": "iron_blade",
             "name": "Blade +7",
@@ -14992,7 +14992,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999937597,
+      "gold": 999874171,
       "inventory": {
         "items": [
           {
@@ -15044,7 +15044,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999991402,
+          "gold": 999982552,
           "inventory": {
             "items": [
               {
@@ -15084,7 +15084,7 @@
           "success": true,
           "downgraded": false,
           "level": 8,
-          "cost": 8598,
+          "cost": 17448,
           "item": {
             "id": "iron_blade",
             "name": "Blade +8",
@@ -15135,7 +15135,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999991402,
+      "gold": 999982552,
       "inventory": {
         "items": [
           {
@@ -15187,7 +15187,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999980655,
+          "gold": 999957050,
           "inventory": {
             "items": [
               {
@@ -15227,7 +15227,7 @@
           "success": false,
           "downgraded": true,
           "level": 6,
-          "cost": 19345,
+          "cost": 42950,
           "item": {
             "id": "iron_blade",
             "name": "Blade +6",
@@ -15278,7 +15278,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999980655,
+      "gold": 999957050,
       "inventory": {
         "items": [
           {
@@ -15330,19 +15330,19 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999957012,
+          "gold": 999906048,
           "inventory": {
             "items": [
               {
                 "id": "iron_blade",
-                "name": "Blade +8",
+                "name": "Blade +6",
                 "type": "equipment",
                 "slot": "weapon",
                 "rarity": "epic",
                 "count": 1,
-                "bonusDmg": 46,
-                "bonusSwipe": 54,
-                "upgradeLevel": 8,
+                "bonusDmg": 37,
+                "bonusSwipe": 48,
+                "upgradeLevel": 6,
                 "baseName": "Blade",
                 "baseBonusDmg": 10,
                 "baseBonusDef": 0,
@@ -15355,7 +15355,7 @@
                 "bonusHp": 0,
                 "bonusMp": 0,
                 "bonusSpeed": 0,
-                "bonusAttackSpeed": 0.16
+                "bonusAttackSpeed": 0.12
               }
             ]
           },
@@ -15367,20 +15367,20 @@
         "enhance_result",
         {
           "ok": true,
-          "success": true,
-          "downgraded": false,
-          "level": 8,
-          "cost": 42988,
+          "success": false,
+          "downgraded": true,
+          "level": 6,
+          "cost": 93952,
           "item": {
             "id": "iron_blade",
-            "name": "Blade +8",
+            "name": "Blade +6",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "epic",
             "count": 1,
-            "bonusDmg": 46,
-            "bonusSwipe": 54,
-            "upgradeLevel": 8,
+            "bonusDmg": 37,
+            "bonusSwipe": 48,
+            "upgradeLevel": 6,
             "baseName": "Blade",
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
@@ -15393,7 +15393,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.16
+            "bonusAttackSpeed": 0.12
           },
           "target": "inventory",
           "itemIndex": 0
@@ -15406,8 +15406,8 @@
         {
           "x": 10,
           "y": 9.2,
-          "text": "ENHANCED +8!",
-          "color": "#facc15",
+          "text": "FAILED - dropped to +6",
+          "color": "#ef4444",
           "size": 20
         }
       ]
@@ -15421,19 +15421,19 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999957012,
+      "gold": 999906048,
       "inventory": {
         "items": [
           {
             "id": "iron_blade",
-            "name": "Blade +8",
+            "name": "Blade +6",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "epic",
             "count": 1,
-            "bonusDmg": 46,
-            "bonusSwipe": 54,
-            "upgradeLevel": 8,
+            "bonusDmg": 37,
+            "bonusSwipe": 48,
+            "upgradeLevel": 6,
             "baseName": "Blade",
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
@@ -15446,7 +15446,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.16
+            "bonusAttackSpeed": 0.12
           }
         ]
       },
@@ -15473,7 +15473,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999903276,
+          "gold": 999798673,
           "inventory": {
             "items": [
               {
@@ -15513,7 +15513,7 @@
           "success": false,
           "downgraded": true,
           "level": 6,
-          "cost": 96724,
+          "cost": 201327,
           "item": {
             "id": "iron_blade",
             "name": "Blade +6",
@@ -15564,7 +15564,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999903276,
+      "gold": 999798673,
       "inventory": {
         "items": [
           {
@@ -15616,7 +15616,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999986674,
+          "gold": 999972083,
           "inventory": {
             "items": [
               {
@@ -15656,7 +15656,7 @@
           "success": false,
           "downgraded": true,
           "level": 7,
-          "cost": 13326,
+          "cost": 27917,
           "item": {
             "id": "iron_blade",
             "name": "Blade +7",
@@ -15707,7 +15707,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999986674,
+      "gold": 999972083,
       "inventory": {
         "items": [
           {
@@ -15759,19 +15759,19 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999970016,
+          "gold": 999931281,
           "inventory": {
             "items": [
               {
                 "id": "iron_blade",
-                "name": "Blade +9",
+                "name": "Blade +7",
                 "type": "equipment",
                 "slot": "weapon",
                 "rarity": "rare",
                 "count": 1,
-                "bonusDmg": 51,
-                "bonusSwipe": 57,
-                "upgradeLevel": 9,
+                "bonusDmg": 42,
+                "bonusSwipe": 51,
+                "upgradeLevel": 7,
                 "baseName": "Blade",
                 "baseBonusDmg": 10,
                 "baseBonusDef": 0,
@@ -15784,7 +15784,7 @@
                 "bonusHp": 0,
                 "bonusMp": 0,
                 "bonusSpeed": 0,
-                "bonusAttackSpeed": 0.18
+                "bonusAttackSpeed": 0.14
               }
             ]
           },
@@ -15796,20 +15796,20 @@
         "enhance_result",
         {
           "ok": true,
-          "success": true,
-          "downgraded": false,
-          "level": 9,
-          "cost": 29984,
+          "success": false,
+          "downgraded": true,
+          "level": 7,
+          "cost": 68719,
           "item": {
             "id": "iron_blade",
-            "name": "Blade +9",
+            "name": "Blade +7",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "rare",
             "count": 1,
-            "bonusDmg": 51,
-            "bonusSwipe": 57,
-            "upgradeLevel": 9,
+            "bonusDmg": 42,
+            "bonusSwipe": 51,
+            "upgradeLevel": 7,
             "baseName": "Blade",
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
@@ -15822,7 +15822,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.18
+            "bonusAttackSpeed": 0.14
           },
           "target": "inventory",
           "itemIndex": 0
@@ -15835,8 +15835,8 @@
         {
           "x": 10,
           "y": 9.2,
-          "text": "ENHANCED +9!",
-          "color": "#facc15",
+          "text": "FAILED - dropped to +7",
+          "color": "#ef4444",
           "size": 20
         }
       ]
@@ -15850,19 +15850,19 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999970016,
+      "gold": 999931281,
       "inventory": {
         "items": [
           {
             "id": "iron_blade",
-            "name": "Blade +9",
+            "name": "Blade +7",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "rare",
             "count": 1,
-            "bonusDmg": 51,
-            "bonusSwipe": 57,
-            "upgradeLevel": 9,
+            "bonusDmg": 42,
+            "bonusSwipe": 51,
+            "upgradeLevel": 7,
             "baseName": "Blade",
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
@@ -15875,7 +15875,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.18
+            "bonusAttackSpeed": 0.14
           }
         ]
       },
@@ -15902,7 +15902,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999933368,
+          "gold": 999849676,
           "inventory": {
             "items": [
               {
@@ -15942,7 +15942,7 @@
           "success": true,
           "downgraded": false,
           "level": 9,
-          "cost": 66632,
+          "cost": 150324,
           "item": {
             "id": "iron_blade",
             "name": "Blade +9",
@@ -15993,7 +15993,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999933368,
+      "gold": 999849676,
       "inventory": {
         "items": [
           {
@@ -16045,7 +16045,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999850078,
+          "gold": 999677877,
           "inventory": {
             "items": [
               {
@@ -16085,7 +16085,7 @@
           "success": true,
           "downgraded": false,
           "level": 9,
-          "cost": 149922,
+          "cost": 322123,
           "item": {
             "id": "iron_blade",
             "name": "Blade +9",
@@ -16136,7 +16136,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999850078,
+      "gold": 999677877,
       "inventory": {
         "items": [
           {
@@ -16188,19 +16188,19 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999967983,
+          "gold": 999928532,
           "inventory": {
             "items": [
               {
                 "id": "iron_blade",
-                "name": "Blade +11",
+                "name": "Blade +9",
                 "type": "equipment",
                 "slot": "weapon",
                 "rarity": "common",
                 "count": 1,
-                "bonusDmg": 60,
-                "bonusSwipe": 63,
-                "upgradeLevel": 11,
+                "bonusDmg": 51,
+                "bonusSwipe": 57,
+                "upgradeLevel": 9,
                 "baseName": "Blade",
                 "baseBonusDmg": 10,
                 "baseBonusDef": 0,
@@ -16213,7 +16213,7 @@
                 "bonusHp": 0,
                 "bonusMp": 0,
                 "bonusSpeed": 0,
-                "bonusAttackSpeed": 0.22
+                "bonusAttackSpeed": 0.18
               }
             ]
           },
@@ -16225,20 +16225,20 @@
         "enhance_result",
         {
           "ok": true,
-          "success": true,
-          "downgraded": false,
-          "level": 11,
-          "cost": 32017,
+          "success": false,
+          "downgraded": true,
+          "level": 9,
+          "cost": 71468,
           "item": {
             "id": "iron_blade",
-            "name": "Blade +11",
+            "name": "Blade +9",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "common",
             "count": 1,
-            "bonusDmg": 60,
-            "bonusSwipe": 63,
-            "upgradeLevel": 11,
+            "bonusDmg": 51,
+            "bonusSwipe": 57,
+            "upgradeLevel": 9,
             "baseName": "Blade",
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
@@ -16251,7 +16251,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.22
+            "bonusAttackSpeed": 0.18
           },
           "target": "inventory",
           "itemIndex": 0
@@ -16264,15 +16264,10 @@
         {
           "x": 10,
           "y": 9.2,
-          "text": "ENHANCED +11!",
-          "color": "#facc15",
+          "text": "FAILED - dropped to +9",
+          "color": "#ef4444",
           "size": 20
         }
-      ],
-      [
-        "call",
-        "broadcastSystemMessage",
-        "[Hero] enhanced [Blade +11] to +11!"
       ]
     ],
     "hero": {
@@ -16284,19 +16279,19 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999967983,
+      "gold": 999928532,
       "inventory": {
         "items": [
           {
             "id": "iron_blade",
-            "name": "Blade +11",
+            "name": "Blade +9",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "common",
             "count": 1,
-            "bonusDmg": 60,
-            "bonusSwipe": 63,
-            "upgradeLevel": 11,
+            "bonusDmg": 51,
+            "bonusSwipe": 57,
+            "upgradeLevel": 9,
             "baseName": "Blade",
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
@@ -16309,7 +16304,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.22
+            "bonusAttackSpeed": 0.18
           }
         ]
       },
@@ -16336,19 +16331,19 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999927962,
+          "gold": 999824078,
           "inventory": {
             "items": [
               {
                 "id": "iron_blade",
-                "name": "Blade +11",
+                "name": "Blade +9",
                 "type": "equipment",
                 "slot": "weapon",
                 "rarity": "rare",
                 "count": 1,
-                "bonusDmg": 60,
-                "bonusSwipe": 63,
-                "upgradeLevel": 11,
+                "bonusDmg": 51,
+                "bonusSwipe": 57,
+                "upgradeLevel": 9,
                 "baseName": "Blade",
                 "baseBonusDmg": 10,
                 "baseBonusDef": 0,
@@ -16361,7 +16356,7 @@
                 "bonusHp": 0,
                 "bonusMp": 0,
                 "bonusSpeed": 0,
-                "bonusAttackSpeed": 0.22
+                "bonusAttackSpeed": 0.18
               }
             ]
           },
@@ -16373,20 +16368,20 @@
         "enhance_result",
         {
           "ok": true,
-          "success": true,
-          "downgraded": false,
-          "level": 11,
-          "cost": 72038,
+          "success": false,
+          "downgraded": true,
+          "level": 9,
+          "cost": 175922,
           "item": {
             "id": "iron_blade",
-            "name": "Blade +11",
+            "name": "Blade +9",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "rare",
             "count": 1,
-            "bonusDmg": 60,
-            "bonusSwipe": 63,
-            "upgradeLevel": 11,
+            "bonusDmg": 51,
+            "bonusSwipe": 57,
+            "upgradeLevel": 9,
             "baseName": "Blade",
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
@@ -16399,7 +16394,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.22
+            "bonusAttackSpeed": 0.18
           },
           "target": "inventory",
           "itemIndex": 0
@@ -16412,15 +16407,10 @@
         {
           "x": 10,
           "y": 9.2,
-          "text": "ENHANCED +11!",
-          "color": "#facc15",
+          "text": "FAILED - dropped to +9",
+          "color": "#ef4444",
           "size": 20
         }
-      ],
-      [
-        "call",
-        "broadcastSystemMessage",
-        "[Hero] enhanced [Blade +11] to +11!"
       ]
     ],
     "hero": {
@@ -16432,19 +16422,19 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999927962,
+      "gold": 999824078,
       "inventory": {
         "items": [
           {
             "id": "iron_blade",
-            "name": "Blade +11",
+            "name": "Blade +9",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "rare",
             "count": 1,
-            "bonusDmg": 60,
-            "bonusSwipe": 63,
-            "upgradeLevel": 11,
+            "bonusDmg": 51,
+            "bonusSwipe": 57,
+            "upgradeLevel": 9,
             "baseName": "Blade",
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
@@ -16457,7 +16447,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.22
+            "bonusAttackSpeed": 0.18
           }
         ]
       },
@@ -16484,7 +16474,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999839916,
+          "gold": 999615171,
           "inventory": {
             "items": [
               {
@@ -16524,7 +16514,7 @@
           "success": true,
           "downgraded": false,
           "level": 11,
-          "cost": 160084,
+          "cost": 384829,
           "item": {
             "id": "iron_blade",
             "name": "Blade +11",
@@ -16580,7 +16570,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999839916,
+      "gold": 999615171,
       "inventory": {
         "items": [
           {
@@ -16632,7 +16622,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999639812,
+          "gold": 999175366,
           "inventory": {
             "items": [
               {
@@ -16672,7 +16662,7 @@
           "success": false,
           "downgraded": true,
           "level": 9,
-          "cost": 360188,
+          "cost": 824634,
           "item": {
             "id": "iron_blade",
             "name": "Blade +9",
@@ -16723,7 +16713,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999639812,
+      "gold": 999175366,
       "inventory": {
         "items": [
           {
@@ -16775,7 +16765,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999815199,
+          "gold": 999531626,
           "inventory": {
             "items": [
               {
@@ -16815,7 +16805,7 @@
           "success": false,
           "downgraded": true,
           "level": 13,
-          "cost": 184801,
+          "cost": 468374,
           "item": {
             "id": "iron_blade",
             "name": "Blade +13",
@@ -16866,7 +16856,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999815199,
+      "gold": 999531626,
       "inventory": {
         "items": [
           {
@@ -16918,7 +16908,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999584198,
+          "gold": 998847078,
           "inventory": {
             "items": [
               {
@@ -16958,7 +16948,7 @@
           "success": false,
           "downgraded": true,
           "level": 13,
-          "cost": 415802,
+          "cost": 1152922,
           "item": {
             "id": "iron_blade",
             "name": "Blade +13",
@@ -17009,7 +16999,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999584198,
+      "gold": 998847078,
       "inventory": {
         "items": [
           {
@@ -17061,7 +17051,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999075996,
+          "gold": 997477984,
           "inventory": {
             "items": [
               {
@@ -17101,7 +17091,7 @@
           "success": false,
           "downgraded": true,
           "level": 13,
-          "cost": 924004,
+          "cost": 2522016,
           "item": {
             "id": "iron_blade",
             "name": "Blade +13",
@@ -17152,7 +17142,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999075996,
+      "gold": 997477984,
       "inventory": {
         "items": [
           {
@@ -17204,7 +17194,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 997920991,
+          "gold": 994595680,
           "inventory": {
             "items": [
               {
@@ -17244,7 +17234,7 @@
           "success": false,
           "downgraded": true,
           "level": 13,
-          "cost": 2079009,
+          "cost": 5404320,
           "item": {
             "id": "iron_blade",
             "name": "Blade +13",
@@ -17295,7 +17285,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 997920991,
+      "gold": 994595680,
       "inventory": {
         "items": [
           {
@@ -17352,7 +17342,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999988456,
+          "gold": 999977062,
           "inventory": {
             "maxSlots": 30,
             "items": []
@@ -17360,14 +17350,14 @@
           "equipment": {
             "armor": {
               "id": "plate_x",
-              "name": "Plate +5",
+              "name": "Plate +4",
               "type": "equipment",
               "slot": "armor",
               "rarity": "epic",
               "count": 1,
-              "bonusDef": 25,
-              "bonusHp": 250,
-              "upgradeLevel": 5,
+              "bonusDef": 22,
+              "bonusHp": 220,
+              "upgradeLevel": 4,
               "baseBonusDmg": 0,
               "baseBonusDef": 12,
               "baseBonusHp": 100,
@@ -17390,20 +17380,20 @@
         "enhance_result",
         {
           "ok": true,
-          "success": true,
+          "success": false,
           "downgraded": false,
-          "level": 5,
-          "cost": 11544,
+          "level": 4,
+          "cost": 22938,
           "item": {
             "id": "plate_x",
-            "name": "Plate +5",
+            "name": "Plate +4",
             "type": "equipment",
             "slot": "armor",
             "rarity": "epic",
             "count": 1,
-            "bonusDef": 25,
-            "bonusHp": 250,
-            "upgradeLevel": 5,
+            "bonusDef": 22,
+            "bonusHp": 220,
+            "upgradeLevel": 4,
             "baseBonusDmg": 0,
             "baseBonusDef": 12,
             "baseBonusHp": 100,
@@ -17429,8 +17419,8 @@
         {
           "x": 10,
           "y": 9.2,
-          "text": "ENHANCED +5!",
-          "color": "#facc15",
+          "text": "ENHANCE FAILED",
+          "color": "#ef4444",
           "size": 20
         }
       ]
@@ -17444,7 +17434,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999988456,
+      "gold": 999977062,
       "inventory": {
         "maxSlots": 30,
         "items": []
@@ -17452,14 +17442,14 @@
       "equipment": {
         "armor": {
           "id": "plate_x",
-          "name": "Plate +5",
+          "name": "Plate +4",
           "type": "equipment",
           "slot": "armor",
           "rarity": "epic",
           "count": 1,
-          "bonusDef": 25,
-          "bonusHp": 250,
-          "upgradeLevel": 5,
+          "bonusDef": 22,
+          "bonusHp": 220,
+          "upgradeLevel": 4,
           "baseBonusDmg": 0,
           "baseBonusDef": 12,
           "baseBonusHp": 100,
@@ -17497,7 +17487,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999999979344,
+          "gold": 999999955332,
           "inventory": {
             "items": [
               {
@@ -17537,7 +17527,7 @@
           "success": false,
           "downgraded": true,
           "level": 8,
-          "cost": 20656,
+          "cost": 44668,
           "item": {
             "id": "iron_blade",
             "name": "Edge 0 +8",
@@ -17588,7 +17578,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999999979344,
+      "gold": 999999955332,
       "inventory": {
         "items": [
           {
@@ -17640,7 +17630,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999999979344,
+          "gold": 999999955332,
           "inventory": {
             "items": [
               {
@@ -17680,7 +17670,7 @@
           "success": true,
           "downgraded": false,
           "level": 10,
-          "cost": 20656,
+          "cost": 44668,
           "item": {
             "id": "iron_blade",
             "name": "Edge 1 +10",
@@ -17736,7 +17726,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999999979344,
+      "gold": 999999955332,
       "inventory": {
         "items": [
           {
@@ -17788,7 +17778,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999999979344,
+          "gold": 999999955332,
           "inventory": {
             "items": [
               {
@@ -17828,7 +17818,7 @@
           "success": false,
           "downgraded": true,
           "level": 8,
-          "cost": 20656,
+          "cost": 44668,
           "item": {
             "id": "iron_blade",
             "name": "Edge 2 +8",
@@ -17879,7 +17869,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999999979344,
+      "gold": 999999955332,
       "inventory": {
         "items": [
           {
@@ -17931,19 +17921,19 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999999979344,
+          "gold": 999999955332,
           "inventory": {
             "items": [
               {
                 "id": "iron_blade",
-                "name": "Edge 3 +10",
+                "name": "Edge 3 +8",
                 "type": "equipment",
                 "slot": "weapon",
                 "rarity": "common",
                 "count": 1,
-                "bonusDmg": 55,
-                "bonusSwipe": 60,
-                "upgradeLevel": 10,
+                "bonusDmg": 46,
+                "bonusSwipe": 54,
+                "upgradeLevel": 8,
                 "baseBonusDmg": 10,
                 "baseBonusDef": 0,
                 "baseBonusHp": 0,
@@ -17956,7 +17946,7 @@
                 "bonusHp": 0,
                 "bonusMp": 0,
                 "bonusSpeed": 0,
-                "bonusAttackSpeed": 0.2
+                "bonusAttackSpeed": 0.16
               }
             ]
           },
@@ -17968,20 +17958,20 @@
         "enhance_result",
         {
           "ok": true,
-          "success": true,
-          "downgraded": false,
-          "level": 10,
-          "cost": 20656,
+          "success": false,
+          "downgraded": true,
+          "level": 8,
+          "cost": 44668,
           "item": {
             "id": "iron_blade",
-            "name": "Edge 3 +10",
+            "name": "Edge 3 +8",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "common",
             "count": 1,
-            "bonusDmg": 55,
-            "bonusSwipe": 60,
-            "upgradeLevel": 10,
+            "bonusDmg": 46,
+            "bonusSwipe": 54,
+            "upgradeLevel": 8,
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
             "baseBonusHp": 0,
@@ -17994,7 +17984,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.2
+            "bonusAttackSpeed": 0.16
           },
           "target": "inventory",
           "itemIndex": 0
@@ -18007,15 +17997,10 @@
         {
           "x": 10,
           "y": 9.2,
-          "text": "ENHANCED +10!",
-          "color": "#facc15",
+          "text": "FAILED - dropped to +8",
+          "color": "#ef4444",
           "size": 20
         }
-      ],
-      [
-        "call",
-        "broadcastSystemMessage",
-        "[Hero] enhanced [Edge 3 +10] to +10!"
       ]
     ],
     "hero": {
@@ -18027,19 +18012,19 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999999979344,
+      "gold": 999999955332,
       "inventory": {
         "items": [
           {
             "id": "iron_blade",
-            "name": "Edge 3 +10",
+            "name": "Edge 3 +8",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "common",
             "count": 1,
-            "bonusDmg": 55,
-            "bonusSwipe": 60,
-            "upgradeLevel": 10,
+            "bonusDmg": 46,
+            "bonusSwipe": 54,
+            "upgradeLevel": 8,
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
             "baseBonusHp": 0,
@@ -18052,7 +18037,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.2
+            "bonusAttackSpeed": 0.16
           }
         ]
       },
@@ -18079,19 +18064,19 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999999979344,
+          "gold": 999999955332,
           "inventory": {
             "items": [
               {
                 "id": "iron_blade",
-                "name": "Edge 4 +10",
+                "name": "Edge 4 +8",
                 "type": "equipment",
                 "slot": "weapon",
                 "rarity": "common",
                 "count": 1,
-                "bonusDmg": 55,
-                "bonusSwipe": 60,
-                "upgradeLevel": 10,
+                "bonusDmg": 46,
+                "bonusSwipe": 54,
+                "upgradeLevel": 8,
                 "baseBonusDmg": 10,
                 "baseBonusDef": 0,
                 "baseBonusHp": 0,
@@ -18104,7 +18089,7 @@
                 "bonusHp": 0,
                 "bonusMp": 0,
                 "bonusSpeed": 0,
-                "bonusAttackSpeed": 0.2
+                "bonusAttackSpeed": 0.16
               }
             ]
           },
@@ -18116,20 +18101,20 @@
         "enhance_result",
         {
           "ok": true,
-          "success": true,
-          "downgraded": false,
-          "level": 10,
-          "cost": 20656,
+          "success": false,
+          "downgraded": true,
+          "level": 8,
+          "cost": 44668,
           "item": {
             "id": "iron_blade",
-            "name": "Edge 4 +10",
+            "name": "Edge 4 +8",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "common",
             "count": 1,
-            "bonusDmg": 55,
-            "bonusSwipe": 60,
-            "upgradeLevel": 10,
+            "bonusDmg": 46,
+            "bonusSwipe": 54,
+            "upgradeLevel": 8,
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
             "baseBonusHp": 0,
@@ -18142,7 +18127,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.2
+            "bonusAttackSpeed": 0.16
           },
           "target": "inventory",
           "itemIndex": 0
@@ -18155,15 +18140,10 @@
         {
           "x": 10,
           "y": 9.2,
-          "text": "ENHANCED +10!",
-          "color": "#facc15",
+          "text": "FAILED - dropped to +8",
+          "color": "#ef4444",
           "size": 20
         }
-      ],
-      [
-        "call",
-        "broadcastSystemMessage",
-        "[Hero] enhanced [Edge 4 +10] to +10!"
       ]
     ],
     "hero": {
@@ -18175,19 +18155,19 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999999979344,
+      "gold": 999999955332,
       "inventory": {
         "items": [
           {
             "id": "iron_blade",
-            "name": "Edge 4 +10",
+            "name": "Edge 4 +8",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "common",
             "count": 1,
-            "bonusDmg": 55,
-            "bonusSwipe": 60,
-            "upgradeLevel": 10,
+            "bonusDmg": 46,
+            "bonusSwipe": 54,
+            "upgradeLevel": 8,
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
             "baseBonusHp": 0,
@@ -18200,7 +18180,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.2
+            "bonusAttackSpeed": 0.16
           }
         ]
       },
@@ -18227,7 +18207,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999999979344,
+          "gold": 999999955332,
           "inventory": {
             "items": [
               {
@@ -18267,7 +18247,7 @@
           "success": false,
           "downgraded": true,
           "level": 8,
-          "cost": 20656,
+          "cost": 44668,
           "item": {
             "id": "iron_blade",
             "name": "Edge 5 +8",
@@ -18318,7 +18298,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999999979344,
+      "gold": 999999955332,
       "inventory": {
         "items": [
           {
@@ -18370,7 +18350,7 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999999979344,
+          "gold": 999999955332,
           "inventory": {
             "items": [
               {
@@ -18410,7 +18390,7 @@
           "success": false,
           "downgraded": true,
           "level": 8,
-          "cost": 20656,
+          "cost": 44668,
           "item": {
             "id": "iron_blade",
             "name": "Edge 6 +8",
@@ -18461,7 +18441,7 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999999979344,
+      "gold": 999999955332,
       "inventory": {
         "items": [
           {
@@ -18513,19 +18493,19 @@
           "level": 40,
           "characterClass": "warrior",
           "isDead": false,
-          "gold": 999999979344,
+          "gold": 999999955332,
           "inventory": {
             "items": [
               {
                 "id": "iron_blade",
-                "name": "Edge 7 +10",
+                "name": "Edge 7 +8",
                 "type": "equipment",
                 "slot": "weapon",
                 "rarity": "common",
                 "count": 1,
-                "bonusDmg": 55,
-                "bonusSwipe": 60,
-                "upgradeLevel": 10,
+                "bonusDmg": 46,
+                "bonusSwipe": 54,
+                "upgradeLevel": 8,
                 "baseBonusDmg": 10,
                 "baseBonusDef": 0,
                 "baseBonusHp": 0,
@@ -18538,7 +18518,7 @@
                 "bonusHp": 0,
                 "bonusMp": 0,
                 "bonusSpeed": 0,
-                "bonusAttackSpeed": 0.2
+                "bonusAttackSpeed": 0.16
               }
             ]
           },
@@ -18550,20 +18530,20 @@
         "enhance_result",
         {
           "ok": true,
-          "success": true,
-          "downgraded": false,
-          "level": 10,
-          "cost": 20656,
+          "success": false,
+          "downgraded": true,
+          "level": 8,
+          "cost": 44668,
           "item": {
             "id": "iron_blade",
-            "name": "Edge 7 +10",
+            "name": "Edge 7 +8",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "common",
             "count": 1,
-            "bonusDmg": 55,
-            "bonusSwipe": 60,
-            "upgradeLevel": 10,
+            "bonusDmg": 46,
+            "bonusSwipe": 54,
+            "upgradeLevel": 8,
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
             "baseBonusHp": 0,
@@ -18576,7 +18556,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.2
+            "bonusAttackSpeed": 0.16
           },
           "target": "inventory",
           "itemIndex": 0
@@ -18589,15 +18569,10 @@
         {
           "x": 10,
           "y": 9.2,
-          "text": "ENHANCED +10!",
-          "color": "#facc15",
+          "text": "FAILED - dropped to +8",
+          "color": "#ef4444",
           "size": 20
         }
-      ],
-      [
-        "call",
-        "broadcastSystemMessage",
-        "[Hero] enhanced [Edge 7 +10] to +10!"
       ]
     ],
     "hero": {
@@ -18609,19 +18584,19 @@
       "level": 40,
       "characterClass": "warrior",
       "isDead": false,
-      "gold": 999999979344,
+      "gold": 999999955332,
       "inventory": {
         "items": [
           {
             "id": "iron_blade",
-            "name": "Edge 7 +10",
+            "name": "Edge 7 +8",
             "type": "equipment",
             "slot": "weapon",
             "rarity": "common",
             "count": 1,
-            "bonusDmg": 55,
-            "bonusSwipe": 60,
-            "upgradeLevel": 10,
+            "bonusDmg": 46,
+            "bonusSwipe": 54,
+            "upgradeLevel": 8,
             "baseBonusDmg": 10,
             "baseBonusDef": 0,
             "baseBonusHp": 0,
@@ -18634,7 +18609,7 @@
             "bonusHp": 0,
             "bonusMp": 0,
             "bonusSpeed": 0,
-            "bonusAttackSpeed": 0.2
+            "bonusAttackSpeed": 0.16
           }
         ]
       },

@@ -16,12 +16,13 @@ const jobExpToNext = (jobLevel: any) => Math.round(baseExpCurve(jobLevel) * JOB_
 const JOB_LEVEL_BONUS = { bonusDmg: 1, bonusHp: 5, bonusMp: 3 };
 
 // ---------------------------------------------------------------- tiers
+// Exchange costs are intentionally steep so SP cards feel like prestige goals.
 const SP_TIERS = {
-  1: { jobReq: 10, rarity: 'rare', enhanceBase: 5000, exchange: { fragments: 10, gold: 5000 } },
-  2: { jobReq: 20, rarity: 'epic', enhanceBase: 15000, exchange: { fragments: 25, gold: 20000 } },
-  3: { jobReq: 30, rarity: 'epic', enhanceBase: 40000, exchange: { fragments: 60, gold: 70000 } },
-  4: { jobReq: 40, rarity: 'legendary', enhanceBase: 100000, exchange: { fragments: 140, gold: 220000 } },
-  5: { jobReq: 50, rarity: 'mythic', enhanceBase: 250000, exchange: { fragments: 300, gold: 600000 } }
+  1: { jobReq: 10, rarity: 'rare', enhanceBase: 8000, exchange: { fragments: 30, gold: 25000 } },
+  2: { jobReq: 20, rarity: 'epic', enhanceBase: 22000, exchange: { fragments: 75, gold: 80000 } },
+  3: { jobReq: 30, rarity: 'epic', enhanceBase: 55000, exchange: { fragments: 180, gold: 250000 } },
+  4: { jobReq: 40, rarity: 'legendary', enhanceBase: 140000, exchange: { fragments: 420, gold: 750000 } },
+  5: { jobReq: 50, rarity: 'mythic', enhanceBase: 320000, exchange: { fragments: 900, gold: 2000000 } }
 };
 
 // Boss drop chance per tier: [minFloor, {difficulty: chance}]. Tier I is a
@@ -40,16 +41,15 @@ const FRAGMENT_DROP = { boss: 1, commander: 0.15, mob: 0.02 };
 const bossFragments = (floor: any) => 2 + Math.floor(floor / 2) + Math.floor(Math.random() * 3);
 
 // ---------------------------------------------------------------- enhancement
-// Cards go to +100 in small steps: SP_LEVEL_STEP levels now give what one
-// level used to (+100 is as strong as the old +10), and cost about as much
-const SP_LEVEL_STEP = 10;
-const SP_MAX_LEVEL = 100;
-const SP_ENHANCE_GROWTH = 1.6;      // cost growth per SP_LEVEL_STEP levels
-// success chance per current level: 100% at +0 easing down to 15% at +99
-const SP_ENHANCE_CHANCE = Array.from({ length: SP_MAX_LEVEL }, (_, l) => +(1 - 0.85 * Math.pow(l / (SP_MAX_LEVEL - 1), 0.8)).toFixed(3));
-const SP_SAFE_LEVEL = 50;           // failing from +50 upward drops one level
-const SP_STAT_PER_LEVEL = 0.008;    // +0.8% card stats per level
-const SP_SKILL_PER_LEVEL = 0.004;   // +0.4% card skill damage per level
+// Cards cap at +20 in meaningful steps (SP_LEVEL_STEP = 2 -> 10 stages).
+const SP_LEVEL_STEP = 2;
+const SP_MAX_LEVEL = 20;
+const SP_ENHANCE_GROWTH = 1.65;      // cost growth per SP_LEVEL_STEP levels
+// success chance per current level: 100% at +0 easing down to 12% at +19
+const SP_ENHANCE_CHANCE = Array.from({ length: SP_MAX_LEVEL }, (_, l) => +(1 - 0.88 * Math.pow(l / (SP_MAX_LEVEL - 1), 0.78)).toFixed(3));
+const SP_SAFE_LEVEL = 10;           // failing from +10 upward drops one level
+const SP_STAT_PER_LEVEL = 0.04;     // +4% card stats per level (+80% at +20)
+const SP_SKILL_PER_LEVEL = 0.02;    // +2% card skill damage per level (+40% at +20)
 
 // ---------------------------------------------------------------- cards
 // skills: slot -> SP skill id (see SP_SKILLS); every card has its own kit
@@ -395,24 +395,24 @@ const SP_SKILLS: Record<string, any> = {
   sp_flash_step: { name: 'Flash Cadence', shape: 'dash', len: 6.5, width: 1.5, dmg: 2.4, resetOnStatic: true, mp: 8, cd: 3.0 },
   // Rogue - Frost Shade
   sp_frozen_execution: { name: 'Frozen Execution', shape: 'strike', range: 3.5, dmg: 3.6, chill: 2, execute: [0.35, 1.8], mp: 14, cd: 3.5 },
-  sp_shatter: { name: 'Shatter', shape: 'nova', r: 3.4, dmg: 2.4, shatter: 1.6, mp: 18, cd: 5 },
-  sp_ice_spikes: { name: 'Ice Spikes', shape: 'line', len: 8, width: 1.6, dmg: 3.8, chill: 3, mp: 28, cd: 9 },
-  sp_cold_step: { name: 'Cold Step', shape: 'blink', len: 6, r: 2, dmg: 1.8, chill: 2, mp: 8, cd: 3 },
+  sp_shatter: { name: 'Shatter', shape: 'nova', r: 3.6, dmg: 2.4, shatter: 1.8, knock: 1.6, mp: 18, cd: 5 },
+  sp_ice_spikes: { name: 'Ice Spikes', shape: 'fault', len: 8, width: 1.6, dmg: 3.8, frost: 2, chill: 3, mp: 28, cd: 9 },
+  sp_cold_step: { name: 'Cold Step', shape: 'blink', len: 6, r: 2.2, dmg: 1.8, origin: true, frost: 1, chill: 2, mp: 8, cd: 3 },
   // Rogue - Eclipse Reaper
   sp_total_eclipse: { name: 'Total Eclipse', shape: 'strike', range: 4, dmg: 4.6, burn: 4, execute: [0.3, 2.0], mp: 16, cd: 3.5 },
   sp_blood_tether: { name: 'Blood Tether', shape: 'volley', range: 6, n: 4, dmg: 2.6, leech: 0.1, mp: 20, cd: 5 },
   sp_crimson_bloom: { name: 'Crimson Bloom', shape: 'nova', r: 4.5, dmg: 4.8, burn: 4, leech: 0.05, mp: 36, cd: 11 },
-  sp_reaper_step: { name: 'Reaper Step', shape: 'dash', len: 7, width: 1.6, dmg: 3.0, burn: 3, mp: 10, cd: 3 },
+  sp_reaper_step: { name: 'Reaper Step', shape: 'blink', len: 7, r: 2.2, dmg: 3.0, origin: true, burn: 3, leech: 0.06, mp: 10, cd: 3 },
   // ---- Extra arsenal skills: swap these in from the Spellbook while transformed ----
   // Warrior - Crusader
-  sp_radiant_lance: { name: 'Radiant Lance', shape: 'line', len: 7, width: 1.2, dmg: 2.8, chill: 1, mp: 16, cd: 4 },
+  sp_radiant_lance: { name: 'Radiant Lance', shape: 'line', len: 7.5, width: 1.4, dmg: 2.8, knock: 1.8, stun: 0.8, mp: 16, cd: 4 },
   sp_consecration: { name: 'Consecration', shape: 'pulse', at: 'target', r: 3, range: 7, n: 4, every: 0.4, dmg: 1.0, heal: 0.04, mp: 22, cd: 8 },
-  sp_halo_burst: { name: 'Halo Burst', shape: 'nova', r: 3.6, dmg: 2.4, shield: 0.1, mp: 24, cd: 8 },
+  sp_halo_burst: { name: 'Halo Burst', shape: 'pulse', r: 3.6, n: 3, every: 0.25, dmg: 1.1, shield: 0.12, knock: 0.8, mp: 24, cd: 8 },
   sp_angel_step: { name: 'Angel Step', shape: 'blink', len: 6, r: 2, dmg: 1.6, heal: 0.05, mp: 10, cd: 4 },
   // Warrior - Berserker
   sp_twin_rend: { name: 'Twin Rend', shape: 'cone', range: 3.6, arc: 120, dmg: 3.2, leech: 0.12, mp: 14, cd: 3.5 },
   sp_exsanguinate: { name: 'Exsanguinate', shape: 'nova', r: 3.8, dmg: 4.4, burn: 3, hpCost: 0.12, mp: 18, cd: 7 },
-  sp_crimson_cross: { name: 'Crimson Cross', shape: 'line', len: 6, width: 1.4, dmg: 3.4, burn: 2, leech: 0.1, mp: 16, cd: 4 },
+  sp_crimson_cross: { name: 'Crimson Cross', shape: 'boomerang', n: 2, spread: 24, len: 6, width: 1.2, dur: 1.0, dmg: 1.9, burn: 2, leech: 0.1, mp: 16, cd: 4 },
   sp_blood_leap: { name: 'Blood Leap', shape: 'blink', len: 6, r: 2.4, dmg: 2.2, leech: 0.1, mp: 10, cd: 4 },
   // Warrior - Frost Templar (arsenal extras)
   sp_ft_hammer_throw: { name: 'Frost Hammer Throw', shape: 'boomerang', n: 1, spread: 0, len: 6, width: 1.1, dur: 1.1, dmg: 1.7, frost: 1, mp: 16, cd: 0.5 },
@@ -420,8 +420,8 @@ const SP_SKILLS: Record<string, any> = {
   sp_ft_hailstorm: { name: 'Hailstorm', shape: 'rain', r: 3.2, range: 7, n: 6, every: 0.16, hit: 1.2, dmg: 1.3, frost: 1, mp: 24, cd: 9 },
   sp_ft_ice_prison: { name: 'Ice Prison', shape: 'pull', r: 3.6, range: 7, dmg: 1.6, frost: 2, chill: 3, mp: 22, cd: 8 },
   // Warrior - Storm Herald
-  sp_thunder_spear: { name: 'Thunder Spear', shape: 'line', len: 9, width: 1.2, dmg: 3.4, mp: 18, cd: 4 },
-  sp_static_cleave: { name: 'Static Cleave', shape: 'cone', range: 4, arc: 100, dmg: 2.6, chill: 0.8, mp: 14, cd: 3.5 },
+  sp_thunder_spear: { name: 'Thunder Spear', shape: 'chain', range: 8, jump: 4.5, n: 5, decay: 0.9, dmg: 2.6, stun: 0.45, mp: 18, cd: 4 },
+  sp_static_cleave: { name: 'Static Cleave', shape: 'pull', r: 4, range: 5, dmg: 2.4, conduct: 1, chill: 0.8, mp: 14, cd: 3.5 },
   sp_storm_aegis: { name: 'Storm Aegis', shape: 'buff', r: 3, dmg: 1.4, shield: 0.2, sprint: 3, mp: 22, cd: 12 },
   sp_storm_dash: { name: 'Storm Dash', shape: 'dash', len: 6.5, width: 1.4, dmg: 2.4, mp: 10, cd: 3.5 },
   // Warrior - Dread Lord (Extra Arsenal: Executioner's Beheading, Cataclysmic Axe Drag, Guillotine Skyfall, Oblivion Leap Slam)
@@ -467,7 +467,7 @@ const SP_SKILLS: Record<string, any> = {
   sp_miasma: { name: 'Miasma', shape: 'buff', r: 3.5, dmg: 1.0, poison: 5, smoke: 2, mp: 20, cd: 10 },
   sp_venom_dash: { name: 'Venom Dash', shape: 'dash', len: 5.5, width: 1.4, dmg: 1.4, poison: 3, mp: 8, cd: 3 },
   // Rogue - Blade Dancer
-  sp_whirling_edge: { name: 'Whirling Edge', shape: 'cone', range: 3.5, arc: 160, dmg: 2.4, crit: 0.1, mp: 14, cd: 3.5 },
+  sp_whirling_edge: { name: 'Whirling Edge', shape: 'boomerang', n: 1, spread: 0, len: 5.5, width: 1.6, dur: 0.95, dmg: 2.0, crit: 0.15, mp: 14, cd: 3.5 },
   sp_lightning_lunge: { name: 'Lightning Lunge', shape: 'strike', range: 5, dmg: 3.2, crit: 0.2, mp: 14, cd: 3.5 },
   sp_blade_tempest: { name: 'Blade Tempest', shape: 'rain', r: 3, range: 6, n: 8, every: 0.12, hit: 1.1, dmg: 1.0, crit: 0.1, mp: 24, cd: 8 },
   sp_spark_blink: { name: 'Spark Blink', shape: 'blink', len: 7, r: 2, dmg: 1.8, mp: 8, cd: 3 },
@@ -725,10 +725,14 @@ function cardEnhanceCost(cardId: any, upgradeLevel: any) {
   };
 }
 
-// Cards saved before the +100 scale keep their strength: old +N becomes +N*10
+// Migrate older SP card upgrade scales to the +20 cap (spScale === 2):
+// - old +100 scale (spScale === 10): +N -> round(N / 5)
+// - legacy +10 scale (no spScale): +N -> N * 2
 function upgradeCardScale(item: Item) {
   if (!item || item.type !== 'sp_card' || item.spScale === SP_LEVEL_STEP) return;
-  item.upgradeLevel = Math.min(SP_MAX_LEVEL, Math.round((item.upgradeLevel || 0) * SP_LEVEL_STEP));
+  const oldScale = item.spScale || 1;
+  const rawLvl = item.upgradeLevel || 0;
+  item.upgradeLevel = Math.min(SP_MAX_LEVEL, Math.max(0, Math.round(rawLvl * (SP_LEVEL_STEP / oldScale))));
   item.spScale = SP_LEVEL_STEP;
   const c = (CARD_BY_ID as any)[item.cardId];
   if (c) item.name = `SP Card: ${c.name}${item.upgradeLevel ? ' +' + item.upgradeLevel : ''}`;

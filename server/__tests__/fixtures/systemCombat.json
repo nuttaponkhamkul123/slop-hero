@@ -1543,14 +1543,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m1",
-        200,
-        389
       ]
     ],
     "players": {
@@ -1608,7 +1600,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "dmg weapon element strong": {
     "log": [
@@ -3514,14 +3506,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m1",
-        200,
-        310
       ]
     ],
     "players": {
@@ -3579,7 +3563,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "dmg level gap mob 40": {
     "log": [
@@ -3596,14 +3580,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m1",
-        200,
-        308
       ]
     ],
     "players": {
@@ -3661,7 +3637,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "dmg level gap mob 43": {
     "log": [
@@ -3678,14 +3654,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m1",
-        200,
-        263
       ]
     ],
     "players": {
@@ -3743,7 +3711,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "dmg level gap mob 44": {
     "log": [
@@ -3760,14 +3728,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m1",
-        200,
-        284
       ]
     ],
     "players": {
@@ -3825,7 +3785,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "dmg level gap mob 47": {
     "log": [
@@ -3842,14 +3802,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m1",
-        200,
-        171
       ]
     ],
     "players": {
@@ -3907,7 +3859,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "dmg level gap mob 48": {
     "log": [
@@ -4162,14 +4114,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m1",
-        200,
-        264
       ]
     ],
     "players": {
@@ -4228,7 +4172,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "dmg fortified": {
     "log": [
@@ -5335,6 +5279,14 @@
         null
       ],
       [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
+      ],
+      [
         "call",
         "awardExp",
         "h1",
@@ -5402,7 +5354,9 @@
         },
         "equipment": {},
         "lifeSteal": 0.08,
-        "_lastLeechText": 1700000000000
+        "_lastLeechText": 1700000000000,
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -5866,6 +5820,14 @@
         null
       ],
       [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
+      ],
+      [
         "call",
         "awardExp",
         "h1",
@@ -5919,7 +5881,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -5977,6 +5941,14 @@
         null
       ],
       [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
+      ],
+      [
         "call",
         "awardExp",
         "h1",
@@ -6030,7 +6002,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -9545,75 +9519,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m1",
-        100,
-        139
-      ],
-      [
-        "zone",
-        "frostfell",
-        "floating_text",
-        {
-          "x": 11.5,
-          "y": 9.8,
-          "text": "39",
-          "color": "#ffea00",
-          "size": 17,
-          "crit": false
-        },
-        null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m2",
-        35,
-        39
-      ],
-      [
-        "zone",
-        "frostfell",
-        "entity_attack_fx",
-        {
-          "attackerId": "h1",
-          "attackerType": "player",
-          "class": "warrior",
-          "cardId": null,
-          "targetId": "m1",
-          "x": 10,
-          "y": 10,
-          "facing": "S",
-          "targetX": 11,
-          "targetY": 11,
-          "hasSweep": true,
-          "attackSpeed": 1,
-          "swipe": 35,
-          "sweepRange": 2.75,
-          "sweepArc": 139,
-          "hits": [
-            {
-              "x": 11,
-              "y": 11,
-              "crit": true
-            },
-            {
-              "x": 11.5,
-              "y": 10.5,
-              "crit": false
-            },
-            {
-              "x": 11.2,
-              "y": 11.2,
-              "crit": false
-            }
-          ]
-        }
       ]
     ],
     "players": {
@@ -9649,7 +9554,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -9678,16 +9583,14 @@
         "name": "Ghoul m2",
         "x": 11.5,
         "y": 10.5,
-        "hp": 461,
+        "hp": 500,
         "maxHp": 500,
         "level": 40,
         "def": 10,
-        "state": "chase",
+        "state": "idle",
         "exp": 100,
         "gold": 60,
-        "element": "neutral",
-        "targetPlayerId": "h1",
-        "lastHitBy": "h1"
+        "element": "neutral"
       },
       "m3": {
         "id": "m3",
@@ -9764,7 +9667,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "atk warrior hits target 1": {
     "log": [
@@ -9803,53 +9706,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m2",
-        35,
-        49
-      ],
-      [
-        "zone",
-        "frostfell",
-        "entity_attack_fx",
-        {
-          "attackerId": "h1",
-          "attackerType": "player",
-          "class": "warrior",
-          "cardId": null,
-          "targetId": "m1",
-          "x": 10,
-          "y": 10,
-          "facing": "S",
-          "targetX": 11,
-          "targetY": 11,
-          "hasSweep": true,
-          "attackSpeed": 1,
-          "swipe": 35,
-          "sweepRange": 2.75,
-          "sweepArc": 139,
-          "hits": [
-            {
-              "x": 11,
-              "y": 11,
-              "crit": false
-            },
-            {
-              "x": 11.5,
-              "y": 10.5,
-              "crit": true
-            },
-            {
-              "x": 11.2,
-              "y": 11.2,
-              "crit": false
-            }
-          ]
-        }
       ]
     ],
     "players": {
@@ -9885,7 +9741,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -10000,7 +9856,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "atk warrior hits target 2": {
     "log": [
@@ -10121,7 +9977,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -10357,7 +10213,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -10511,53 +10367,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m2",
-        35,
-        58
-      ],
-      [
-        "zone",
-        "frostfell",
-        "entity_attack_fx",
-        {
-          "attackerId": "h1",
-          "attackerType": "player",
-          "class": "warrior",
-          "cardId": null,
-          "targetId": "m1",
-          "x": 10,
-          "y": 10,
-          "facing": "S",
-          "targetX": 11,
-          "targetY": 11,
-          "hasSweep": true,
-          "attackSpeed": 1,
-          "swipe": 35,
-          "sweepRange": 2.75,
-          "sweepArc": 139,
-          "hits": [
-            {
-              "x": 11,
-              "y": 11,
-              "crit": false
-            },
-            {
-              "x": 11.5,
-              "y": 10.5,
-              "crit": true
-            },
-            {
-              "x": 11.2,
-              "y": 11.2,
-              "crit": true
-            }
-          ]
-        }
       ]
     ],
     "players": {
@@ -10593,7 +10402,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -10708,7 +10517,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "atk warrior no target, facing cleave": {
     "log": [
@@ -10747,51 +10556,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m2",
-        35,
-        53
-      ],
-      [
-        "zone",
-        "frostfell",
-        "entity_attack_fx",
-        {
-          "attackerId": "h1",
-          "attackerType": "player",
-          "class": "warrior",
-          "cardId": null,
-          "targetId": null,
-          "x": 10,
-          "y": 10,
-          "facing": "SE",
-          "hasSweep": true,
-          "attackSpeed": 1,
-          "swipe": 35,
-          "sweepRange": 2.75,
-          "sweepArc": 139,
-          "hits": [
-            {
-              "x": 11,
-              "y": 11,
-              "crit": false
-            },
-            {
-              "x": 11.5,
-              "y": 10.5,
-              "crit": true
-            },
-            {
-              "x": 11.2,
-              "y": 11.2,
-              "crit": false
-            }
-          ]
-        }
       ]
     ],
     "players": {
@@ -10827,7 +10591,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -10939,7 +10703,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "atk warrior cleave facing each way": {
     "log": [
@@ -11026,7 +10790,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -11254,7 +11018,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -11485,7 +11249,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -11716,7 +11480,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -11949,7 +11713,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -12078,73 +11842,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m1",
-        35,
-        49
-      ],
-      [
-        "zone",
-        "frostfell",
-        "floating_text",
-        {
-          "x": 11.5,
-          "y": 9.8,
-          "text": "29",
-          "color": "#ffea00",
-          "size": 17,
-          "crit": false
-        },
-        null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m2",
-        35,
-        29
-      ],
-      [
-        "zone",
-        "frostfell",
-        "entity_attack_fx",
-        {
-          "attackerId": "h1",
-          "attackerType": "player",
-          "class": "warrior",
-          "cardId": null,
-          "targetId": "m1",
-          "x": 10,
-          "y": 10,
-          "facing": "SE",
-          "hasSweep": true,
-          "attackSpeed": 1,
-          "swipe": 35,
-          "sweepRange": 2.75,
-          "sweepArc": 139,
-          "hits": [
-            {
-              "x": 11,
-              "y": 11,
-              "crit": true
-            },
-            {
-              "x": 11.5,
-              "y": 10.5,
-              "crit": false
-            },
-            {
-              "x": 11.2,
-              "y": 11.2,
-              "crit": true
-            }
-          ]
-        }
       ]
     ],
     "players": {
@@ -12180,7 +11877,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -12206,16 +11903,14 @@
         "name": "Ghoul m2",
         "x": 11.5,
         "y": 10.5,
-        "hp": 471,
+        "hp": 500,
         "maxHp": 500,
         "level": 40,
         "def": 10,
-        "state": "chase",
+        "state": "idle",
         "exp": 100,
         "gold": 60,
-        "element": "neutral",
-        "targetPlayerId": "h1",
-        "lastHitBy": "h1"
+        "element": "neutral"
       },
       "m3": {
         "id": "m3",
@@ -12292,7 +11987,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "atk warrior no swipe field uses 35": {
     "log": [
@@ -12331,53 +12026,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m2",
-        35,
-        61
-      ],
-      [
-        "zone",
-        "frostfell",
-        "entity_attack_fx",
-        {
-          "attackerId": "h1",
-          "attackerType": "player",
-          "class": "warrior",
-          "cardId": null,
-          "targetId": "m1",
-          "x": 10,
-          "y": 10,
-          "facing": "S",
-          "targetX": 11,
-          "targetY": 11,
-          "hasSweep": true,
-          "attackSpeed": 1,
-          "swipe": 0,
-          "sweepRange": 2.75,
-          "sweepArc": 139,
-          "hits": [
-            {
-              "x": 11,
-              "y": 11,
-              "crit": false
-            },
-            {
-              "x": 11.5,
-              "y": 10.5,
-              "crit": true
-            },
-            {
-              "x": 11.2,
-              "y": 11.2,
-              "crit": false
-            }
-          ]
-        }
       ]
     ],
     "players": {
@@ -12412,7 +12060,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -12527,7 +12175,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "atk warrior zero swipe": {
     "log": [
@@ -12616,7 +12264,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -12790,58 +12438,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m4",
-        60,
-        89
-      ],
-      [
-        "zone",
-        "frostfell",
-        "entity_attack_fx",
-        {
-          "attackerId": "h1",
-          "attackerType": "player",
-          "class": "warrior",
-          "cardId": null,
-          "targetId": "m1",
-          "x": 10,
-          "y": 10,
-          "facing": "S",
-          "targetX": 11,
-          "targetY": 11,
-          "hasSweep": true,
-          "attackSpeed": 1,
-          "swipe": 0,
-          "sweepRange": 4.75,
-          "sweepArc": 200,
-          "hits": [
-            {
-              "x": 11,
-              "y": 11,
-              "crit": false
-            },
-            {
-              "x": 11.5,
-              "y": 10.5,
-              "crit": false
-            },
-            {
-              "x": 10,
-              "y": 14,
-              "crit": true
-            },
-            {
-              "x": 11.2,
-              "y": 11.2,
-              "crit": false
-            }
-          ]
-        }
       ]
     ],
     "players": {
@@ -12882,7 +12478,7 @@
           "sweepArc": 200
         },
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -12999,7 +12595,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "atk warrior slow attack speed": {
     "log": [
@@ -13120,7 +12716,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 1.375,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -13356,7 +12952,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.12,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -13591,7 +13187,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -13723,75 +13319,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m1",
-        135,
-        212
-      ],
-      [
-        "zone",
-        "frostfell",
-        "floating_text",
-        {
-          "x": 11.5,
-          "y": 9.8,
-          "text": "42",
-          "color": "#ffea00",
-          "size": 17,
-          "crit": false
-        },
-        null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m2",
-        47,
-        42
-      ],
-      [
-        "zone",
-        "frostfell",
-        "entity_attack_fx",
-        {
-          "attackerId": "h1",
-          "attackerType": "player",
-          "class": "warrior",
-          "cardId": null,
-          "targetId": "m1",
-          "x": 10,
-          "y": 10,
-          "facing": "S",
-          "targetX": 11,
-          "targetY": 11,
-          "hasSweep": true,
-          "attackSpeed": 1,
-          "swipe": 35,
-          "sweepRange": 2.75,
-          "sweepArc": 139,
-          "hits": [
-            {
-              "x": 11,
-              "y": 11,
-              "crit": true
-            },
-            {
-              "x": 11.5,
-              "y": 10.5,
-              "crit": false
-            },
-            {
-              "x": 11.2,
-              "y": 11.2,
-              "crit": false
-            }
-          ]
-        }
       ]
     ],
     "players": {
@@ -13805,7 +13332,7 @@
         "characterClass": "warrior",
         "isDead": false,
         "facing": "S",
-        "hp": 155,
+        "hp": 150,
         "maxHp": 300,
         "mp": 50,
         "maxMp": 100,
@@ -13828,7 +13355,7 @@
         "equipment": {},
         "berserkTimer": 5,
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -13857,16 +13384,14 @@
         "name": "Ghoul m2",
         "x": 11.5,
         "y": 10.5,
-        "hp": 458,
+        "hp": 500,
         "maxHp": 500,
         "level": 40,
         "def": 10,
-        "state": "chase",
+        "state": "idle",
         "exp": 100,
         "gold": 60,
-        "element": "neutral",
-        "targetPlayerId": "h1",
-        "lastHitBy": "h1"
+        "element": "neutral"
       },
       "m3": {
         "id": "m3",
@@ -13943,7 +13468,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "atk warrior bloodlust": {
     "log": [
@@ -14068,7 +13593,7 @@
           "thirst": 2
         },
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -14212,75 +13737,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m1",
-        100,
-        119
-      ],
-      [
-        "zone",
-        "frostfell",
-        "floating_text",
-        {
-          "x": 11.5,
-          "y": 9.8,
-          "text": "40",
-          "color": "#ffea00",
-          "size": 17,
-          "crit": false
-        },
-        null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m2",
-        35,
-        40
-      ],
-      [
-        "zone",
-        "frostfell",
-        "entity_attack_fx",
-        {
-          "attackerId": "h1",
-          "attackerType": "player",
-          "class": "warrior",
-          "cardId": null,
-          "targetId": "m1",
-          "x": 10,
-          "y": 10,
-          "facing": "S",
-          "targetX": 11,
-          "targetY": 11,
-          "hasSweep": true,
-          "attackSpeed": 1,
-          "swipe": 35,
-          "sweepRange": 2.75,
-          "sweepArc": 139,
-          "hits": [
-            {
-              "x": 11,
-              "y": 11,
-              "crit": true
-            },
-            {
-              "x": 11.5,
-              "y": 10.5,
-              "crit": false
-            },
-            {
-              "x": 11.2,
-              "y": 11.2,
-              "crit": false
-            }
-          ]
-        }
       ]
     ],
     "players": {
@@ -14317,7 +13773,7 @@
         "equipment": {},
         "smokeScreenTimer": 0,
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -14346,16 +13802,14 @@
         "name": "Ghoul m2",
         "x": 11.5,
         "y": 10.5,
-        "hp": 460,
+        "hp": 500,
         "maxHp": 500,
         "level": 40,
         "def": 10,
-        "state": "chase",
+        "state": "idle",
         "exp": 100,
         "gold": 60,
-        "element": "neutral",
-        "targetPlayerId": "h1",
-        "lastHitBy": "h1"
+        "element": "neutral"
       },
       "m3": {
         "id": "m3",
@@ -14432,7 +13886,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "atk warrior moving by click stops": {
     "log": [
@@ -14556,7 +14010,7 @@
         "targetY": null,
         "isMoving": false,
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -14796,7 +14250,7 @@
           "dy": 0
         },
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -15041,7 +14495,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -15185,72 +14639,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m1",
-        35,
-        52
-      ],
-      [
-        "zone",
-        "frostfell",
-        "floating_text",
-        {
-          "x": 11.5,
-          "y": 9.8,
-          "text": "30",
-          "color": "#ffea00",
-          "size": 17,
-          "crit": false
-        },
-        null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m2",
-        35,
-        30
-      ],
-      [
-        "zone",
-        "frostfell",
-        "entity_attack_fx",
-        {
-          "attackerId": "h1",
-          "attackerType": "player",
-          "class": "warrior",
-          "cardId": null,
-          "x": 10,
-          "y": 10,
-          "facing": "S",
-          "hasSweep": true,
-          "attackSpeed": 1,
-          "swipe": 35,
-          "sweepRange": 2.75,
-          "sweepArc": 139,
-          "hits": [
-            {
-              "x": 11,
-              "y": 11,
-              "crit": true
-            },
-            {
-              "x": 11.5,
-              "y": 10.5,
-              "crit": false
-            },
-            {
-              "x": 11.2,
-              "y": 11.2,
-              "crit": true
-            }
-          ]
-        }
       ]
     ],
     "players": {
@@ -15286,7 +14674,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -15312,16 +14700,14 @@
         "name": "Ghoul m2",
         "x": 11.5,
         "y": 10.5,
-        "hp": 470,
+        "hp": 500,
         "maxHp": 500,
         "level": 40,
         "def": 10,
-        "state": "chase",
+        "state": "idle",
         "exp": 100,
         "gold": 60,
-        "element": "neutral",
-        "targetPlayerId": "h1",
-        "lastHitBy": "h1"
+        "element": "neutral"
       },
       "m3": {
         "id": "m3",
@@ -15398,7 +14784,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "atk warrior in a field, no target uses facing": {
     "log": [
@@ -15469,7 +14855,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -15707,7 +15093,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -15910,7 +15296,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -16184,7 +15570,7 @@
         },
         "spTransformed": true,
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -16321,136 +15707,6 @@
           "crit": true
         },
         null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m1",
-        100,
-        163
-      ],
-      [
-        "zone",
-        "frostfell",
-        "floating_text",
-        {
-          "x": 11.5,
-          "y": 9.8,
-          "text": "86",
-          "color": "#ff3366",
-          "size": 24,
-          "crit": true
-        },
-        null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m2",
-        64,
-        86
-      ],
-      [
-        "zone",
-        "frostfell",
-        "skill_fx",
-        {
-          "type": "sp_skill",
-          "shape": "chain",
-          "quiet": true,
-          "x": 10,
-          "y": 10,
-          "startX": 10,
-          "startY": 10,
-          "points": [
-            {
-              "x": 11,
-              "y": 11
-            },
-            {
-              "x": 11.2,
-              "y": 11.2
-            },
-            {
-              "x": 11.5,
-              "y": 10.5
-            }
-          ],
-          "skillId": "sp_arc"
-        }
-      ],
-      [
-        "zone",
-        "frostfell",
-        "floating_text",
-        {
-          "x": 11.5,
-          "y": 9.8,
-          "text": "30",
-          "color": "#ffea00",
-          "size": 17,
-          "crit": false
-        },
-        null
-      ],
-      [
-        "call",
-        "applyTalentProcs",
-        "h1",
-        "m2",
-        35,
-        30
-      ],
-      [
-        "zone",
-        "frostfell",
-        "entity_attack_fx",
-        {
-          "attackerId": "h1",
-          "attackerType": "player",
-          "class": "warrior",
-          "cardId": null,
-          "targetId": "m1",
-          "x": 10,
-          "y": 10,
-          "facing": "S",
-          "targetX": 11,
-          "targetY": 11,
-          "hasSweep": true,
-          "attackSpeed": 1,
-          "swipe": 35,
-          "sweepRange": 2.75,
-          "sweepArc": 139,
-          "hits": [
-            {
-              "x": 11,
-              "y": 11,
-              "crit": true
-            },
-            {
-              "x": 11.2,
-              "y": 11.2,
-              "crit": true
-            },
-            {
-              "x": 11.5,
-              "y": 10.5,
-              "crit": true
-            },
-            {
-              "x": 11.5,
-              "y": 10.5,
-              "crit": false
-            },
-            {
-              "x": 11.2,
-              "y": 11.2,
-              "crit": false
-            }
-          ]
-        }
       ]
     ],
     "players": {
@@ -16466,7 +15722,7 @@
         "facing": "S",
         "hp": 150,
         "maxHp": 300,
-        "mp": 45,
+        "mp": 50,
         "maxMp": 100,
         "dmg": 100,
         "def": 20,
@@ -16499,7 +15755,7 @@
           }
         },
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -16528,16 +15784,14 @@
         "name": "Ghoul m2",
         "x": 11.5,
         "y": 10.5,
-        "hp": 384,
+        "hp": 500,
         "maxHp": 500,
         "level": 40,
         "def": 10,
-        "state": "chase",
+        "state": "idle",
         "exp": 100,
         "gold": 60,
-        "element": "neutral",
-        "targetPlayerId": "h1",
-        "lastHitBy": "h1"
+        "element": "neutral"
       },
       "m3": {
         "id": "m3",
@@ -16614,7 +15868,7 @@
     "projectiles": {
       "__map": []
     },
-    "threw": null
+    "threw": "Cannot read properties of undefined (reading 'width')"
   },
   "atk warrior transformed fx": {
     "log": [
@@ -16740,7 +15994,7 @@
         },
         "spTransformed": true,
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -16939,7 +16193,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -17136,7 +16390,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -17320,7 +16574,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -17530,7 +16784,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -17740,7 +16994,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -17952,7 +17206,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -18206,7 +17460,7 @@
           "fireChannel": 3
         },
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -18488,7 +17742,7 @@
           "fireChannel": 2
         },
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -18724,7 +17978,7 @@
           "fireChannel": 2
         },
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -18834,7 +18088,7 @@
           "fireChannel": 2
         },
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7
       }
     },
@@ -18978,7 +18232,7 @@
         },
         "equipment": {},
         "isAttacking": true,
-        "attackRootTimer": 0.55,
+        "attackRootTimer": 0,
         "faceLockTimer": 0.7,
         "targetX": null,
         "targetY": null,
@@ -19112,6 +18366,14 @@
         null
       ],
       [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
+      ],
+      [
         "call",
         "awardExp",
         "h1",
@@ -19165,7 +18427,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -19206,6 +18470,14 @@
         "f1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -19273,7 +18545,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -19314,6 +18588,14 @@
         "f1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -19369,7 +18651,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -19410,6 +18694,14 @@
         "f1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -19477,7 +18769,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -19518,6 +18812,14 @@
         "f1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -19573,7 +18875,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -19614,6 +18918,14 @@
         "f1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -19681,7 +18993,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -19724,6 +19038,14 @@
         null
       ],
       [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
+      ],
+      [
         "call",
         "awardExp",
         "h1",
@@ -19777,7 +19099,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -19820,6 +19144,14 @@
         null
       ],
       [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
+      ],
+      [
         "call",
         "awardExp",
         "h1",
@@ -19873,7 +19205,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -19907,6 +19241,14 @@
         "b1",
         null,
         "h1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -20015,7 +19357,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -20050,6 +19394,14 @@
         "b1",
         null,
         "h1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -20158,7 +19510,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -20193,6 +19547,14 @@
         "b1",
         null,
         "h1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -20301,7 +19663,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -20338,6 +19702,14 @@
         "h1"
       ],
       [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
+      ],
+      [
         "call",
         "awardExp",
         "h1",
@@ -20371,61 +19743,6 @@
         "spawnGroundItem",
         "frostfell",
         "item",
-        "ruby_signet",
-        11.409658175613732,
-        11.502092748787254,
-        1,
-        {
-          "id": "ruby_signet",
-          "name": "Silky Mythic Ruby Signet of the Titan",
-          "type": "equipment",
-          "slot": "ring",
-          "iconKey": "ring_ruby",
-          "rarity": "legendary",
-          "sellPrice": 228,
-          "bonusDmg": 38,
-          "elementResist": {
-            "fire": 0.08,
-            "holy": 0.1
-          },
-          "desc": "+38 DMG, +37 HP, 🔥 Fire RES +8%, ✨ Holy RES +10% (Mythic Roll)",
-          "uniqueId": "ruby_signet_1700000000000_pb5t54",
-          "custom": true,
-          "quality": "Mythic",
-          "itemLevel": 40,
-          "bonusHp": 37,
-          "suffix": "of the Titan",
-          "attrSlots": 2,
-          "attrs": [
-            {
-              "k": "moveSpeed",
-              "v": 0.16,
-              "q": 0.688
-            },
-            {
-              "k": "cdr",
-              "v": 5.2,
-              "q": 0.608
-            }
-          ],
-          "baseName": "Mythic Ruby Signet of the Titan",
-          "reforge": "Silky",
-          "reforgeStats": {
-            "critDmg": 110
-          }
-        },
-        null
-      ],
-      [
-        "call",
-        "broadcastSystemMessage",
-        "👑 Boss Loot! [Ghoul b1] dropped [Silky Mythic Ruby Signet of the Titan] (LEGENDARY)!"
-      ],
-      [
-        "call",
-        "spawnGroundItem",
-        "frostfell",
-        "item",
         "health_potion",
         12.4,
         12,
@@ -20450,10 +19767,10 @@
         "spawnGroundItem",
         "frostfell",
         "item",
-        "attr_reseter",
-        11.954222443513572,
-        11.787220412679016,
-        1,
+        "fragment_stormcaller",
+        12.243486465141178,
+        11.72568638883531,
+        4,
         null,
         null
       ],
@@ -20462,12 +19779,17 @@
         "spawnGroundItem",
         "frostfell",
         "item",
-        "fragment_eclipse",
-        12.21560567766428,
-        11.744106137007474,
-        4,
+        "rune_thorns",
+        12.3362842714414,
+        11.68469481933862,
+        1,
         null,
         null
+      ],
+      [
+        "call",
+        "broadcastSystemMessage",
+        "🔷 [Hero] found a [Thorns Rune] on [Ghoul b1]!"
       ],
       [
         "zone",
@@ -20511,7 +19833,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -20546,6 +19870,14 @@
         "b1",
         null,
         "h1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -20654,7 +19986,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -20689,6 +20023,14 @@
         "b1",
         null,
         "h1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -20797,7 +20139,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -20839,6 +20183,14 @@
         "mb1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -20923,7 +20275,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -20965,6 +20319,14 @@
         "mb1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -21049,7 +20411,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -21091,6 +20455,14 @@
         "mb1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -21175,7 +20547,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -21217,6 +20591,14 @@
         "mb1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -21301,7 +20683,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -21343,6 +20727,14 @@
         "mb1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -21439,7 +20831,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -21481,6 +20875,14 @@
         "mb1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -21577,7 +20979,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -21619,6 +21023,14 @@
         "dungeon_c1",
         "dungeon",
         "i1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -21687,7 +21099,9 @@
           "items": []
         },
         "equipment": {},
-        "dungeonInstanceId": "i1"
+        "dungeonInstanceId": "i1",
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -21729,6 +21143,14 @@
         "dungeon_c1",
         "dungeon",
         "i1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -21797,7 +21219,9 @@
           "items": []
         },
         "equipment": {},
-        "dungeonInstanceId": "i1"
+        "dungeonInstanceId": "i1",
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -21839,6 +21263,14 @@
         "dungeon_c1",
         "dungeon",
         "i1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -21919,7 +21351,9 @@
           "items": []
         },
         "equipment": {},
-        "dungeonInstanceId": "i1"
+        "dungeonInstanceId": "i1",
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -21961,6 +21395,14 @@
         "dungeon_c1",
         "dungeon",
         "i1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -22029,7 +21471,9 @@
           "items": []
         },
         "equipment": {},
-        "dungeonInstanceId": "i1"
+        "dungeonInstanceId": "i1",
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -22071,6 +21515,14 @@
         "f1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -22138,7 +21590,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -22410,6 +21864,14 @@
         "rift1"
       ],
       [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
+      ],
+      [
         "call",
         "awardExp",
         "h1",
@@ -22471,7 +21933,9 @@
           "items": []
         },
         "equipment": {},
-        "dungeonInstanceId": "rift1"
+        "dungeonInstanceId": "rift1",
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -22513,6 +21977,14 @@
         "rm1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -22568,7 +22040,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -22610,6 +22084,14 @@
         "rm1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -22665,7 +22147,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -22766,6 +22250,14 @@
         "dungeon_b",
         "i1",
         "h1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -22909,7 +22401,9 @@
           "items": []
         },
         "equipment": {},
-        "dungeonInstanceId": "i1"
+        "dungeonInstanceId": "i1",
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       },
       "h2": {
         "id": "h2",
@@ -23062,6 +22556,14 @@
         "i1"
       ],
       [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
+      ],
+      [
         "call",
         "awardExp",
         "h1",
@@ -23122,7 +22624,9 @@
           "items": []
         },
         "equipment": {},
-        "dungeonInstanceId": "i1"
+        "dungeonInstanceId": "i1",
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -23165,6 +22669,14 @@
         "h1"
       ],
       [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
+      ],
+      [
         "call",
         "awardExp",
         "h1",
@@ -23198,68 +22710,9 @@
         "spawnGroundItem",
         "frostfell",
         "item",
-        "wayfarer_treads",
-        12.017262839153409,
-        12.383124386519194,
-        1,
-        {
-          "id": "wayfarer_treads",
-          "name": "Ancient Honed Wayfarer's Treads of the Titan",
-          "type": "equipment",
-          "slot": "boots",
-          "iconKey": "boots",
-          "rarity": "rare",
-          "sellPrice": 210,
-          "classReq": "all",
-          "setId": "wayfarer",
-          "bonusDef": 14,
-          "bonusSpeed": 0.62,
-          "desc": "+14 DEF, +66 HP, +0.62 SPD, ❄️ Ice RES +21% (Honed Roll)",
-          "uniqueId": "wayfarer_treads_1700000000000_l3haqg",
-          "custom": true,
-          "quality": "Honed",
-          "itemLevel": 40,
-          "maxSockets": 1,
-          "sockets": [
-            null
-          ],
-          "brokenSockets": 0,
-          "elementResist": {
-            "ice": 0.21
-          },
-          "bonusHp": 66,
-          "suffix": "of the Titan",
-          "attrSlots": 1,
-          "attrs": [
-            {
-              "k": "mpRegen",
-              "v": 1.8,
-              "q": 0.278
-            }
-          ],
-          "baseName": "Honed Wayfarer's Treads of the Titan",
-          "reforge": "Ancient",
-          "reforgeStats": {
-            "bonusDmg": 7,
-            "critDmg": 24,
-            "bonusDef": 8
-          }
-        },
-        null
-      ],
-      [
-        "call",
-        "broadcastSystemMessage",
-        "👑 Boss Loot! [Ghoul f_boss] dropped [Ancient Honed Wayfarer's Treads of the Titan] (RARE)!"
-      ],
-      [
-        "call",
-        "spawnGroundItem",
-        "frostfell",
-        "item",
         "revival_stone",
-        11.64530168455094,
-        12.093604288250209,
+        12.385787867382168,
+        11.614240430109202,
         1,
         null,
         null
@@ -23293,10 +22746,10 @@
         "spawnGroundItem",
         "frostfell",
         "item",
-        "fragment_eclipse",
-        11.625391973555088,
-        12.062058353424073,
-        3,
+        "fragment_emberheart",
+        12.368657451123,
+        12.019925905205309,
+        2,
         null,
         null
       ],
@@ -23342,7 +22795,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -23395,6 +22850,14 @@
           "y": 11.3,
           "text": "☣️ EPIDEMIC (1)",
           "color": "#4ade80"
+        }
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
         }
       ],
       [
@@ -23463,7 +22926,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -23564,6 +23029,14 @@
         }
       ],
       [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
+      ],
+      [
         "call",
         "awardExp",
         "h1",
@@ -23629,7 +23102,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -23737,6 +23212,14 @@
         }
       ],
       [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
+      ],
+      [
         "call",
         "awardExp",
         "h1",
@@ -23758,51 +23241,6 @@
         12.072162792785093,
         22,
         null,
-        null
-      ],
-      [
-        "call",
-        "spawnGroundItem",
-        "frostfell",
-        "item",
-        "horned_helm",
-        12.018269598670305,
-        11.818039100989699,
-        1,
-        {
-          "id": "horned_helm",
-          "name": "Masterwork Horned Viking Helm of the Titan",
-          "type": "equipment",
-          "slot": "helmet",
-          "iconKey": "horned",
-          "rarity": "epic",
-          "sellPrice": 167,
-          "bonusDef": 19,
-          "bonusHp": 334,
-          "bonusDmg": 21,
-          "desc": "+21 DMG, +19 DEF, +334 HP, ❄️ Ice RES +6% (Masterwork Roll)",
-          "uniqueId": "horned_helm_1700000000000_159wji",
-          "custom": true,
-          "quality": "Masterwork",
-          "itemLevel": 40,
-          "maxSockets": 1,
-          "sockets": [
-            null
-          ],
-          "brokenSockets": 0,
-          "elementResist": {
-            "ice": 0.06
-          },
-          "suffix": "of the Titan",
-          "attrSlots": 1,
-          "attrs": [
-            {
-              "k": "mp",
-              "v": 51,
-              "q": 0.62
-            }
-          ]
-        },
         null
       ],
       [
@@ -23847,7 +23285,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -23889,6 +23329,14 @@
         "f1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -23955,7 +23403,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -23997,6 +23447,14 @@
         "f1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -24048,7 +23506,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -24090,6 +23550,14 @@
         "f1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -24195,7 +23663,9 @@
         "talentKill": {
           "hp": 0.05,
           "mp": 0.1
-        }
+        },
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -24238,6 +23708,14 @@
         null
       ],
       [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
+      ],
+      [
         "call",
         "awardExp",
         "h1",
@@ -24248,71 +23726,6 @@
         "awardJobExp",
         "h1",
         100
-      ],
-      [
-        "call",
-        "spawnGroundItem",
-        "frostfell",
-        "item",
-        "iron_greaves",
-        12.129255710169673,
-        12.182753292284906,
-        1,
-        {
-          "id": "iron_greaves",
-          "name": "Smart Mythic Reinforced Greaves",
-          "type": "equipment",
-          "slot": "boots",
-          "icon": "👢",
-          "rarity": "legendary",
-          "sellPrice": 60,
-          "bonusDef": 17,
-          "bonusSpeed": 0.51,
-          "desc": "+17 DEF, +0.51 SPD, 🌿 Earth RES +8% (Mythic Roll)",
-          "uniqueId": "iron_greaves_1700000000000_v61cmj",
-          "custom": true,
-          "quality": "Mythic",
-          "itemLevel": 40,
-          "maxSockets": 1,
-          "sockets": [
-            null
-          ],
-          "brokenSockets": 0,
-          "elementResist": {
-            "earth": 0.08
-          },
-          "attrSlots": 4,
-          "attrs": [
-            {
-              "k": "moveSpeed",
-              "v": 0.2,
-              "q": 0.989
-            },
-            {
-              "k": "atkSpeed",
-              "v": 5,
-              "q": 0.15
-            },
-            {
-              "k": "hp",
-              "v": 41,
-              "q": 0.011
-            },
-            {
-              "k": "critDmg",
-              "v": 7,
-              "q": 0.024
-            }
-          ],
-          "baseName": "Mythic Reinforced Greaves",
-          "reforge": "Smart",
-          "reforgeStats": {
-            "bonusMp": 130,
-            "bonusDef": 30,
-            "bonusHp": 80
-          }
-        },
-        null
       ],
       [
         "zone",
@@ -24360,7 +23773,9 @@
         "talentKill": {
           "hp": 0.05,
           "mp": 0.1
-        }
+        },
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -24401,6 +23816,14 @@
         "f1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -24468,7 +23891,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       },
       "h2": {
         "id": "h2",
@@ -24543,6 +23968,14 @@
         null
       ],
       [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
+      ],
+      [
         "call",
         "awardExp",
         "h1",
@@ -24606,7 +24039,9 @@
           "t": 1700000000000,
           "g": 4
         },
-        "ultCharge": 4
+        "ultCharge": 4,
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -24647,6 +24082,14 @@
         "f1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -24717,7 +24160,9 @@
         "equipment": {},
         "dungeonRun": {
           "kills": 3
-        }
+        },
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -24758,6 +24203,14 @@
         "f1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -24813,7 +24266,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -24854,6 +24309,14 @@
         "f1",
         "frostfell",
         null
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -24921,7 +24384,9 @@
           "kills": 1,
           "items": []
         },
-        "equipment": {}
+        "equipment": {},
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -24962,6 +24427,14 @@
         "dungeon_t0",
         "dungeon",
         "i1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -25018,7 +24491,9 @@
           "items": []
         },
         "equipment": {},
-        "dungeonInstanceId": "i1"
+        "dungeonInstanceId": "i1",
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -25059,6 +24534,14 @@
         "dungeon_t1",
         "dungeon",
         "i1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -25127,7 +24610,9 @@
           "items": []
         },
         "equipment": {},
-        "dungeonInstanceId": "i1"
+        "dungeonInstanceId": "i1",
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -25168,6 +24653,14 @@
         "dungeon_t2",
         "dungeon",
         "i1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -25224,7 +24717,9 @@
           "items": []
         },
         "equipment": {},
-        "dungeonInstanceId": "i1"
+        "dungeonInstanceId": "i1",
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -25265,6 +24760,14 @@
         "dungeon_t3",
         "dungeon",
         "i1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -25321,7 +24824,9 @@
           "items": []
         },
         "equipment": {},
-        "dungeonInstanceId": "i1"
+        "dungeonInstanceId": "i1",
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -25362,6 +24867,14 @@
         "dungeon_t4",
         "dungeon",
         "i1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -25430,7 +24943,9 @@
           "items": []
         },
         "equipment": {},
-        "dungeonInstanceId": "i1"
+        "dungeonInstanceId": "i1",
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -25471,6 +24986,14 @@
         "dungeon_t5",
         "dungeon",
         "i1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -25527,7 +25050,9 @@
           "items": []
         },
         "equipment": {},
-        "dungeonInstanceId": "i1"
+        "dungeonInstanceId": "i1",
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -25568,6 +25093,14 @@
         "dungeon_t6",
         "dungeon",
         "i1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -25624,7 +25157,9 @@
           "items": []
         },
         "equipment": {},
-        "dungeonInstanceId": "i1"
+        "dungeonInstanceId": "i1",
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {
@@ -25665,6 +25200,14 @@
         "dungeon_t7",
         "dungeon",
         "i1"
+      ],
+      [
+        "socket",
+        "killstreak",
+        {
+          "count": 1,
+          "durationMs": 8000
+        }
       ],
       [
         "call",
@@ -25757,7 +25300,9 @@
           "items": []
         },
         "equipment": {},
-        "dungeonInstanceId": "i1"
+        "dungeonInstanceId": "i1",
+        "killStreak": 1,
+        "killStreakUntil": 1700000008000
       }
     },
     "mobs": {

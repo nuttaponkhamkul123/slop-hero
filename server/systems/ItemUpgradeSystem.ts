@@ -551,4 +551,40 @@ export class ItemUpgradeSystem {
       this.gs.broadcastSystemMessage(`[${player.name}] enhanced [${item.name}] to +${item.upgradeLevel}!`);
     }
   }
+
+  // Salvage / Disenchant unwanted bag equipment into gold + Spirit Fragments (scaled by rarity & +level)
+  handleSalvageItem(socketId: any, data: any) {
+    const player = this.gs.players.get(socketId);
+    const socket = this.gs.io.sockets.sockets.get(socketId);
+    if (!player || !socket || player.isDead || !data) return;
+    const idx = data.itemIndex;
+    if (!Number.isInteger(idx) || idx < 0 || idx >= player.inventory.items.length) return;
+    const item = player.inventory.items[idx];
+    const fail = (message: string) => socket.emit('salvage_result', { ok: false, message });
+    if (!item || item.type !== 'equipment') return fail('Only equipment can be salvaged.');
+    if (item.favorite) return fail('Unfavorite this item before salvaging.');
+
+    const rarity = item.rarity || 'common';
+    const upg = item.upgradeLevel || 0;
+    const baseGold: Record<string, number> = {
+      common: 35, uncommon: 65, rare: 140, epic: 380, legendary: 950, mythic: 2200, divine: 3500
+    };
+    const goldGain = Math.round((baseGold[rarity] || 35) * (1 + upg * 0.35));
+    let fragsGain = rarity === 'divine' ? 5 : rarity === 'mythic' ? 4 : rarity === 'legendary' ? 2 : rarity === 'epic' ? 1 : (rarity === 'rare' && Math.random() < 0.25 ? 1 : 0);
+    fragsGain += Math.floor(upg / 3);
+
+    player.inventory.items.splice(idx, 1);
+    player.gold = (player.gold || 0) + goldGain;
+    if (fragsGain > 0) {
+      this.gs.giveLootToPlayer(player, { type: 'item', itemId: 'spirit_fragment', amount: fragsGain }, false);
+    }
+    this.gs.savePlayerAccount(socketId);
+    socket.emit('player_updated', player);
+    socket.emit('salvage_result', { ok: true, name: item.name, gold: goldGain, fragments: fragsGain });
+    this.gs.emitZone(player.zone, 'floating_text', {
+      x: player.x, y: player.y - 0.8,
+      text: fragsGain > 0 ? `+${goldGain.toLocaleString()}g, +${fragsGain} Frag` : `+${goldGain.toLocaleString()}g`,
+      color: '#38bdf8', size: 15
+    });
+  }
 }

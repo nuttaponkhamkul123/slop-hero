@@ -102,22 +102,31 @@
       if (item.cls) {
         body += `<div class="tip-line"><span>Class</span><b>${esc(item.cls.charAt(0).toUpperCase() + item.cls.slice(1))} only</b></div>`;
       }
+      const reqLvl = Math.max(item.reqLevel || 1, item.itemLevel || 1);
+      if (reqLvl > 1) {
+        const me = window.getLocalPlayer ? window.getLocalPlayer() : null;
+        const tooLow = me && (me.level || 1) < reqLvl;
+        body += `<div class="tip-line"><span>Req. Level</span><b${tooLow ? ' style="color:#f87171"' : ''}>Lv. ${reqLvl}</b></div>`;
+      }
       if (item.element && item.element !== 'neutral') {
         body += `<div class="tip-line"><span>Element</span><b style="color:${ELEMENT_COLOR[item.element]}">${ELEMENT_LABEL[item.element] || item.element}</b></div>`;
       }
       const cmp = opts.compare && opts.compare !== item ? opts.compare : null;
+      const showDiffs = !!(cmp && opts.showDiffs);
       for (const [k, label, fmt] of STATS) {
-        const v = item[k];
-        if (!v) continue;
+        const v = item[k] || 0;
+        const cv = cmp ? (cmp[k] || 0) : 0;
+        if (!v && !(showDiffs && cv)) continue;
         let delta = '';
         if (cmp) {
-          const d = (v || 0) - (cmp[k] || 0);
+          const d = v - cv;
           if (Math.abs(d) > 1e-6) {
             const shown = k === 'bonusAttackSpeed' ? `${Math.round(d * 100)}%` : k === 'bonusSpeed' ? d.toFixed(2) : Math.round(d);
             delta = ` <i class="${d > 0 ? 'up' : 'down'}">(${d > 0 ? '+' : ''}${shown})</i>`;
           }
         }
-        body += `<div class="tip-line"><span>${label}</span><b>${fmt(v)}${delta}</b></div>`;
+        const valText = v ? fmt(v) : (k === 'bonusAttackSpeed' ? '0%' : '0');
+        body += `<div class="tip-line"><span>${label}</span><b>${valText}${delta}</b></div>`;
       }
       if (item.reforge && item.reforgeStats) {
         body += `<div class="tip-sub">Reforge: ${esc(item.reforge)}</div>`;
@@ -224,8 +233,14 @@
     if (item.count > 1) footer.push(`x${item.count}`);
     if (item.sellPrice && !opts.buyPrice) footer.push(`Sell ${item.sellPrice.toLocaleString()}g`);
     if (opts.hint) footer.push(esc(opts.hint));
+    if (opts.compare && opts.compare !== item && !opts.showDiffs) {
+      footer.push('<span class="tip-shift-hint">Hold Shift to compare</span>');
+    }
+
+    const banner = opts.banner ? `<div class="tip-banner ${opts.bannerCls || ''}">${esc(opts.banner)}</div>` : '';
 
     return `
+      ${banner}
       <div class="tip-head">
         <div class="tip-icon-wrap rarity-${rarity}">${icon}</div>
         <div>
@@ -237,9 +252,20 @@
       ${footer.length ? `<div class="tip-foot">${footer.join(' &middot; ')}</div>` : ''}`;
   }
 
-  // Registry: element -> () => html
+  function itemCompareHtml(item, opts = {}) {
+    const cmp = opts && opts.compare && opts.compare !== item ? opts.compare : null;
+    if (!cmp) return itemHtml(item, opts);
+    const eqCard = itemHtml(cmp, { banner: 'CURRENTLY EQUIPPED', bannerCls: 'tip-banner-eq' });
+    const invCard = itemHtml(item, { ...opts, showDiffs: true, banner: 'IN INVENTORY', bannerCls: 'tip-banner-inv' });
+    return `<div class="tip-compare-wrap"><div class="tip-compare-col">${eqCard}</div><div class="tip-compare-col">${invCard}</div></div>`;
+  }
+
+  // Registry: element -> (shiftHeld) => html
   const sources = new WeakMap();
   let current = null;
+  let currentSrc = null;
+  let shiftHeld = false;
+  let lastX = 0, lastY = 0;
 
   function sourceFor(el) {
     for (let n = el; n && n !== document.body; n = n.parentElement) {
@@ -257,10 +283,12 @@
     return null;
   }
 
+  let tipW = 0, tipH = 0;
+
   function place(x, y) {
     const t = ensureTip();
     const pad = 14;
-    const w = t.offsetWidth, h = t.offsetHeight;
+    const w = tipW || t.offsetWidth, h = tipH || t.offsetHeight;
     let left = x + pad, top = y + pad;
     if (left + w > window.innerWidth - 6) left = x - w - pad;
     if (top + h > window.innerHeight - 6) top = y - h - pad;
@@ -270,39 +298,65 @@
 
   function show(src, x, y) {
     const t = ensureTip();
-    const html = src.html();
+    const html = src.html(shiftHeld);
     if (!html) return hide();
     current = src.el;
+    currentSrc = src;
+    lastX = x;
+    lastY = y;
+    t.classList.toggle('is-comparing', html.indexOf('tip-compare-wrap') !== -1);
     t.innerHTML = html;
     t.style.display = 'block';
+    tipW = t.offsetWidth;
+    tipH = t.offsetHeight;
     place(x, y);
   }
 
   function hide() {
     current = null;
-    if (tip) tip.style.display = 'none';
+    currentSrc = null;
+    if (tip) {
+      tip.style.display = 'none';
+      tip.classList.remove('is-comparing');
+    }
+  }
+
+  function setShift(held) {
+    if (shiftHeld === held) return;
+    shiftHeld = held;
+    if (current && currentSrc && document.body.contains(current)) {
+      show(currentSrc, lastX, lastY);
+    }
   }
 
   document.addEventListener('mouseover', (e) => {
+    shiftHeld = !!e.shiftKey;
     const src = sourceFor(e.target);
     if (!src) { if (current) hide(); return; }
     if (src.el !== current) show(src, e.clientX, e.clientY);
-  });
+  }, { passive: true });
   document.addEventListener('mousemove', (e) => {
+    lastX = e.clientX;
+    lastY = e.clientY;
+    if (!!e.shiftKey !== shiftHeld) setShift(!!e.shiftKey);
     if (current) {
       if (!document.body.contains(current)) return hide();
       place(e.clientX, e.clientY);
     }
-  });
+  }, { passive: true });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Shift') setShift(true); });
+  window.addEventListener('keyup', (e) => { if (e.key === 'Shift') setShift(false); });
   document.addEventListener('mousedown', hide, true);
-  window.addEventListener('blur', hide);
+  window.addEventListener('blur', () => { shiftHeld = false; hide(); });
 
   window.GameTooltip = {
     // Rich item card; opts: { compare: equippedItem, hint: 'Click to equip' }
     item(el, item, opts) {
       if (!el) return;
       el.removeAttribute('title');
-      sources.set(el, () => itemHtml(item, opts));
+      sources.set(el, (compareMode) => (compareMode && opts && opts.compare && opts.compare !== item)
+        ? itemCompareHtml(item, opts)
+        : itemHtml(item, opts));
     },
     html(el, htmlOrFn) {
       if (!el) return;

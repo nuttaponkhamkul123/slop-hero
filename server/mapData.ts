@@ -85,6 +85,8 @@ export function generateMap(): MapData {
 
       if (inside && (isRoadTile(x) || isRoadTile(y))) tile = TILES.COBBLESTONE;
       if (inRange(x, CITY.PLAZA) && inRange(y, CITY.PLAZA)) tile = TILES.SPAWN_ZONE;
+      // cobblestone walkway linking the Hexagon Royal Treasury doorway (+x at ~16.6, 13.6) to the north boulevard & plaza
+      if (x >= 16 && x <= 17 && y >= 13 && y <= 15) tile = TILES.COBBLESTONE;
       // old paving along the garden walks
       if (inGarden(x, y) && tile === TILES.GRASS && (x === 13 || y === 28)) tile = TILES.STONE_RUIN;
       if (inPond(x, y)) tile = isRoadTile(x) ? TILES.WOOD_BRIDGE : TILES.WATER;
@@ -106,19 +108,33 @@ export function generateMap(): MapData {
   const WALL_TYPES = new Set(['town_wall', 'gate_tower', 'corner_keep']);
   const nearProp = (x: number, y: number, r: number) => obstacles.some(o => !WALL_TYPES.has(o.type) && distTo(o, x, y) < r);
 
-  // ---- plaza: fountain, braziers, flower beds ----
+  // ---- plaza: fountain, braziers, NE corner signpost & bench ----
   add({ id: 'fountain_center', x: 20, y: 20, type: 'fountain', collidable: false });
   [[16.6, 16.6], [24.4, 16.6], [16.6, 24.4], [24.4, 24.4]].forEach(([x, y], i) => add({ id: `torch_${i + 1}`, x, y, type: 'torch', collidable: false }));
-  [[18.3, 18.3], [22.2, 18.3], [18.3, 22.2], [22.2, 22.2]].forEach(([x, y], i) => add({ id: `plaza_flowers_${i}`, x, y, type: 'flower_bed', variant: i % 3, collidable: true, radius: 0.45 }));
+  add({ id: 'plaza_signpost', x: 23.2, y: 16.6, type: 'signpost', label: 'East → Dungeon & Rift  |  North → Outskirts', collidable: true, radius: 0.4 });
+  add({ id: 'plaza_bench_ne', x: 23.8, y: 18.1, type: 'bench', collidable: true, radius: 0.4 });
 
-  // ---- the three town NPCs & personal storage chest ----
+  // ---- the town NPCs & Hexagon Treasury (walk-in personal storage) ----
   add({ id: 'npc_merchant', x: 16.2, y: 19.6, type: 'merchant', name: 'Olaf the Trader', collidable: true, radius: 1.0 });
-  add({ id: 'town_personal_chest', x: 15.6, y: 17.1, type: 'personal_chest', name: 'Personal Storage Chest', collidable: true, radius: 0.8 });
+  const TREASURY_POS = { x: 14.5, y: 13.6 };
+  add({
+    id: 'town_treasury',
+    x: TREASURY_POS.x,
+    y: TREASURY_POS.y,
+    type: 'treasury',
+    name: 'Royal Treasury',
+    collidable: false,
+    radius: 2.4,
+    rooms: HOUSES.treasuryRooms(TREASURY_POS.x, TREASURY_POS.y),
+    box: HOUSES.treasuryBox(TREASURY_POS.x, TREASURY_POS.y)
+  });
+  for (const s of HOUSES.treasuryWalls(TREASURY_POS.x, TREASURY_POS.y)) walls.push(s);
+  add({ id: 'npc_treasurer', x: TREASURY_POS.x - 0.65, y: TREASURY_POS.y, type: 'treasurer', name: 'Aldric the Treasurer', collidable: true, radius: 0.65 });
   add({ id: 'npc_enchanter', x: 23.8, y: 23.4, type: 'enchanter', name: 'Valka the Enchanter', collidable: true, radius: 1.0 });
   add({ id: 'npc_blacksmith', x: 16.2, y: 23.4, type: 'blacksmith', name: 'Brom the Master Smith', collidable: true, radius: 1.0 });
 
-  // ---- portals: dungeon on the plaza, the outside world through the north gate ----
-  add({ id: 'portal_dungeon', x: 23.5, y: 16.5, type: 'portal', name: 'Abyssal Dungeon Portal', collidable: false, radius: 1.2 });
+  // ---- portals: dungeon at the east boulevard end (beside the Rift cave, facing West down the boulevard), outside world through north gate ----
+  add({ id: 'portal_dungeon', x: 37.2, y: 20.5, type: 'portal', facing: 'W', name: 'Abyssal Dungeon Portal', collidable: false, radius: 1.2 });
   // ---- the Eternal Rift: a cave mouth in a pile of boulders in the east block
   // (north of the east boulevard, past the side lane), kept by James ----
   const RIFT_CAVE = { x: 35.8, y: 16.0 };   // the cave floor at its mouth

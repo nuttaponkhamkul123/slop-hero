@@ -22,6 +22,7 @@ import {
   enhanceCost,
   enhanceChance,
   requiredClass,
+  requiredLevel,
   WEAPON_ABILITIES,
   weaponAbility,
   weaponPower,
@@ -38,7 +39,7 @@ import {
   equippedSetCounts
 } from './items';
 import accountManager from './accountManager';
-import { FIELD_ZONES, FIELD_ZONE_BY_ID, generateFieldMap, buildFieldMobs, fieldObstacleGrid, nearObstacles } from './fieldZones';
+import { FIELD_ZONES, FIELD_ZONE_BY_ID, generateFieldMap, buildFieldMobs, fieldObstacleGrid, nearObstacles, hasNearObstacleCollision } from './fieldZones';
 import { expToNext, baseExpCurve, mobExp, levelGapMult, lootGapMult, masteryMult, MOB_DEF_K } from './progression';
 import * as SP from './spCards';
 import * as adminCommands from './adminCommands';
@@ -188,6 +189,17 @@ const PASSIVES = require('./talents');
 const { createBossMechanics } = require('./bossMechanics');
 const RAID = require('./raidBosses');
 const TALENT_PROCS = PASSIVES.TALENT_PROCS;
+
+const DUNGEON_COLLISION_OFFSETS: ReadonlyArray<readonly [number, number]> = [
+  [0, 0], [-1, 0], [1, 0], [0, -1], [0, 1],
+  [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]
+];
+const EMPTY_PLAYERS: Player[] = [];
+function hasOwnKeys(obj: any): boolean {
+  if (!obj) return false;
+  for (const _ in obj) return true;
+  return false;
+}
 
 class GameServer {
   [key: string]: any;
@@ -661,19 +673,121 @@ class GameServer {
     }
   }
 
-  // Bring broken props back once their time is up (never on top of someone standing there)
-  updateFieldProps(field: any, zoneId: any) {
+  // Bring broken props back once their time is up (never on top of someone standing there),
+  // respawn opened field chests / used shrines, and apply Waypoint Campfire healing & shrine expiry.
+  updateFieldProps(field: any, zoneId: any, now: number = Date.now(), zonePlayers?: Player[]) {
     const list = field.destroyedProps;
-    if (!list || !list.length) return;
+    if (list && list.length) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        const e = list[i];
+        if (now < e.at) continue;
+        const blockR = (e.o.radius || 0.5) + 0.9;
+        const blockRSq = blockR * blockR;
+        let blocked = false;
+        const playersIter = zonePlayers || this.players.values();
+        for (const p of playersIter) {
+          if (!zonePlayers && (p.zone !== zoneId || p.isDead)) continue;
+          const dx = p.x - e.o.x, dy = p.y - e.o.y;
+          if (dx * dx + dy * dy < blockRSq) { blocked = true; break; }
+        }
+        if (blocked) { e.at = now + 1000; continue; }
+        delete e.o.destroyed;
+        list.splice(i, 1);
+        this.emitZone(zoneId, 'prop_state', { id: e.o.id, destroyed: false, x: e.o.x, y: e.o.y, type: e.o.type });
+      }
+    }
+
+    // Respawn field chests & shrines after cooldown
+    const respawns = field.featureRespawns;
+    if (respawns && respawns.length) {
+      for (let i = respawns.length - 1; i >= 0; i--) {
+        const e = respawns[i];
+        if (now < e.at) continue;
+        if (e.o.type === 'field_chest') e.o.opened = false;
+        if (e.o.type === 'field_shrine') e.o.used = false;
+        respawns.splice(i, 1);
+        this.emitZone(zoneId, 'field_feature_state', { id: e.o.id, opened: !!e.o.opened, used: !!e.o.used });
+      }
+    }
+
+    // Waypoint Campfire gentle HP/MP recovery (~1 Hz) & Shrine buff expiration
+    if ((!zonePlayers || zonePlayers.length > 0) && (!field._campTickAt || now >= field._campTickAt)) {
+      field._campTickAt = now + 1000;
+      const camp = field.map && field.map.camp;
+      const playersIter = zonePlayers || this.players.values();
+      for (const p of playersIter) {
+        if (!zonePlayers && (p.zone !== zoneId || p.isDead)) continue;
+        if (p.fieldShrineBuff && now >= p.fieldShrineBuff.expiresAt) {
+          delete p.fieldShrineBuff;
+          this.recalculatePlayerStats(p);
+          const sock = this.io.sockets.sockets.get(p.id);
+          if (sock) sock.emit('player_updated', p);
+        }
+        if (camp && (p.hp < p.maxHp || p.mp < p.maxMp)) {
+          const cdx = p.x - camp.x, cdy = p.y - camp.y;
+          if (cdx * cdx + cdy * cdy <= 12.25) {
+            const healHp = Math.min(p.maxHp - p.hp, Math.max(8, Math.round(p.maxHp * 0.06)));
+            const healMp = Math.min(p.maxMp - p.mp, Math.max(5, Math.round(p.maxMp * 0.08)));
+            p.hp += healHp;
+            p.mp += healMp;
+            if (healHp > 0) this.emitZone(zoneId, 'floating_text', { x: p.x, y: p.y - 0.9, text: `+${healHp} HP 🔥`, color: '#4ade80' });
+          }
+        }
+      }
+    }
+  }
+
+  handleUseFieldFeature(socketId: any, featureId: any) {
+    const player = this.players.get(socketId);
+    const socket = this.io.sockets.sockets.get(socketId);
+    if (!player || !socket || player.isDead || !this.fields.has(player.zone)) return;
+    const field = this.fields.get(player.zone);
+    const obs = (field.map.obstacles || []).find((o: any) => o.id === featureId && (o.type === 'field_chest' || o.type === 'field_shrine'));
+    if (!obs) return;
+    if (Math.hypot(player.x - obs.x, player.y - obs.y) > 3.0) return;
+
     const now = Date.now();
-    for (let i = list.length - 1; i >= 0; i--) {
-      const e = list[i];
-      if (now < e.at) continue;
-      const blocked = Array.from(this.players.values()).some((p: any) => p.zone === zoneId && !p.isDead && Math.hypot(p.x - e.o.x, p.y - e.o.y) < (e.o.radius || 0.5) + 0.9);
-      if (blocked) { e.at = now + 1000; continue; }
-      delete e.o.destroyed;
-      list.splice(i, 1);
-      this.emitZone(zoneId, 'prop_state', { id: e.o.id, destroyed: false, x: e.o.x, y: e.o.y, type: e.o.type });
+    if (!field.featureRespawns) field.featureRespawns = [];
+
+    if (obs.type === 'field_chest') {
+      if (obs.opened) return;
+      obs.opened = true;
+      field.featureRespawns.push({ o: obs, at: now + 90000 });
+      const lvl = Math.max(1, field.zone.minLevel || 1);
+      const goldMult = obs.isGold ? 2.2 : 1.0;
+      const gold = Math.round((45 + lvl * 28) * goldMult);
+      const exp = Math.round((30 + lvl * 22) * (obs.isGold ? 2.0 : 1.2));
+      player.gold = (player.gold || 0) + gold;
+      this.awardExp(player, exp);
+      // Drop a couple of potions (plus a rolled gear piece for gilded chests) right at the chest
+      this.spawnGroundItem(player.zone, 'item', 'health_potion', obs.x + 0.3, obs.y + 0.2, obs.isGold ? 3 : 2);
+      if (obs.isGold || Math.random() < 0.45) {
+        const gearPool = ['iron_sword', 'steel_blade', 'hunter_bow', 'apprentice_staff', 'leather_armor', 'chainmail', 'iron_helm', 'swift_boots'];
+        const baseId = gearPool[Math.floor(Math.random() * gearPool.length)];
+        const rolled = ItemFactory.gear(baseId, Math.min(100, lvl + (obs.isGold ? 3 : 1)), !!obs.isGold);
+        if (rolled) this.spawnGroundItem(player.zone, 'item', rolled.id || baseId, obs.x - 0.3, obs.y + 0.25, 1, rolled);
+      }
+      this.emitZone(player.zone, 'floating_text', { x: obs.x, y: obs.y - 1.1, text: `💰 +${gold} Gold!`, color: '#facc15', size: 18 });
+      this.emitZone(player.zone, 'field_feature_state', { id: obs.id, opened: true, used: false });
+      socket.emit('player_updated', player);
+      this.saveCharacterState(player, false);
+    } else if (obs.type === 'field_shrine') {
+      if (obs.used) return;
+      obs.used = true;
+      field.featureRespawns.push({ o: obs, at: now + 60000 });
+      const kind = obs.shrineKind || 'might';
+      player.fieldShrineBuff = { kind, expiresAt: now + 45000 };
+      const healHp = Math.round(player.maxHp * 0.4);
+      const healMp = Math.round(player.maxMp * 0.4);
+      player.hp = Math.min(player.maxHp, player.hp + healHp);
+      player.mp = Math.min(player.maxMp, player.mp + healMp);
+      this.recalculatePlayerStats(player);
+      const msg = kind === 'might' ? '⚔️ Shrine of Might! +20% ATK (45s)'
+        : kind === 'swiftness' ? '💨 Shrine of Swiftness! +20% SPD (45s)'
+        : '✨ Shrine of Fortune! +35% EXP (45s)';
+      this.emitZone(player.zone, 'floating_text', { x: obs.x, y: obs.y - 1.2, text: msg, color: '#38bdf8', size: 17 });
+      this.emitZone(player.zone, 'field_feature_state', { id: obs.id, opened: false, used: true });
+      socket.emit('player_updated', player);
     }
   }
 
@@ -686,10 +800,13 @@ class GameServer {
         const tile = this.townMap.tiles[tileY][tileX];
         if (tile === TILES.WATER || tile === TILES.CLIFF) return true;
       }
-      for (const obs of this.townMap.obstacles) {
+      const obsList = this.townMap.obstacles;
+      for (let i = 0; i < obsList.length; i++) {
+        const obs = obsList[i];
         if (!obs.collidable) continue;
-        const obsRadius = obs.radius || 0.6;
-        if (Math.hypot(obs.x - x, obs.y - y) < (radius + obsRadius)) return true;
+        const rSum = radius + (obs.radius || 0.6);
+        const dx = obs.x - x, dy = obs.y - y;
+        if (dx * dx + dy * dy < rSum * rSum) return true;
       }
       // the walk-in houses' walls (a doorway left open on each; townHouses.ts)
       if (this.townMap.walls && hitsWall(this.townMap.walls, x, y, radius)) return true;
@@ -702,11 +819,8 @@ class GameServer {
         const tile = map.tiles[tileY][tileX];
         if (map.blockingTiles.includes(tile)) return true;
       }
-      // big fields hold thousands of props: only test the ones around the point
-      for (const obs of nearObstacles(fieldObstacleGrid(map), x, y)) {
-        const obsRadius = obs.radius || 0.65;
-        if (Math.hypot(obs.x - x, obs.y - y) < (radius + obsRadius)) return true;
-      }
+      // big fields hold thousands of props: only test the ones around the point (zero allocations)
+      if (hasNearObstacleCollision(fieldObstacleGrid(map), x, y, radius)) return true;
     } else {
       // Dungeon collision
       const ctxInst = this.ctxInstanceId && this.dungeonInstances.get(this.ctxInstanceId);
@@ -715,30 +829,23 @@ class GameServer {
 
       // Check perimeter circle points with radius (prevents wall clipping)
       const r = Math.max(0.2, radius);
-      const points = [
-        { dx: 0, dy: 0 },
-        { dx: -r, dy: 0 },
-        { dx: r, dy: 0 },
-        { dx: 0, dy: -r },
-        { dx: 0, dy: r },
-        { dx: -r * 0.7, dy: -r * 0.7 },
-        { dx: r * 0.7, dy: -r * 0.7 },
-        { dx: -r * 0.7, dy: r * 0.7 },
-        { dx: r * 0.7, dy: r * 0.7 }
-      ];
-
-      for (const pt of points) {
-        const tx = Math.floor(x + pt.dx);
-        const ty = Math.floor(y + pt.dy);
+      for (let i = 0; i < DUNGEON_COLLISION_OFFSETS.length; i++) {
+        const off = DUNGEON_COLLISION_OFFSETS[i];
+        const tx = Math.floor(x + off[0] * r);
+        const ty = Math.floor(y + off[1] * r);
         if (tx < 0 || tx >= dungeon.width || ty < 0 || ty >= dungeon.height) return true;
         const tile = dungeon.tiles[ty][tx];
         // 7 = WALL, 8 = VOID, plus deep liquids and star pits
         if (tile === 7 || tile === 8 || BLOCKING_FEATURES.has(tile)) return true;
       }
 
-      for (const obs of dungeon.obstacles) {
+      const dObs = dungeon.obstacles;
+      const obsRSumSq = (radius + 0.6) * (radius + 0.6);
+      for (let i = 0; i < dObs.length; i++) {
+        const obs = dObs[i];
         if (!obs.collidable) continue;
-        if (Math.hypot(obs.x - x, obs.y - y) < (radius + 0.6)) return true;
+        const dx = obs.x - x, dy = obs.y - y;
+        if (dx * dx + dy * dy < obsRSumSq) return true;
       }
     }
     return false;
@@ -804,16 +911,27 @@ class GameServer {
       }
     }
 
-    // Weapons became class-locked; tag older saved items and move a wrong-class weapon back to the bag
+    // Weapons became class-locked & level-gated; tag older saved items and move a wrong-class weapon back to the bag
     for (const it of [...player.inventory.items, ...Object.values(player.equipment)]) {
       const c = it && it.type === 'sp_card' ? ((SP.CARD_BY_ID as any)[it.cardId] || {}).cls : requiredClass(it);
       if (c) it.cls = c;
+      const reqLvl = requiredLevel(it);
+      if (it && reqLvl > 1) it.reqLevel = reqLvl;
     }
     const heldWeapon = player.equipment.weapon;
     const heldCls = requiredClass(heldWeapon);
     if (heldCls && heldCls !== player.characterClass) {
       player.inventory.items.push(ItemFactory.stack(heldWeapon));
       player.equipment.weapon = null;
+    }
+    // Also move any equipped gear above the hero's level back to the bag
+    const heroLvl = player.level || 1;
+    for (const [slot, eq] of Object.entries(player.equipment) as [string, any][]) {
+      if (!eq || slot === 'sp' || eq.type === 'sp_card') continue;
+      if (requiredLevel(eq) > heroLvl) {
+        player.inventory.items.push(ItemFactory.stack(eq));
+        player.equipment[slot] = null;
+      }
     }
 
     // SP cards from before the +100 scale: keep their strength (+N -> +N*10)
@@ -892,7 +1010,7 @@ class GameServer {
     }
   }
 
-  // Handle using Revival Stone (หินชุบชีวิต); superStone picks the Super Revival Stone
+  // Handle using Revival Stone; superStone picks the Super Revival Stone
   handleUseRevivalStone(socketId: any, superStone = false) {
     const player = this.players.get(socketId);
     if (!player || !player.isDead) return;
@@ -905,7 +1023,7 @@ class GameServer {
         socket.emit('floating_text', {
           x: player.x,
           y: player.y - 0.7,
-          text: '⚠️ ไม่มีหินชุบชีวิตในกระเป๋า!',
+          text: '⚠️ No Revival Stone in your bag!',
           color: '#ef4444'
         });
       }
@@ -926,13 +1044,13 @@ class GameServer {
           socket.emit('floating_text', {
             x: player.x,
             y: player.y - 0.7,
-            text: `⚠️ ใช้หินชุบในดันเจี้ยนครบโควต้าแล้ว (${used}/${maxRev} ก้อน)!`,
+            text: `⚠️ Dungeon Revival Stone limit reached (${used}/${maxRev})!`,
             color: '#ef4444',
             size: 18
           });
           socket.emit('chat_message', {
             sender: 'System',
-            text: `⚠️ ไม่สามารถชุบชีวิตได้: โควต้าหินชุบชีวิตในดันเจี้ยนจำกัดไม่เกิน ${maxRev} ก้อนต่อรอบ (ใช้ครบ ${used}/${maxRev} แล้ว)`,
+            text: `⚠️ Cannot revive: Dungeon Revival Stone limit is ${maxRev} per run (${used}/${maxRev} used).`,
             color: '#ef4444'
           });
         }
@@ -963,8 +1081,8 @@ class GameServer {
       socket.emit('player_respawned', { playerId: player.id, x: player.x, y: player.y, onSpot: true });
       socket.emit('player_updated', player);
       const revMsg = player.zone === 'dungeon' && !inRift && player.dungeonRun
-        ? `✨ ชุบชีวิตสำเร็จ! (หินชุบในดัน: ${player.dungeonRun.revivalsUsed}/${player.dungeonRun.maxRevivals || 10})`
-        : `✨ ชุบชีวิตสำเร็จ! (${superStone ? 'Super Revival Stone' : 'Revival Stone'} - ${Math.round(share * 100)}% HP)`;
+        ? `✨ Revived! (Dungeon Revival Stones: ${player.dungeonRun.revivalsUsed}/${player.dungeonRun.maxRevivals || 10})`
+        : `✨ Revived! (${superStone ? 'Super Revival Stone' : 'Revival Stone'} - ${Math.round(share * 100)}% HP)`;
       socket.emit('floating_text', {
         x: player.x,
         y: player.y - 0.9,
@@ -981,7 +1099,7 @@ class GameServer {
       radius: 2.5,
       playerId: player.id
     });
-    this.sendDirectMessage(player.id, `🌟 [${player.name}] ได้ใช้หินชุบชีวิต ฟื้นคืนชีพขึ้นมา ณ จุดเดิม!`);
+    this.sendDirectMessage(player.id, `🌟 [${player.name}] used a ${superStone ? 'Super Revival Stone' : 'Revival Stone'} and revived on the spot!`);
     this.savePlayerAccount(socketId);
   }
 
@@ -1338,6 +1456,10 @@ class GameServer {
     return this.itemUpgrade.handleEnhanceItem(socketId, data);
   }
 
+  handleSalvageItem(socketId: any, data: any) {
+    return this.itemUpgrade.handleSalvageItem(socketId, data);
+  }
+
   getPotionSlots(player: Player) {
     return this.potions.getPotionSlots(player);
   }
@@ -1556,6 +1678,9 @@ class GameServer {
   update(dt: any) {
     this.syncZoneRooms();
     this.sweepGroundItems();
+    const now = Date.now();
+    const playersByZone = new Map<string, Player[]>();
+    const playersByInst = new Map<string, Player[]>();
     // 1. Update Players
     for (const player of this.players.values()) {
       const socket = this.io.sockets.sockets.get(player.id);
@@ -1563,7 +1688,7 @@ class GameServer {
       if (player.isDead) {
         if (player.minions && player.minions.length) this.dismissMinions(player);
         if (player.spToggles) {
-          for (const id of Object.keys(player.spToggles)) this.endSpToggle(player, id, true);
+          for (const id in player.spToggles) this.endSpToggle(player, id, true);
         }
         if (player.bloodlust) {
           player.bloodlust = null;
@@ -1594,7 +1719,7 @@ class GameServer {
       if (player.faceLockTimer > 0) player.faceLockTimer = Math.max(0, player.faceLockTimer - dt);
       if (player.skillCooldown > 0) player.skillCooldown = Math.max(0, player.skillCooldown - dt);
       if (player.skillCooldowns) {
-        for (const k of Object.keys(player.skillCooldowns)) {
+        for (const k in player.skillCooldowns) {
           if (player.skillCooldowns[k] > 0) player.skillCooldowns[k] = Math.max(0, player.skillCooldowns[k] - dt);
         }
         player.skillCooldown = player.skillCooldowns.slot1 || player.skillCooldowns.skill1 || 0;
@@ -1611,15 +1736,18 @@ class GameServer {
         if (player.voidSoulTimer <= 0) player.voidSouls = 0;
       }
       // Reaver: Heat cools off when he stops; Overheat cooks him (never below 1 HP)
-      if (player.heat > 0 && Date.now() - (player.heatAt || 0) > HEAT_HOLD_MS) player.heat = Math.max(0, player.heat - HEAT_DECAY * dt);
-      if (player.overheatUntil > Date.now() && !player.godMode) player.hp = Math.max(1, player.hp - player.maxHp * OVERHEAT_BURN * dt);
+      if (player.heat > 0 && now - (player.heatAt || 0) > HEAT_HOLD_MS) player.heat = Math.max(0, player.heat - HEAT_DECAY * dt);
+      if (player.overheatUntil > now && !player.godMode) player.hp = Math.max(1, player.hp - player.maxHp * OVERHEAT_BURN * dt);
       // where we were a moment ago (Chronomancer Rewind)
       player.timeTrailClock = (player.timeTrailClock || 0) + dt;
       if (player.timeTrailClock >= REWIND_SAMPLE_S && !player.isDead) {
         player.timeTrailClock = 0;
-        const now = Date.now();
-        player.timeTrail = (player.timeTrail || []).filter((t: any) => now - t.t <= REWIND_KEEP_S * 1000);
-        player.timeTrail.push({ t: now, x: player.x, y: player.y, hp: player.hp });
+        const trail = player.timeTrail || (player.timeTrail = []);
+        const cutoff = now - REWIND_KEEP_S * 1000;
+        let drop = 0;
+        while (drop < trail.length && trail[drop].t < cutoff) drop++;
+        if (drop > 0) trail.splice(0, drop);
+        trail.push({ t: now, x: player.x, y: player.y, hp: player.hp });
       }
       if (player.flowTimer > 0) {
         player.flowTimer = Math.max(0, player.flowTimer - dt);
@@ -1634,7 +1762,7 @@ class GameServer {
       }
 
       // an HP-draining toggle (Crimson Aura) stops natural HP regen
-      const bleeding = player.spToggles && Object.keys(player.spToggles).length && this.tickSpToggles(player, dt);
+      const bleeding = hasOwnKeys(player.spToggles) && this.tickSpToggles(player, dt);
       if (!bleeding) player.hp = Math.min(player.maxHp, player.hp + (player.maxHp * HP_REGEN_PCT * this.hpRegenMult(player) + (player.hpRegenFlat || 0)) * dt);
       this.tickPlayerShields(player, dt);
       if (player.minions && player.minions.length) this.tickMinions(player, dt);
@@ -1698,12 +1826,11 @@ class GameServer {
 
       const sprintBonus = (player.sprintTimer && player.sprintTimer > 0) ? 1.35 : 1.0;
 
-      // A swing roots the hero: no walking until attackRootTimer runs out
-      const rootedByAttack = (player.attackRootTimer || 0) > 0;
-
-      if (rootedByAttack) {
-        player.isMoving = false;
-      } else if (player.moveDir.dx !== 0 || player.moveDir.dy !== 0) {
+      // A swing no longer roots the hero: he walks and swings at the same time.
+      // The cadence is paced by attackCooldown (checked in
+      // CombatSystem.handlePlayerAttack), and the client keeps the pose window
+      // (localAttackUntil) for the animation only.
+      if (player.moveDir.dx !== 0 || player.moveDir.dy !== 0) {
         const screenLen = Math.hypot(player.moveDir.dx, player.moveDir.dy);
         const normScreenX = player.moveDir.dx / screenLen;
         const normScreenY = player.moveDir.dy / screenLen;
@@ -1763,7 +1890,8 @@ class GameServer {
           player.y = nextY;
         }
         // Walking into a wall: stand still instead of running on the spot
-        if (Math.hypot(player.x - fromX, player.y - fromY) < Math.hypot(moveX, moveY) * 0.15) {
+        const movedDx = player.x - fromX, movedDy = player.y - fromY;
+        if (movedDx * movedDx + movedDy * movedDy < (moveX * moveX + moveY * moveY) * 0.0225) {
           player.isMoving = false;
           player.targetX = null;
           player.targetY = null;
@@ -1772,20 +1900,49 @@ class GameServer {
 
       // Auto-Loot System: Automatically collect ground loot within 1.8 tiles
       const groundMap = this.getGroundItemsMap(player.zone);
-      for (const item of groundMap.values()) {
-        const d = Math.hypot(item.x - player.x, item.y - player.y);
-        if (d <= 1.8) {
-          this.handlePickupItem(player.id, item.id);
+      if (groundMap.size > 0) {
+        for (const item of groundMap.values()) {
+          const dx = item.x - player.x, dy = item.y - player.y;
+          if (dx * dx + dy * dy <= 3.24) {
+            this.handlePickupItem(player.id, item.id);
+          }
         }
       }
 
+      if (!player.isDead) {
+        if (player.zone === 'dungeon' && player.dungeonInstanceId) {
+          let list = playersByInst.get(player.dungeonInstanceId);
+          if (!list) playersByInst.set(player.dungeonInstanceId, list = []);
+          list.push(player);
+        } else {
+          let list = playersByZone.get(player.zone);
+          if (!list) playersByZone.set(player.zone, list = []);
+          list.push(player);
+        }
+      }
     }
 
     this.ctxInstanceId = null;
 
-    // Update Town and Field Mobs
-    this.updateMobsList(this.townMobs, 'town', dt);
-    for (const [fieldId, field] of this.fields) { this.updateMobsList(field.mobs, fieldId, dt); this.updateFieldProps(field, fieldId); }
+    // Update Town and Field Mobs (skip empty idle field zones to avoid ticking ~3,400 unused mobs)
+    if (this.townMobs.size > 0) {
+      this.updateMobsList(this.townMobs, 'town', dt, null, playersByZone.get('town') || EMPTY_PLAYERS);
+    }
+    for (const [fieldId, field] of this.fields) {
+      const zPlayers = playersByZone.get(fieldId);
+      if (zPlayers && zPlayers.length > 0) {
+        field._hasActiveMobs = true;
+        this.updateMobsList(field.mobs, fieldId, dt, null, zPlayers);
+        this.updateFieldProps(field, fieldId, now, zPlayers);
+      } else {
+        if (field._hasActiveMobs) {
+          this.updateEmptyFieldMobs(field, fieldId, dt);
+        }
+        if ((field.destroyedProps && field.destroyedProps.length) || (field.featureRespawns && field.featureRespawns.length)) {
+          this.updateFieldProps(field, fieldId, now, EMPTY_PLAYERS);
+        }
+      }
+    }
 
     // Field raid / world boss schedule & live leaderboards
     this.updateRaidEvents();
@@ -1803,23 +1960,31 @@ class GameServer {
       if (commanderMobs.length > 0) {
         // Bucket commanders on a grid as coarse as the widest aura, so each mob
         // only checks the commanders in its own and the 8 surrounding cells
-        const cell = Math.max(...commanderMobs.map(c => c.auraRadius));
-        const buckets = new Map<any, any>();
-        for (const cmdr of commanderMobs) {
-          const k = Math.floor(cmdr.x / cell) + ',' + Math.floor(cmdr.y / cell);
-          if (!buckets.has(k)) buckets.set(k, []);
-          buckets.get(k).push(cmdr);
+        let cell = 0;
+        for (let i = 0; i < commanderMobs.length; i++) {
+          if (commanderMobs[i].auraRadius > cell) cell = commanderMobs[i].auraRadius;
+        }
+        const buckets = new Map<number, any[]>();
+        for (let i = 0; i < commanderMobs.length; i++) {
+          const cmdr = commanderMobs[i];
+          const k = Math.floor(cmdr.y / cell) * 4096 + Math.floor(cmdr.x / cell);
+          let b = buckets.get(k);
+          if (!b) buckets.set(k, b = []);
+          b.push(cmdr);
         }
         for (const mob of inst.mobs.values()) {
           if (mob.state === 'dead' || mob.isCommander) continue;
           const cx = Math.floor(mob.x / cell), cy = Math.floor(mob.y / cell);
           search:
           for (let dy = -1; dy <= 1; dy++) {
+            const rowKey = (cy + dy) * 4096 + cx;
             for (let dx = -1; dx <= 1; dx++) {
-              const near = buckets.get((cx + dx) + ',' + (cy + dy));
+              const near = buckets.get(rowKey + dx);
               if (!near) continue;
-              for (const cmdr of near) {
-                if (Math.hypot(mob.x - cmdr.x, mob.y - cmdr.y) <= cmdr.auraRadius) {
+              for (let i = 0; i < near.length; i++) {
+                const cmdr = near[i];
+                const mdx = mob.x - cmdr.x, mdy = mob.y - cmdr.y;
+                if (mdx * mdx + mdy * mdy <= cmdr.auraRadius * cmdr.auraRadius) {
                   mob.hasCommanderBuff = true;
                   break search;
                 }
@@ -1829,44 +1994,109 @@ class GameServer {
         }
       }
       this.ctxInstanceId = inst.id;
-      this.updateMobsList(inst.mobs, 'dungeon', dt, inst.id);
+      this.updateMobsList(inst.mobs, 'dungeon', dt, inst.id, playersByInst.get(inst.id) || EMPTY_PLAYERS);
       if (inst.rift) this.updateRift(inst, dt);
       else { DF.tick(this, inst, dt); this.updateDungeonRooms(inst); }
       this.ctxInstanceId = null;
     }
 
     // 3. Update Projectiles
-    for (const [projId, proj] of this.projectiles.entries()) {
-      proj.x += proj.vx * dt;
-      proj.y += proj.vy * dt;
-      proj.life -= dt;
+    if (this.projectiles.size > 0) {
+      for (const [projId, proj] of this.projectiles.entries()) {
+        proj.x += proj.vx * dt;
+        proj.y += proj.vy * dt;
+        proj.life -= dt;
 
-      this.ctxInstanceId = proj.instanceId || null;
-      const mobsMap = this.getMobsMap(proj.zone);
-      let hit = false;
-      for (const mob of mobsMap.values()) {
-        if (mob.state === 'dead') continue;
-        if (Math.hypot(mob.x - proj.x, mob.y - proj.y) < 0.8) {
-          const caster = this.players.get(proj.casterId);
-          if (caster) {
-            this.applyDamageToMob(caster, mob, proj.damage, proj.crit);
-            if (proj.splash > 0) this.applyProjectileSplash(caster, proj, mob, mobsMap);
+        this.ctxInstanceId = proj.instanceId || null;
+        const mobsMap = this.getMobsMap(proj.zone);
+        let hit = false;
+        for (const mob of mobsMap.values()) {
+          if (mob.state === 'dead') continue;
+          const dx = mob.x - proj.x;
+          if (dx > 0.8 || dx < -0.8) continue;
+          const dy = mob.y - proj.y;
+          if (dy > 0.8 || dy < -0.8) continue;
+          if (dx * dx + dy * dy < 0.64) {
+            const caster = this.players.get(proj.casterId);
+            if (caster) {
+              this.applyDamageToMob(caster, mob, proj.damage, proj.crit);
+              if (proj.splash > 0) this.applyProjectileSplash(caster, proj, mob, mobsMap);
+            }
+            hit = true;
+            break;
           }
-          hit = true;
-          break;
+        }
+
+        if (hit || proj.life <= 0 || this.isColliding(proj.x, proj.y, proj.zone, 0.2)) {
+          this.emitZone(proj.zone, 'projectile_exploded', { id: proj.id, x: proj.x, y: proj.y, element: proj.element, cardId: proj.cardId, splash: proj.splash > 0, radius: MAGE_SPLASH_RADIUS });
+          this.projectiles.delete(projId);
         }
       }
-
-      if (hit || proj.life <= 0 || this.isColliding(proj.x, proj.y, proj.zone, 0.2)) {
-        this.emitZone(proj.zone, 'projectile_exploded', { id: proj.id, x: proj.x, y: proj.y, element: proj.element, cardId: proj.cardId, splash: proj.splash > 0, radius: MAGE_SPLASH_RADIUS });
-        this.projectiles.delete(projId);
-      }
+      this.ctxInstanceId = null;
     }
-    this.ctxInstanceId = null;
   }
 
-  updateMobsList(mobsMap: any, zone: any, dt: any, instanceId: any = null) {
-    return this.mobAI.updateMobsList(mobsMap, zone, dt, instanceId);
+  // Lightweight maintenance for empty field zones: only tick respawning, returning/chasing,
+  // or status-affected mobs; once all mobs settle back to healthy idle, sleep the zone.
+  updateEmptyFieldMobs(field: any, zoneId: string, dt: number) {
+    let anyActive = false;
+    for (const mob of field.mobs.values()) {
+      if (mob.state === 'dead') {
+        anyActive = true;
+        mob.respawnTimer -= dt;
+        if (mob.respawnTimer <= 0) {
+          mob.state = 'idle';
+          mob.hp = mob.maxHp;
+          mob.x = mob.spawnX;
+          mob.y = mob.spawnY;
+          mob.targetPlayerId = null;
+        }
+        continue;
+      }
+      if (mob.state === 'chase') {
+        mob.state = 'return';
+        mob.targetPlayerId = null;
+      }
+      if (mob.state === 'return') {
+        anyActive = true;
+        const sdx = mob.spawnX - mob.x;
+        const sdy = mob.spawnY - mob.y;
+        const distToSpawnSq = sdx * sdx + sdy * sdy;
+        if (distToSpawnSq > 0.04) {
+          const distToSpawn = Math.sqrt(distToSpawnSq);
+          const step = Math.min(distToSpawn, (mob.speed * 1.2) * dt);
+          mob.x += (sdx / distToSpawn) * step;
+          mob.y += (sdy / distToSpawn) * step;
+          mob.hp = Math.min(mob.maxHp, mob.hp + (mob.maxHp * 0.2 * dt));
+        } else {
+          mob.state = 'idle';
+          mob.hp = mob.maxHp;
+          if (mob.mechanics) this.bossMech.reset(mob);
+        }
+        continue;
+      }
+      if (
+        mob.chillTimer > 0 || mob.burnTimer > 0 || mob.poisonTimer > 0 ||
+        mob.shadowMarkTimer > 0 || mob.staticCharge > 0 || mob.conductTimer > 0 ||
+        mob.scorchTimer > 0 || mob.frostTimer > 0 || mob.frozenTimer > 0
+      ) {
+        anyActive = true;
+        if (mob.chillTimer > 0) mob.chillTimer = Math.max(0, mob.chillTimer - dt);
+        if (mob.burnTimer > 0) { mob.burnTimer = Math.max(0, mob.burnTimer - dt); if (mob.burnTimer <= 0) mob.burnDmg = 0; }
+        if (mob.poisonTimer > 0) { mob.poisonTimer = Math.max(0, mob.poisonTimer - dt); if (mob.poisonTimer <= 0) { mob.poisonDmg = 0; mob.poisonStacks = 0; } }
+        if (mob.shadowMarkTimer > 0) mob.shadowMarkTimer = Math.max(0, mob.shadowMarkTimer - dt);
+        if (mob.staticCharge > 0) mob.staticCharge = Math.max(0, mob.staticCharge - dt);
+        if (mob.conductTimer > 0) { mob.conductTimer -= dt; if (mob.conductTimer <= 0) mob.conduct = 0; }
+        if (mob.scorchTimer > 0) { mob.scorchTimer -= dt; if (mob.scorchTimer <= 0) mob.scorchStacks = 0; }
+        if (mob.frostTimer > 0) { mob.frostTimer -= dt; if (mob.frostTimer <= 0) mob.frostStacks = 0; }
+        if (mob.frozenTimer > 0) mob.frozenTimer = Math.max(0, mob.frozenTimer - dt);
+      }
+    }
+    if (!anyActive) field._hasActiveMobs = false;
+  }
+
+  updateMobsList(mobsMap: any, zone: any, dt: any, instanceId: any = null, prefilteredPlayers?: Player[]) {
+    return this.mobAI.updateMobsList(mobsMap, zone, dt, instanceId, prefilteredPlayers);
   }
 
   // ==========================================
@@ -2597,82 +2827,105 @@ class GameServer {
   }
 
   broadcastSnapshot() {
+    if (this.players.size === 0) return;
     // Heavy per-player fields (bag, gear, talents...) only go out when they
     // change, plus a full refresh once a second for anyone who just arrived
     this._snapTick = (this._snapTick || 0) + 1;
+    const now = Date.now();
     const fullRefresh = this._snapTick % this.TICK_RATE === 0;
+    const checkHeavy = this._snapTick % HEAVY_CHECK_TICKS === 0;
     if (!this._heavySigs) this._heavySigs = new WeakMap();
-    const round2 = (v: any) => Math.round(v * 100) / 100;
-    const playersArr = Array.from(this.players.values()).map(p => {
-      const sweep = isRangedClass(p.characterClass) ? { reach: 0, arc: 0 } : this.meleeSweep(p);
-      const snap = {
-      id: p.id,
-      name: p.name,
-      characterClass: p.characterClass,
-      zone: p.zone,
-      dungeonInstanceId: p.dungeonInstanceId || null,
-      partyId: p.partyId || null,
-      x: round2(p.x),
-      y: round2(p.y),
-      facing: p.facing,
-      isMoving: p.isMoving,
-      hp: Math.round(p.hp),
-      maxHp: p.maxHp,
-      mp: Math.round(p.mp),
-      maxMp: p.maxMp,
-      dmg: p.dmg,
-      def: p.def,
-      speed: p.speed,
-      level: p.level,
-      exp: p.exp,
-      expNext: p.expNext,
-      skillPoints: p.skillPoints !== undefined ? p.skillPoints : 0,
-      gold: p.gold,
-      speechBubble: p.speechBubble,
-      isDead: p.isDead,
-      statusEffects: (p.statusEffects || []).map((e: any) => ({ type: e.type, duration: Math.ceil(e.duration) })),
-      skillCooldowns: p.skillCooldowns,
-      attackSpeed: p.attackSpeed || 1.0,
-      swipe: p.swipe || 0,
-      // melee cleave reach / arc, so the client draws the local swing at its true size
-      sweepReach: isRangedClass(p.characterClass) ? 0 : round2(sweep.reach),
-      sweepArc: isRangedClass(p.characterClass) ? 0 : sweep.arc,
-      jobLevel: p.jobLevel || 1,
-      spTransformed: !!p.spTransformed,
-      spCardId: p.spTransformed && p.equipment && p.equipment.sp ? p.equipment.sp.cardId : null,
-      spLevel: p.spTransformed && p.equipment && p.equipment.sp ? (p.equipment.sp.upgradeLevel || 0) : 0,
-      wingStyle: p.wingStyle || 'auto',
-      ultCharge: p.spTransformed ? Math.floor(p.ultCharge || 0) : 0,
-      shieldHp: Math.round(p.shieldHp || 0),
-      es: Math.round(p.es || 0),
-      esMax: p.esMax || 0,
-      setCounts: p.setCounts || {},
-      berserkTimer: Number((p.berserkTimer || 0).toFixed(1)),
-      spToggles: p.spToggles ? Object.values(p.spToggles).map((a: any) => ({ id: a.skill.id, r: a.skill.r || 0, spin: !!a.skill.spin, c: a.skill.color })) : [],
-      buffs: this.heroBuffs(p),
-      mastery: p.mastery || 1,
-      ironFortressTimer: Number((p.ironFortressTimer || 0).toFixed(1)),
-      smokeScreenTimer: Number((p.smokeScreenTimer || 0).toFixed(1)),
-      trail: (p.effects && p.effects.trail) || null,
-      // Gravelord undead minions (drawn by the client like monsters, in grave colours)
-      minions: p.minions && p.minions.length ? p.minions.map((m: any) => ({ id: m.id, type: m.type, hue: m.hue, scale: m.scale, x: round2(m.x), y: round2(m.y), facing: m.facing, atk: m.atkAt, life: round2(Math.max(0, (m.until - Date.now()) / m.dur)), name: m.name, rage: !!(p.minionRage && p.minionRage.until > Date.now()) })) : undefined
-      };
-      const heavy = {
-        inventory: p.inventory, equipment: p.equipment, baseStats: p.baseStats,
-        skills: p.skills || {}, equippedSkills: p.equippedSkills, elementResist: p.elementResist || {}
+    const round1 = (v: number) => Math.round(v * 10) / 10;
+    const round2 = (v: number) => Math.round(v * 100) / 100;
+
+    const playersByZone = new Map<string, any[]>();
+    const playersByInst = new Map<string, any[]>();
+
+    for (const p of this.players.values()) {
+      const ranged = isRangedClass(p.characterClass);
+      const sweep = ranged ? null : this.meleeSweep(p);
+      const rageActive = !!(p.minionRage && p.minionRage.until > now);
+      const snap: any = {
+        id: p.id,
+        name: p.name,
+        characterClass: p.characterClass,
+        zone: p.zone,
+        dungeonInstanceId: p.dungeonInstanceId || null,
+        partyId: p.partyId || null,
+        x: round2(p.x),
+        y: round2(p.y),
+        facing: p.facing,
+        isMoving: p.isMoving,
+        hp: Math.round(p.hp),
+        maxHp: p.maxHp,
+        mp: Math.round(p.mp),
+        maxMp: p.maxMp,
+        dmg: p.dmg,
+        def: p.def,
+        speed: p.speed,
+        level: p.level,
+        exp: p.exp,
+        expNext: p.expNext,
+        skillPoints: p.skillPoints !== undefined ? p.skillPoints : 0,
+        gold: p.gold,
+        speechBubble: p.speechBubble,
+        isDead: p.isDead,
+        statusEffects: (p.statusEffects && p.statusEffects.length) ? p.statusEffects.map((e: any) => ({ type: e.type, duration: Math.ceil(e.duration) })) : [],
+        skillCooldowns: p.skillCooldowns,
+        attackSpeed: p.attackSpeed || 1.0,
+        swipe: p.swipe || 0,
+        // melee cleave reach / arc, so the client draws the local swing at its true size
+        sweepReach: ranged ? 0 : round2(sweep!.reach),
+        sweepArc: ranged ? 0 : sweep!.arc,
+        jobLevel: p.jobLevel || 1,
+        spTransformed: !!p.spTransformed,
+        spCardId: p.spTransformed && p.equipment && p.equipment.sp ? p.equipment.sp.cardId : null,
+        spLevel: p.spTransformed && p.equipment && p.equipment.sp ? (p.equipment.sp.upgradeLevel || 0) : 0,
+        wingStyle: p.wingStyle || 'auto',
+        ultCharge: p.spTransformed ? Math.floor(p.ultCharge || 0) : 0,
+        shieldHp: Math.round(p.shieldHp || 0),
+        es: Math.round(p.es || 0),
+        esMax: p.esMax || 0,
+        setCounts: p.setCounts || {},
+        berserkTimer: round1(p.berserkTimer || 0),
+        spToggles: hasOwnKeys(p.spToggles) ? Object.values(p.spToggles).map((a: any) => ({ id: a.skill.id, r: a.skill.r || 0, spin: !!a.skill.spin, c: a.skill.color })) : [],
+        buffs: this.heroBuffs(p),
+        mastery: p.mastery || 1,
+        ironFortressTimer: round1(p.ironFortressTimer || 0),
+        smokeScreenTimer: round1(p.smokeScreenTimer || 0),
+        trail: (p.effects && p.effects.trail) || null,
+        // Gravelord undead minions (drawn by the client like monsters, in grave colours)
+        minions: p.minions && p.minions.length ? p.minions.map((m: any) => ({ id: m.id, type: m.type, hue: m.hue, scale: m.scale, x: round2(m.x), y: round2(m.y), facing: m.facing, atk: m.atkAt, life: round2(Math.max(0, (m.until - now) / m.dur)), name: m.name, rage: rageActive })) : undefined
       };
       if (fullRefresh || !this._heavySigs.has(p)) {   // (a hero's first snapshot always carries everything)
+        const heavy = {
+          inventory: p.inventory, equipment: p.equipment, baseStats: p.baseStats,
+          skills: p.skills || {}, equippedSkills: p.equippedSkills, elementResist: p.elementResist || {}
+        };
         this._heavySigs.set(p, JSON.stringify(heavy));
         Object.assign(snap, heavy);
-      } else if (this._snapTick % HEAVY_CHECK_TICKS === 0) {
+      } else if (checkHeavy) {
+        const heavy = {
+          inventory: p.inventory, equipment: p.equipment, baseStats: p.baseStats,
+          skills: p.skills || {}, equippedSkills: p.equippedSkills, elementResist: p.elementResist || {}
+        };
         const sig = JSON.stringify(heavy);
         if (sig !== this._heavySigs.get(p)) {
           this._heavySigs.set(p, sig);
           Object.assign(snap, heavy);
         }
       }
-      return snap;
-    });
+
+      if (p.zone === 'dungeon' && p.dungeonInstanceId) {
+        let list = playersByInst.get(p.dungeonInstanceId);
+        if (!list) playersByInst.set(p.dungeonInstanceId, list = []);
+        list.push(snap);
+      } else {
+        let list = playersByZone.get(p.zone);
+        if (!list) playersByZone.set(p.zone, list = []);
+        list.push(snap);
+      }
+    }
 
     const snapMob = (m: any) => ({
       id: m.id, type: m.type, name: m.name, level: m.level, x: round2(m.x), y: round2(m.y),
@@ -2694,51 +2947,75 @@ class GameServer {
       d.shield = m.shield > 0 ? Math.round(m.shield) : 0;
       return d;
     };
-    const townMobsArr = Array.from(this.townMobs.values()).map(snapMob);
+    const mobDeltaSig = (d: any) =>
+      `${d.x}|${d.y}|${d.facing}|${d.hp}|${d.maxHp}|${d.state}|${d.frozen}|${d.scorch}|${d.frost}|${d.shield}|${d.isCommander ? d.auraRadius : ''}|${d.isMiniboss ? 1 : 0}|${d.hasCommanderBuff ? 1 : 0}|${d.buffs ? d.buffs.join(',') : ''}`;
 
-    // Only send field zones somebody is actually standing in, and of those only
-    // the monsters near one of its players (a big field holds hundreds)
-    const occupied = new Set(playersArr.map(p => p.zone));
-    const fieldMobs: Record<string, any[]> = {};
-    for (const [fieldId, field] of this.fields) {
-      if (!occupied.has(fieldId)) continue;
-      const here = playersArr.filter(p => p.zone === fieldId);
-      fieldMobs[fieldId] = (Array.from(field.mobs.values()) as any[])
-        .filter(m => m.isBoss || here.some(p => mobInView(m, p)))
-        .map(snapMob);
-    }
+    const mobRefresh = this._snapTick % (this.TICK_RATE * MOB_FULL_REFRESH_S) === 0;
+    const townMobsArr = (playersByZone.has('town') && this.townMobs.size > 0)
+      ? Array.from(this.townMobs.values()).map(snapMob)
+      : [];
 
     this.syncZoneRooms();
-    for (const zone of occupied) {
-      if (zone === 'dungeon') continue; // Dungeon instances are broadcast separately below!
+    for (const [zone, zonePlayers] of playersByZone) {
+      let zoneFieldMobs: Record<string, any[]> = {};
+      const field = this.fields.get(zone);
+      if (field) {
+        // Track which mob IDs were already sent to this zone so we only send static fields
+        // (name, elementResist, hue, scale, etc.) on first sight, player join, or periodic refresh
+        let playersKey = '';
+        for (let i = 0; i < zonePlayers.length; i++) playersKey += (i ? ',' : '') + zonePlayers[i].id;
+        const needFull = fullRefresh || !field._sentMobs || field._lastPlayersKey !== playersKey;
+        const prevSent: Set<string> | null = needFull ? null : field._sentMobs;
+        const nextSent = new Set<string>();
+        const mobsOut: any[] = [];
+        for (const m of field.mobs.values()) {
+          if (!m.isBoss) {
+            let visible = false;
+            for (let i = 0; i < zonePlayers.length; i++) {
+              if (mobInView(m, zonePlayers[i])) { visible = true; break; }
+            }
+            if (!visible) continue;
+          }
+          nextSent.add(m.id);
+          mobsOut.push(prevSent && prevSent.has(m.id) ? snapMobDelta(m) : snapMob(m));
+        }
+        field._sentMobs = nextSent;
+        field._lastPlayersKey = playersKey;
+        zoneFieldMobs = { [zone]: mobsOut };
+      }
       this.io.to(`zone:${zone}`).emit('game_tick', {
-        timestamp: Date.now(),
-        players: playersArr.filter(p => p.zone === zone),
+        timestamp: now,
+        players: zonePlayers,
         townMobs: zone === 'town' ? townMobsArr : [],
-        fieldMobs: fieldMobs[zone] ? { [zone]: fieldMobs[zone] } : {},
-        frostfellMobs: zone === 'frostfell' ? (fieldMobs.frostfell || []) : [],
+        fieldMobs: zoneFieldMobs,
+        frostfellMobs: [],
         dungeonMobs: [],
         dungeonChests: []
       });
     }
 
     // Broadcast isolated game_tick for each dungeon instance (Zero ghosting across parties!)
-    for (const inst of this.dungeonInstances.values()) {
-      const instPlayers = playersArr.filter(p => p.zone === 'dungeon' && p.dungeonInstanceId === inst.id);
-      if (instPlayers.length === 0) continue;
+    for (const [instId, instPlayers] of playersByInst) {
+      const inst = this.dungeonInstances.get(instId);
+      if (!inst) continue;
       // Only living mobs someone in the instance could see (bosses always);
-      // dead dungeon mobs are never drawn. Between full refreshes (once a
-      // second) the tick is a diff: new mobs in full, changed ones as deltas,
-      // unchanged ones left out, and the ids that left view or died as `gone`.
+      // dead dungeon mobs are never drawn. Between full refreshes (once every
+      // MOB_FULL_REFRESH_S seconds) the tick is a diff: new mobs in full, changed
+      // ones as deltas, unchanged ones left out, and the ids that left view or died as `gone`.
       const instMobsArr = [];
-      const mobRefresh = this._snapTick % (this.TICK_RATE * MOB_FULL_REFRESH_S) === 0;
       const sentBefore = (!mobRefresh && inst._sentMobs) || new Map<any, any>();
       const sentNow = new Map<any, any>();
       for (const m of inst.mobs.values()) {
         if (m.state === 'dead') continue;
-        if (!m.isBoss && !instPlayers.some(p => mobInView(m, p))) continue;
+        if (!m.isBoss) {
+          let visible = false;
+          for (let i = 0; i < instPlayers.length; i++) {
+            if (mobInView(m, instPlayers[i])) { visible = true; break; }
+          }
+          if (!visible) continue;
+        }
         const delta = snapMobDelta(m);
-        const sig = JSON.stringify(delta);
+        const sig = mobDeltaSig(delta);
         if (!sentBefore.has(m.id)) instMobsArr.push(snapMob(m));
         else if (sentBefore.get(m.id) !== sig) instMobsArr.push(delta);
         sentNow.set(m.id, sig);
@@ -2747,11 +3024,16 @@ class GameServer {
       if (!mobRefresh && inst._sentMobs) for (const id of inst._sentMobs.keys()) if (!sentNow.has(id)) gone.push(id);
       inst._sentMobs = sentNow;
       // Chests only change when someone opens one
-      const chestSig = JSON.stringify(inst.chests || []);
+      const chests = inst.chests || [];
+      let chestSig = `${chests.length}`;
+      for (let i = 0; i < chests.length; i++) {
+        const ob = chests[i].openedBy;
+        chestSig += '|' + (ob ? ob.length : 0);
+      }
       const chestsChanged = mobRefresh || chestSig !== inst._chestSig;
       inst._chestSig = chestSig;
       this.io.to(`dungeon:${inst.id}`).emit('game_tick', {
-        timestamp: Date.now(),
+        timestamp: now,
         players: instPlayers,
         townMobs: [],
         fieldMobs: {},
@@ -2759,7 +3041,7 @@ class GameServer {
         dungeonMobs: instMobsArr,
         dungeonMobsFull: mobRefresh || !inst._mobsStreamed,
         dungeonMobsGone: gone,
-        dungeonChests: chestsChanged ? (inst.chests || []) : undefined
+        dungeonChests: chestsChanged ? chests : undefined
       });
       inst._mobsStreamed = true;
     }

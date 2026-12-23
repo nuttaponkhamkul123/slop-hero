@@ -166,7 +166,7 @@ export class SpCardSystem {
     if (player.spTransformed && data.target === 'equipped') {
       this.gs.emitZone(player.zone, 'sp_transform', { playerId: player.id, on: true, cardId: item.cardId, level: item.upgradeLevel || 0, x: player.x, y: player.y, refresh: true });
     }
-    if (success && item.upgradeLevel >= 70) this.gs.broadcastSystemMessage(`[${player.name}] enhanced [${card.name}] to +${item.upgradeLevel}!`);
+    if (success && item.upgradeLevel >= 14) this.gs.broadcastSystemMessage(`[${player.name}] enhanced [${card.name}] to +${item.upgradeLevel}!`);
   }
 
   // Enchanter: trade fragments + gold for a card of your class (any tier)

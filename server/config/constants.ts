@@ -133,8 +133,8 @@ export const RUN_PAR_BASE_SEC = 90;
 export const RUN_PAR_PER_ROOM_SEC = 25;
 export const RUN_RANK_MULT = { S: 2, A: 1.5, B: 1.2, C: 1 };
 
-// Equipment drop rates (kept low on purpose)
-export const MOB_GEAR_DROP_CHANCE = 0.025;
-export const BOSS_GEAR_DROP_CHANCE = 0.35;
-export const BOSS_BONUS_GEAR_DROP_CHANCE = 0.06;
-export const BOSS_REVIVAL_STONE_CHANCE = 0.4;
+// Equipment drop rates (trimmed so upgrades feel earned and exciting)
+export const MOB_GEAR_DROP_CHANCE = 0.015;
+export const BOSS_GEAR_DROP_CHANCE = 0.24;
+export const BOSS_BONUS_GEAR_DROP_CHANCE = 0.035;
+export const BOSS_REVIVAL_STONE_CHANCE = 0.35;

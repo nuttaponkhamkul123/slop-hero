@@ -35,6 +35,19 @@ export class DungeonRunSystem {
     if (!dung || !dung.doors || !dung.rooms) return;
     if (!inst.roomsCleared) inst.roomsCleared = new Set();
     if (!inst.roomsSpawned) inst.roomsSpawned = new Set();
+
+    // Fast path: when entrance is spawned, every spawned room is already cleared, and no unlocked door can open, skip mob scan
+    if (inst.roomsSpawned.has(0) && inst.roomsCleared.size >= inst.roomsSpawned.size) {
+      let canOpenDoor = false;
+      for (const d of dung.doors) {
+        if (!d.open && !d.sealed && !d.choice && inst.roomsCleared.has(d.from) && !DF.isSealed(inst, d.to)) {
+          canOpenDoor = true;
+          break;
+        }
+      }
+      if (!canOpenDoor) return;
+    }
+
     const newlyCleared = [];
     const opened = [];
     const spawned = [];

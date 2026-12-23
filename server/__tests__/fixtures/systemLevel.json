@@ -98,7 +98,7 @@
       "y": 10,
       "level": 2,
       "exp": 0,
-      "expNext": 317,
+      "expNext": 148,
       "hp": 114,
       "mp": 56,
       "maxHp": 114,
@@ -183,7 +183,7 @@
       "y": 10,
       "level": 2,
       "exp": 50,
-      "expNext": 317,
+      "expNext": 148,
       "hp": 114,
       "mp": 56,
       "maxHp": 114,
@@ -468,6 +468,90 @@
         "sendDirectMessage",
         "h1",
         "✨ [Hero] reached Level 7! Earned 1 Skill Point."
+      ],
+      [
+        "call",
+        "recalculatePlayerStats",
+        8,
+        {
+          "maxHp": 260,
+          "maxMp": 165,
+          "dmg": 36,
+          "def": 17,
+          "speed": 4,
+          "attackRange": 5
+        }
+      ],
+      [
+        "zone",
+        "town",
+        "level_up",
+        {
+          "playerId": "h1",
+          "level": 8,
+          "x": 10,
+          "y": 10
+        }
+      ],
+      [
+        "zone",
+        "town",
+        "floating_text",
+        {
+          "x": 10,
+          "y": 8.6,
+          "text": "🌳 +1 Skill Point! (Total: 7)",
+          "color": "#4ade80",
+          "size": 18
+        }
+      ],
+      [
+        "call",
+        "sendDirectMessage",
+        "h1",
+        "✨ [Hero] reached Level 8! Earned 1 Skill Point."
+      ],
+      [
+        "call",
+        "recalculatePlayerStats",
+        9,
+        {
+          "maxHp": 280,
+          "maxMp": 180,
+          "dmg": 40,
+          "def": 19,
+          "speed": 4,
+          "attackRange": 5
+        }
+      ],
+      [
+        "zone",
+        "town",
+        "level_up",
+        {
+          "playerId": "h1",
+          "level": 9,
+          "x": 10,
+          "y": 10
+        }
+      ],
+      [
+        "zone",
+        "town",
+        "floating_text",
+        {
+          "x": 10,
+          "y": 8.6,
+          "text": "🌳 +1 Skill Point! (Total: 8)",
+          "color": "#4ade80",
+          "size": 18
+        }
+      ],
+      [
+        "call",
+        "sendDirectMessage",
+        "h1",
+        "✨ [Hero] reached Level 9! Earned 1 Skill Point."
       ]
     ],
     "hero": {
@@ -476,23 +560,23 @@
       "zone": "town",
       "x": 10,
       "y": 10,
-      "level": 7,
-      "exp": 114,
-      "expNext": 2391,
-      "hp": 149,
-      "mp": 71,
-      "maxHp": 149,
-      "maxMp": 71,
+      "level": 9,
+      "exp": 1133,
+      "expNext": 1318,
+      "hp": 163,
+      "mp": 77,
+      "maxHp": 163,
+      "maxMp": 77,
       "dmg": 8,
       "def": 3,
       "speed": 4,
       "attackRange": 5,
-      "skillPoints": 6,
+      "skillPoints": 8,
       "baseStats": {
-        "maxHp": 240,
-        "maxMp": 150,
-        "dmg": 32,
-        "def": 15,
+        "maxHp": 280,
+        "maxMp": 180,
+        "dmg": 40,
+        "def": 19,
         "speed": 4,
         "attackRange": 5
       }
@@ -6779,7 +6863,7 @@
       "y": 10,
       "level": 150,
       "exp": 0,
-      "expNext": 6673582,
+      "expNext": 5005187,
       "hp": 1150,
       "mp": 500,
       "maxHp": 1150,
@@ -6887,7 +6971,7 @@
       "y": 10,
       "level": 150,
       "exp": 0,
-      "expNext": 6673582,
+      "expNext": 5005187,
       "hp": 1150,
       "mp": 500,
       "maxHp": 1150,
@@ -7089,7 +7173,7 @@
       "y": 10,
       "level": 2,
       "exp": 30,
-      "expNext": 317,
+      "expNext": 148,
       "hp": 114,
       "mp": 56,
       "maxHp": 114,
@@ -7244,7 +7328,7 @@
       "y": 10,
       "level": 21,
       "exp": 150,
-      "expNext": 23492,
+      "expNext": 7345,
       "hp": 247,
       "mp": 113,
       "maxHp": 247,

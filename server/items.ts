@@ -133,6 +133,23 @@ function requiredClass(item: Item) {
   return (base && base.cls) || item.cls || null;
 }
 
+// Minimum character level required to equip an item (1 if unrestricted).
+// Uses explicit reqLevel if present, else rarity tier fallback for non-starter
+// equipment, and takes the higher of that and any rolled itemLevel.
+const STARTER_GEAR_IDS = new Set(['iron_blade', 'iron_helm', 'archmage_staff', 'mystic_robe', 'shadow_daggers', 'leather_tunic']);
+const RARITY_REQ_LEVEL: Record<string, number> = { common: 1, uncommon: 1, rare: 10, epic: 35, legendary: 60, mythic: 75, divine: 80 };
+function requiredLevel(item: Item): number {
+  if (!item) return 1;
+  const base = ITEMS[item.id];
+  const explicitReq = (base && base.reqLevel) || item.reqLevel || 0;
+  const rarityReq = (!explicitReq && item.type === 'equipment' && !STARTER_GEAR_IDS.has(item.id))
+    ? (RARITY_REQ_LEVEL[(base && base.rarity) || item.rarity || 'common'] || 1)
+    : 1;
+  const baseReq = explicitReq || rarityReq;
+  const iLvl = item.itemLevel || 1;
+  return Math.max(baseReq, iLvl);
+}
+
 // Equipment drop pools by source. Monsters and plain chests roll from
 // common/rare gear, bosses and boss chests from rare-and-up gear.
 const GEAR_POOLS = {
@@ -168,20 +185,27 @@ function pickGear(pool: any) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-// ---- Level-banded drops ----
-// Every piece belongs to a tier (from its pool; legendary boss gear is its own
-// tier) and only drops from monsters whose level is inside the tier's band.
-// (mid-tier pieces keep dropping at high levels, so high-tier ones stay the rarer find)
+// ---- Level-banded 3-step drops ----
+// Step 1: Roll a TIER (common/rare/epic/legendary) from the tiers that fit the
+//         monster's level using fixed tier weights. Adding new items to a tier
+//         NEVER changes the odds of rolling that tier.
+// Step 2: Roll whether the drop is a weapon or non-weapon (fixed share).
+// Step 3: Pick uniformly from the matching items (weapons biased to killer's class).
 const GEAR_TIER_BANDS = { common: [1, 40], rare: [10, 999], epic: [50, 999], legendary: [70, 999] };
-// How likely each tier is, among the pieces that fit the level
-const NORMAL_TIER_WEIGHT = { common: 1, rare: 1, epic: 0.15, legendary: 0 };   // legendary: bosses only
-const BOSS_TIER_WEIGHT = { common: 0.15, rare: 0.5, epic: 1, legendary: 0.6 };
+const NORMAL_TIER_WEIGHT = { common: 1, rare: 0.65, epic: 0.08, legendary: 0 };   // legendary: bosses only
+const BOSS_TIER_WEIGHT = { common: 0.05, rare: 0.35, epic: 1, legendary: 0.45 };
 const BOSS_LEVEL_REACH = 20;      // bosses also drop tiers up to this many levels above them
+const WEAPON_DROP_SHARE = 0.32;   // fixed chance a drop is a weapon (when tier has both)
 const CLASS_WEAPON_SHARE = 0.6;   // share of weapon drops that fit the killer's class
-const GEAR_TIER = {};
-for (const id of GEAR_POOLS.common) (GEAR_TIER as any)[id] = 'common';
-for (const id of GEAR_POOLS.rare) (GEAR_TIER as any)[id] = 'rare';
-for (const id of GEAR_POOLS.boss) (GEAR_TIER as any)[id] = ITEMS[id].rarity === 'legendary' ? 'legendary' : 'epic';
+const GEAR_TIER: Record<string, string> = {};
+const GEAR_BY_TIER: Record<string, string[]> = { common: [], rare: [], epic: [], legendary: [] };
+for (const id of GEAR_POOLS.common) { GEAR_TIER[id] = 'common'; GEAR_BY_TIER.common.push(id); }
+for (const id of GEAR_POOLS.rare) { GEAR_TIER[id] = 'rare'; GEAR_BY_TIER.rare.push(id); }
+for (const id of GEAR_POOLS.boss) {
+  const t = ITEMS[id].rarity === 'legendary' ? 'legendary' : 'epic';
+  GEAR_TIER[id] = t;
+  GEAR_BY_TIER[t].push(id);
+}
 
 function weightedPick(entries: any) {
   const total = entries.reduce((t: any, e: any) => t + e.w, 0);
@@ -194,26 +218,36 @@ function weightedPick(entries: any) {
 function pickGearForLevel(level: any, { boss = false, cls = null }: { boss?: boolean; cls?: string | null } = {}) {
   const weights = boss ? BOSS_TIER_WEIGHT : NORMAL_TIER_WEIGHT;
   const reach = boss ? BOSS_LEVEL_REACH : 0;
-  const fits = (Object.entries(GEAR_TIER) as [string, number][])
-    .filter(([, tier]) => (weights as any)[tier] > 0 && ((GEAR_TIER_BANDS as any)[tier] as any)[0] <= level + reach && level <= ((GEAR_TIER_BANDS as any)[tier] as any)[1])
-    .map(([id, tier]) => ({ id, w: (weights as any)[tier] }));
-  if (!fits.length) return pickGear(boss ? 'boss' : 'common');
 
-  const weapons = fits.filter(e => ITEMS[e.id].slot === 'weapon');
-  const others = fits.filter(e => ITEMS[e.id].slot !== 'weapon');
-  const weaponShare = weapons.reduce((t, e) => t + e.w, 0) / fits.reduce((t, e) => t + e.w, 0);
-  if (!weapons.length || (others.length && Math.random() >= weaponShare)) return weightedPick(others);
-  const mine = cls ? weapons.filter(e => ITEMS[e.id].cls === cls) : [];
-  return weightedPick(mine.length && Math.random() < CLASS_WEAPON_SHARE ? mine : weapons);
+  // Step 1: Roll tier using fixed weights (independent of item count per tier)
+  const validTiers = (Object.keys(GEAR_TIER_BANDS) as string[])
+    .filter((tier) => (weights as any)[tier] > 0 && GEAR_BY_TIER[tier].length > 0 &&
+      (GEAR_TIER_BANDS as any)[tier][0] <= level + reach && level <= (GEAR_TIER_BANDS as any)[tier][1])
+    .map((tier) => ({ id: tier, w: (weights as any)[tier] }));
+  if (!validTiers.length) return pickGear(boss ? 'boss' : 'common');
+  const chosenTier = weightedPick(validTiers);
+  const pool = GEAR_BY_TIER[chosenTier];
+
+  // Step 2: Roll weapon vs non-weapon using a fixed share
+  const weapons = pool.filter(id => ITEMS[id].slot === 'weapon');
+  const others = pool.filter(id => ITEMS[id].slot !== 'weapon');
+  if (!weapons.length || (others.length && Math.random() >= WEAPON_DROP_SHARE)) {
+    return others[Math.floor(Math.random() * others.length)];
+  }
+
+  // Step 3: Pick uniformly from class weapons (60%) or all tier weapons (40%)
+  const mine = cls ? weapons.filter(id => ITEMS[id].cls === cls) : [];
+  const wPool = mine.length && Math.random() < CLASS_WEAPON_SHARE ? mine : weapons;
+  return wPool[Math.floor(Math.random() * wPool.length)];
 }
 
-// Enhancement (+1 .. +15) at the enchanter: price grows ~55% per level and
-// the success chance falls; failing from +7 upward drops one level.
+// Enhancement (+1 .. +15) at the enchanter: price grows ~60% per level and
+// the success chance drops sharply; failing from +5 upward drops one level.
 const ENHANCE_MAX = 15;
-const ENHANCE_BASE_COST = { common: 400, uncommon: 600, rare: 900, epic: 2000, legendary: 4500, divine: 8000 };
-const ENHANCE_COST_GROWTH = 1.55;
-const ENHANCE_CHANCE = [1, 1, 1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.42, 0.35, 0.28, 0.22, 0.17, 0.13, 0.1];
-const ENHANCE_SAFE_LEVEL = 7;
+const ENHANCE_BASE_COST = { common: 650, uncommon: 1000, rare: 1600, epic: 3500, legendary: 7500, divine: 14000 };
+const ENHANCE_COST_GROWTH = 1.6;
+const ENHANCE_CHANCE = [1, 0.95, 0.85, 0.72, 0.6, 0.48, 0.38, 0.3, 0.24, 0.19, 0.15, 0.12, 0.09, 0.07, 0.05];
+const ENHANCE_SAFE_LEVEL = 5;
 
 function enhanceCost(item: Item) {
   const lvl = item.upgradeLevel || 0;
@@ -623,6 +657,7 @@ export {
   ITEMS,
   ITEM_CATEGORIES,
   requiredClass,
+  requiredLevel,
   WEAPON_ABILITIES,
   weaponAbility,
   WEAPON_POWERS,
@@ -708,6 +743,7 @@ module.exports = {
   ITEMS,
   ITEM_CATEGORIES,
   requiredClass,
+  requiredLevel,
   WEAPON_ABILITIES,
   weaponAbility,
   WEAPON_POWERS,

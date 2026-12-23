@@ -12,7 +12,35 @@ import type { Mob, Player } from '../entities/types';
 export class MobAISystem {
   constructor(private readonly gs: GameServer) {}
 
-  updateMobsList(mobsMap: any, zone: any, dt: any, instanceId: any = null) {
+  updateMobsList(mobsMap: any, zone: any, dt: any, instanceId: any = null, prefilteredPlayers?: Player[]) {
+    if (!mobsMap || mobsMap.size === 0) return;
+    const now = Date.now();
+
+    // Collect living players in this zone/instance once instead of scanning all players per idle mob
+    let zonePlayers: Player[];
+    if (prefilteredPlayers) {
+      zonePlayers = prefilteredPlayers;
+    } else {
+      zonePlayers = [];
+      for (const p of this.gs.players.values()) {
+        if (!p.isDead && p.zone === zone && (!instanceId || p.dungeonInstanceId === instanceId)) {
+          zonePlayers.push(p);
+        }
+      }
+    }
+
+    // Reuse a single effect context across all mobs in this zone/tick
+    let currentMob: any = null;
+    const effectCtx = {
+      gs: this.gs,
+      zone,
+      instanceId,
+      dotOwner: () => {
+        const p = currentMob && currentMob.lastHitBy && this.gs.players.get(currentMob.lastHitBy);
+        return p && p.zone === zone && !p.isDead && (!instanceId || p.dungeonInstanceId === instanceId) ? p : null;
+      }
+    };
+
     for (const mob of mobsMap.values()) {
       if (mob.state === 'dead') {
         if (zone === 'dungeon' || (mob.id && mob.id.startsWith('dungeon_'))) {
@@ -32,25 +60,25 @@ export class MobAISystem {
 
       // Still rising from its room's summon: no AI yet
       if (mob.spawnUntil) {
-        if (Date.now() < mob.spawnUntil) continue;
+        if (now < mob.spawnUntil) continue;
         mob.spawnUntil = 0;
       }
 
       if (mob.attackCooldown > 0) mob.attackCooldown = Math.max(0, mob.attackCooldown - dt);
 
-      // Mob Status Effects (Chill, Burn DoT, Poison DoT). A DoT kill is
-      // credited to the last hero who hit the mob, if still in this zone.
-      const dotOwner = () => {
-        const p = mob.lastHitBy && this.gs.players.get(mob.lastHitBy);
-        return p && p.zone === zone && !p.isDead && (!instanceId || p.dungeonInstanceId === instanceId) ? p : null;
-      };
-      // the effects tick in MOB_EFFECTS order; a damage-over-time kill ends this monster's update
-      const effectCtx = { gs: this.gs, zone, instanceId, dotOwner };
-      let diedOfEffect = false;
-      for (const fx of MOB_EFFECTS) {
-        if (fx.tick(mob, dt, effectCtx) === 'dead') { diedOfEffect = true; break; }
+      // Mob Status Effects (Chill, Burn DoT, Poison DoT). Fast-path skip when no timer is active.
+      if (
+        mob.chillTimer > 0 || mob.burnTimer > 0 || mob.poisonTimer > 0 ||
+        mob.shadowMarkTimer > 0 || mob.staticCharge > 0 || mob.conductTimer > 0 ||
+        mob.scorchTimer > 0 || mob.frostTimer > 0
+      ) {
+        currentMob = mob;
+        let diedOfEffect = false;
+        for (let i = 0; i < MOB_EFFECTS.length; i++) {
+          if (MOB_EFFECTS[i].tick(mob, dt, effectCtx) === 'dead') { diedOfEffect = true; break; }
+        }
+        if (diedOfEffect) continue;
       }
-      if (diedOfEffect) continue;
       // Bosses run their telegraphed moveset; while one winds up, charges or roars it skips
       // the plain chase / melee below (bossMechanics.ts)
       // Roles, behaviour affixes and miniboss traits (dungeonFeatures.ts)
@@ -71,16 +99,56 @@ export class MobAISystem {
         continue;
       }
 
-      if (mob.state === 'idle') {
-        let closestPlayer = null;
-        // a boss notices anyone who steps into its arena
-        let closestDist = mob.mechanics === 'boss' ? 16.0 : 5.0;
+      // Roaming Loot Goblin: flees from heroes and escapes after its timer runs out
+      if ((mob as any).isLootGoblin) {
+        const gAny = mob as any;
+        gAny.goblinEscapeTimer = (gAny.goblinEscapeTimer || 25) - dt;
+        if (gAny.goblinEscapeTimer <= 0) {
+          mob.state = 'dead';
+          mob.hp = 0;
+          mob.respawnTimer = Infinity;
+          this.gs.emitZone(zone, 'floating_text', { x: mob.x, y: mob.y - 0.9, text: 'Loot Goblin escaped!', color: '#fbbf24', size: 16 }, instanceId);
+          continue;
+        }
+        let threat: Player | null = null;
+        let threatDistSq = 100;
+        for (let i = 0; i < zonePlayers.length; i++) {
+          const p = zonePlayers[i];
+          const dx = p.x - mob.x, dy = p.y - mob.y;
+          const dSq = dx * dx + dy * dy;
+          if (dSq < threatDistSq) { threatDistSq = dSq; threat = p; }
+        }
+        if (threat) {
+          const dx = mob.x - threat.x, dy = mob.y - threat.y;
+          const d = Math.sqrt(dx * dx + dy * dy) || 1;
+          const fleeSpeed = (mob.speed || 3.4) * (mob.chillTimer > 0 ? 0.55 : 1.0);
+          const step = fleeSpeed * dt;
+          const mx = (dx / d) * step, my = (dy / d) * step;
+          if (!this.gs.isColliding(mob.x + mx, mob.y + my, zone)) {
+            mob.x += mx; mob.y += my;
+          } else if (!this.gs.isColliding(mob.x - my, mob.y + mx, zone)) {
+            mob.x -= my; mob.y += mx;
+          } else if (!this.gs.isColliding(mob.x + my, mob.y - mx, zone)) {
+            mob.x += my; mob.y -= mx;
+          }
+          mob.facing = this.gs.calculateFacing(0, 0, mx, my);
+        }
+        continue;
+      }
 
-        for (const p of this.gs.players.values()) {
-          if (p.isDead || p.zone !== zone || (instanceId && p.dungeonInstanceId !== instanceId)) continue;
-          const d = Math.hypot(p.x - mob.x, p.y - mob.y);
-          if (d < closestDist) {
-            closestDist = d;
+      if (mob.state === 'idle') {
+        let closestPlayer: Player | null = null;
+        // a boss notices anyone who steps into its arena
+        const aggroRange = mob.mechanics === 'boss' ? 16.0 : 5.0;
+        let closestDistSq = aggroRange * aggroRange;
+
+        for (let i = 0; i < zonePlayers.length; i++) {
+          const p = zonePlayers[i];
+          const dx = p.x - mob.x;
+          const dy = p.y - mob.y;
+          const dSq = dx * dx + dy * dy;
+          if (dSq < closestDistSq) {
+            closestDistSq = dSq;
             closestPlayer = p;
           }
         }
@@ -91,8 +159,8 @@ export class MobAISystem {
           // Wind-up so freshly aggroed mobs don't all land a hit the instant they arrive
           mob.attackCooldown = Math.max(mob.attackCooldown, 0.6 + Math.random() * 0.5);
         } else {
-          if (Date.now() > mob.nextWanderTime) {
-            mob.nextWanderTime = Date.now() + 2000 + Math.random() * 4000;
+          if (now > mob.nextWanderTime) {
+            mob.nextWanderTime = now + 2000 + Math.random() * 4000;
             const angle = Math.random() * Math.PI * 2;
             const dist = Math.random() * 2.5;
             mob.wanderTarget = {
@@ -102,11 +170,14 @@ export class MobAISystem {
           }
 
           if (mob.wanderTarget) {
-            const wd = Math.hypot(mob.wanderTarget.x - mob.x, mob.wanderTarget.y - mob.y);
-            if (wd > 0.2) {
+            const wdx = mob.wanderTarget.x - mob.x;
+            const wdy = mob.wanderTarget.y - mob.y;
+            const wdSq = wdx * wdx + wdy * wdy;
+            if (wdSq > 0.04) {
+              const wd = Math.sqrt(wdSq);
               const step = Math.min(wd, (mob.speed * 0.4) * dt);
-              const wx = ((mob.wanderTarget.x - mob.x) / wd) * step;
-              const wy = ((mob.wanderTarget.y - mob.y) / wd) * step;
+              const wx = (wdx / wd) * step;
+              const wy = (wdy / wd) * step;
               if (!this.gs.isColliding(mob.x + wx, mob.y + wy, zone)) {
                 mob.x += wx;
                 mob.y += wy;
@@ -127,20 +198,119 @@ export class MobAISystem {
           continue;
         }
 
-        const distToPlayer = Math.hypot(targetPlayer.x - mob.x, targetPlayer.y - mob.y);
-        const distToSpawn = Math.hypot(mob.spawnX - mob.x, mob.spawnY - mob.y);
+        const pdx = targetPlayer.x - mob.x;
+        const pdy = targetPlayer.y - mob.y;
+        const distToPlayerSq = pdx * pdx + pdy * pdy;
+        const sdx = mob.spawnX - mob.x;
+        const sdy = mob.spawnY - mob.y;
+        const distToSpawnSq = sdx * sdx + sdy * sdy;
 
         // bosses fight across their whole arena; everything else gives up a short way from home
-        if (distToPlayer > (mob.mechanics === 'boss' ? 30 : 10.0) || distToSpawn > (mob.mechanics === 'boss' ? 40 : 14.0)) {
+        const maxChaseSq = mob.mechanics === 'boss' ? 900 : 100.0;
+        const maxHomeSq = mob.mechanics === 'boss' ? 1600 : 196.0;
+        if (distToPlayerSq > maxChaseSq || distToSpawnSq > maxHomeSq) {
           mob.state = 'return';
           mob.targetPlayerId = null;
           continue;
         }
 
-        if (distToPlayer <= 1.2) {
+        // Lightweight trash-mob archetypes (charger / bomber / caster) derived deterministically from mob.id
+        // Uses existing boss_telegraph danger zones so players dodge and move between boss fights!
+        if (!mob.mechanics && !mob.isBoss && !mob.isMiniboss && !mob.riftMob) {
+          let arch = (mob as any)._arch;
+          if (arch === undefined) {
+            const idStr = String(mob.id || '');
+            let h = 0;
+            for (let ci = 0; ci < idStr.length; ci++) h = (h * 31 + idStr.charCodeAt(ci)) | 0;
+            const bucket = Math.abs(h) % 20;
+            arch = bucket < 3 ? 'charger' : bucket < 5 ? 'bomber' : bucket < 7 ? 'caster' : 'brawler';
+            (mob as any)._arch = arch;
+          }
+          const mAny = mob as any;
+          if (mAny._archAction) {
+            mAny._archAction.left -= dt;
+            if (mAny._archAction.left <= 0) {
+              const act = mAny._archAction;
+              mAny._archAction = null;
+              if (act.kind === 'charge') {
+                // Dash to end point if unblocked and hit heroes in line
+                const steps = 4;
+                let fx = mob.x, fy = mob.y;
+                for (let s = 1; s <= steps; s++) {
+                  const tx = mob.x + (act.x2 - mob.x) * (s / steps);
+                  const ty = mob.y + (act.y2 - mob.y) * (s / steps);
+                  if (!this.gs.isColliding(tx, ty, zone)) { fx = tx; fy = ty; } else break;
+                }
+                mob.x = fx; mob.y = fy;
+                for (let pi = 0; pi < zonePlayers.length; pi++) {
+                  const p = zonePlayers[pi];
+                  const lx = act.x2 - act.x, ly = act.y2 - act.y;
+                  const len2 = lx * lx + ly * ly || 1;
+                  const t = Math.max(0, Math.min(1, ((p.x - act.x) * lx + (p.y - act.y) * ly) / len2));
+                  const dx = p.x - (act.x + lx * t), dy = p.y - (act.y + ly * t);
+                  if (dx * dx + dy * dy <= 0.9 * 0.9) {
+                    this.gs.mobStrikePlayer(mob, p, zone, { mechanic: true, mult: 1.25 });
+                  }
+                }
+              } else if (act.kind === 'bomb' || act.kind === 'cast') {
+                const rSq = (act.r + 0.35) * (act.r + 0.35);
+                for (let pi = 0; pi < zonePlayers.length; pi++) {
+                  const p = zonePlayers[pi];
+                  const dx = p.x - act.x, dy = p.y - act.y;
+                  if (dx * dx + dy * dy <= rSq) {
+                    this.gs.mobStrikePlayer(mob, p, zone, { mechanic: true, mult: act.kind === 'bomb' ? 1.3 : 1.1 });
+                  }
+                }
+              }
+            }
+            continue;
+          }
+          if (mAny._archCd > 0) mAny._archCd -= dt;
+          else if (arch === 'charger' && distToPlayerSq >= 6.25 && distToPlayerSq <= 36.0) {
+            const d = Math.sqrt(distToPlayerSq) || 1;
+            const len = Math.min(5.2, d + 1.2);
+            const x2 = mob.x + (pdx / d) * len;
+            const y2 = mob.y + (pdy / d) * len;
+            mAny._archAction = { kind: 'charge', x: mob.x, y: mob.y, x2, y2, left: 0.85 };
+            mAny._archCd = 6.5 + Math.random() * 2.5;
+            mob.facing = this.gs.calculateFacing(mob.x, mob.y, targetPlayer.x, targetPlayer.y);
+            this.gs.emitZone(zone, 'boss_telegraph', {
+              id: `arch_${mob.id}_${now}`,
+              windup: 0.85,
+              color: '#f97316',
+              label: '',
+              shapes: [{ shape: 'line', x: mob.x, y: mob.y, x2, y2, width: 1.0 }]
+            }, instanceId);
+            continue;
+          } else if (arch === 'bomber' && distToPlayerSq <= 10.24) {
+            mAny._archAction = { kind: 'bomb', x: mob.x, y: mob.y, r: 2.1, left: 1.1 };
+            mAny._archCd = 7.0 + Math.random() * 2.5;
+            this.gs.emitZone(zone, 'boss_telegraph', {
+              id: `arch_${mob.id}_${now}`,
+              windup: 1.1,
+              color: '#ef4444',
+              label: '',
+              shapes: [{ shape: 'circle', x: mob.x, y: mob.y, r: 2.1 }]
+            }, instanceId);
+            continue;
+          } else if (arch === 'caster' && distToPlayerSq >= 6.25 && distToPlayerSq <= 36.0) {
+            mAny._archAction = { kind: 'cast', x: targetPlayer.x, y: targetPlayer.y, r: 1.45, left: 0.95 };
+            mAny._archCd = 5.5 + Math.random() * 2.0;
+            mob.facing = this.gs.calculateFacing(mob.x, mob.y, targetPlayer.x, targetPlayer.y);
+            this.gs.emitZone(zone, 'boss_telegraph', {
+              id: `arch_${mob.id}_${now}`,
+              windup: 0.95,
+              color: '#a855f7',
+              label: '',
+              shapes: [{ shape: 'circle', x: targetPlayer.x, y: targetPlayer.y, r: 1.45 }]
+            }, instanceId);
+            continue;
+          }
+        }
+
+        if (distToPlayerSq <= 1.44) {
           mob.facing = this.gs.calculateFacing(mob.x, mob.y, targetPlayer.x, targetPlayer.y);
           // Brief global hit lockout per player so a whole pack can't machine-gun one target
-          const now = Date.now();
           if (mob.attackCooldown <= 0 && now < (targetPlayer.nextMobHitAt || 0)) {
             mob.attackCooldown = 0.15 + Math.random() * 0.2;
           } else if (mob.attackCooldown <= 0) {
@@ -150,11 +320,12 @@ export class MobAISystem {
             this.gs.mobStrikePlayer(mob, targetPlayer, zone);
           }
         } else {
+          const distToPlayer = Math.sqrt(distToPlayerSq);
           let effectiveSpeed = mob.hasCommanderBuff ? mob.speed * 1.25 : mob.speed;
           if (mob.chillTimer > 0) effectiveSpeed *= 0.5;
           const step = Math.min(distToPlayer, effectiveSpeed * dt);
-          const mx = ((targetPlayer.x - mob.x) / distToPlayer) * step;
-          const my = ((targetPlayer.y - mob.y) / distToPlayer) * step;
+          const mx = (pdx / distToPlayer) * step;
+          const my = (pdy / distToPlayer) * step;
 
           // slide along pillars and pools instead of sticking to them
           if (!this.gs.isColliding(mob.x + mx, mob.y + my, zone)) {
@@ -168,12 +339,15 @@ export class MobAISystem {
           mob.facing = this.gs.calculateFacing(mob.x, mob.y, targetPlayer.x, targetPlayer.y);
         }
       } else if (mob.state === 'return') {
-        const distToSpawn = Math.hypot(mob.spawnX - mob.x, mob.spawnY - mob.y);
-        if (distToSpawn > 0.2) {
+        const sdx = mob.spawnX - mob.x;
+        const sdy = mob.spawnY - mob.y;
+        const distToSpawnSq = sdx * sdx + sdy * sdy;
+        if (distToSpawnSq > 0.04) {
+          const distToSpawn = Math.sqrt(distToSpawnSq);
           mob.facing = this.gs.calculateFacing(mob.x, mob.y, mob.spawnX, mob.spawnY);
           const step = Math.min(distToSpawn, (mob.speed * 1.2) * dt);
-          mob.x += ((mob.spawnX - mob.x) / distToSpawn) * step;
-          mob.y += ((mob.spawnY - mob.y) / distToSpawn) * step;
+          mob.x += (sdx / distToSpawn) * step;
+          mob.y += (sdy / distToSpawn) * step;
           mob.hp = Math.min(mob.maxHp, mob.hp + (mob.maxHp * 0.2 * dt));
         } else {
           mob.state = 'idle';

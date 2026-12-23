@@ -37,6 +37,8 @@ export interface Item {
   element?: string;
   /** class that may use it (weapons, SP cards) */
   cls?: string;
+  /** minimum character level required to equip (weapons) */
+  reqLevel?: number;
   abilityId?: string;
   maxSockets?: number;
   sockets?: (string | null)[];
@@ -319,6 +321,7 @@ export interface Player {
   minionRage?: any;
   timeTrail?: any;
   bloodlust?: any;
+  fieldShrineBuff?: { kind: string; expiresAt: number };
   // misc
   potionCdUntil?: Record<string, number>;
   effects?: any;
@@ -381,6 +384,7 @@ export interface Mob {
   hue?: number;
   scale?: number;
   isBoss?: boolean;
+  isElite?: boolean;
   exp?: number;
   gold?: number;
   element?: string;

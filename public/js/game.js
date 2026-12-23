@@ -585,7 +585,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Dungeon modifiers picked at the portal (server: dungeonMods.ts); remembered per browser
   let dungeonModCatalog = { max: 4, mods: [] };
   let selectedDungeonMods = [];
-  try { selectedDungeonMods = JSON.parse(localStorage.getItem('slop_dungeon_mods') || '[]'); } catch (_) {}
+  try { selectedDungeonMods = JSON.parse(localStorage.getItem('slop_dungeon_mods') || '[]'); } catch (_) { }
   function renderDungeonMods() {
     const grid = document.getElementById('dmodGrid');
     const label = document.getElementById('dmodReward');
@@ -606,7 +606,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const id = b.dataset.mod;
       if (selectedDungeonMods.includes(id)) selectedDungeonMods = selectedDungeonMods.filter(x => x !== id);
       else if (selectedDungeonMods.length < dungeonModCatalog.max) selectedDungeonMods.push(id);
-      try { localStorage.setItem('slop_dungeon_mods', JSON.stringify(selectedDungeonMods)); } catch (_) {}
+      try { localStorage.setItem('slop_dungeon_mods', JSON.stringify(selectedDungeonMods)); } catch (_) { }
       renderDungeonMods();
     }));
   }
@@ -1009,7 +1009,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (savedUser && loginUsername) {
       loginUsername.value = savedUser;
     }
-  } catch (_) {}
+  } catch (_) { }
 
   // Back from an update reload: skip the login and re-enter the same
   // character (the join itself is sent on 'server_version')
@@ -1025,7 +1025,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (authModal) authModal.style.display = 'none';
       setupClassSkillHUD(c.characterClass);
     }
-  } catch (_) {}
+  } catch (_) { }
 
   applyClassSelection(selectedClass);
 
@@ -1100,12 +1100,19 @@ document.addEventListener('DOMContentLoaded', () => {
   // SP Signature slot: shown while transformed, the overlay drains as it
   // charges, and it glows in the card's colour once ready
   let ultSlotCard = null;
+  let ultSlotShown = null;
+  let ultSlotLastText = null;
+  let ultSlotLastReady = null;
   if (slotUlt) slotUlt.addEventListener('click', () => useSkill('ult'));
   function updateUltSlot() {
     if (!slotUlt) return;
     const card = localPlayer && localPlayer.spTransformed ? transformedCard() : null;
     const sig = card && card.signature;
-    slotUlt.style.display = sig ? '' : 'none';
+    const show = !!sig;
+    if (ultSlotShown !== show) {
+      ultSlotShown = show;
+      slotUlt.style.display = show ? '' : 'none';
+    }
     if (!sig) { ultSlotCard = null; return; }
     if (ultSlotCard !== card.id) {
       ultSlotCard = card.id;
@@ -1115,17 +1122,32 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const charge = Math.max(0, Math.min(100, localPlayer.ultCharge || 0));
     setElementHeightPct(cdOverlayUlt, 100 - charge);
-    if (slotUltCharge) slotUltCharge.textContent = charge >= 100 ? '' : Math.floor(charge) + '%';
-    slotUlt.classList.toggle('ult-ready', charge >= 100);
+    const ready = charge >= 100;
+    const txt = ready ? '' : Math.floor(charge) + '%';
+    if (slotUltCharge && ultSlotLastText !== txt) {
+      ultSlotLastText = txt;
+      slotUltCharge.textContent = txt;
+    }
+    if (ultSlotLastReady !== ready) {
+      ultSlotLastReady = ready;
+      slotUlt.classList.toggle('ult-ready', ready);
+    }
   }
 
+  let _lastSkillHudSig = null;
+  const _slotAttackIconEl = document.getElementById('slotAttackIcon');
   function setupClassSkillHUD(cls) {
     if (!cls) return;
+    const eq = localPlayer && localPlayer.equippedSkills;
+    const weaponId = localPlayer && localPlayer.equipment && localPlayer.equipment.weapon ? localPlayer.equipment.weapon.id : '';
+    const sig = `${cls}|${localPlayer ? (localPlayer.level || 1) : 0}|${weaponId}|${localPlayer ? (localPlayer.spTransformed ? (localPlayer.spCardId || '1') : '0') : '0'}|${eq ? JSON.stringify(eq) : ''}`;
+    if (sig === _lastSkillHudSig) return;
+    _lastSkillHudSig = sig;
     setupWeaponAbilityHUD();
     if (playerAvatarIcon) playerAvatarIcon.innerHTML = heroPortraitHtml(cls);
     const basicAttackIcons = { warrior: 'basic_attack', mage: 'basic_attack_mage', rogue: 'basic_attack_rogue' };
     const atkIconKey = basicAttackIcons[cls] || 'basic_attack';
-    SkillIcons.apply(document.getElementById('slotAttackIcon'), atkIconKey);
+    SkillIcons.apply(_slotAttackIconEl, atkIconKey);
     if (mobileAttackIcon) SkillIcons.apply(mobileAttackIcon, atkIconKey);
 
     // If player has equippedSkills configured:
@@ -1208,7 +1230,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (slotDashIcon) SkillIcons.apply(slotDashIcon, 'blade_charge');
       if (mobileDashIcon) SkillIcons.apply(mobileDashIcon, 'blade_charge');
-      if (slotDash) slotDash.title = 'Blade Charge Dash [Shift] (10 MP) - Pierce Dash & Slice Forward';
+      if (slotDash) slotDash.title = 'Blade Charge [Shift] (10 MP) - Short Dodge Roll';
 
       skill1CooldownMax = 1.4;
       skill2CooldownMax = 1.8;
@@ -1259,7 +1281,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // (an update-resume runs this before the key bindings below are set up;
     // they refresh the labels themselves once loaded)
-    try { refreshKeyLabels(); } catch (_) {}
+    try { refreshKeyLabels(); } catch (_) { }
   }
 
   // ================= NETWORKING & SOCKET EVENTS =================
@@ -1277,7 +1299,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (res.success && res.account) {
       try {
         localStorage.setItem('slophero_saved_user', res.account.username);
-      } catch (_) {}
+      } catch (_) { }
       displayCharacterCard(res.account, res.token);
       window.soundEngine.playLevelUp();
     } else {
@@ -1290,7 +1312,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (res.success && res.account) {
       try {
         localStorage.setItem('slophero_saved_user', res.account.username);
-      } catch (_) {}
+      } catch (_) { }
       displayCharacterCard(res.account, res.token);
       window.soundEngine.playCoin();
     } else {
@@ -1377,7 +1399,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (authenticatedAccount && authenticatedAccount.token && joinedSlot !== null) {
           sessionStorage.setItem('slop_update_resume', JSON.stringify({ account: authenticatedAccount, slot: joinedSlot }));
         }
-      } catch (_) {}
+      } catch (_) { }
       reloadingForUpdate = true;
       location.reload();
       return;
@@ -1587,6 +1609,14 @@ document.addEventListener('DOMContentLoaded', () => {
       renderer.addParticles(d.x, d.y, 'spark', 6, { speed: 1, z: 0.4 });   // it grows back with a little glint
     }
   });
+  socket.on('field_feature_state', (d) => {
+    if (!d) return;
+    const o = ((gameState.map && gameState.map.obstacles) || []).find(p => p.id === d.id);
+    if (o) {
+      if (d.opened !== undefined) o.opened = d.opened;
+      if (d.used !== undefined) o.used = d.used;
+    }
+  });
 
   socket.on('zone_change', (data) => {
     window.RiftUI.onZoneChange(data);
@@ -1718,10 +1748,31 @@ document.addEventListener('DOMContentLoaded', () => {
     openDungeonPortalModal();
   });
 
+  // Reusable tick lookup collections & cached Target HUD DOM refs
+  const _tickPlayerMap = new Map();
+  const _tickIncomingPlayerIds = new Set();
+  const _tickMobMap = new Map();
+  const _tickIncomingMobIds = new Set();
+  const _targetElemBadgeEl = document.getElementById('targetElementBadge');
+  const _targetWeakRowEl = document.getElementById('targetWeaknessRow');
+  const _ELEM_NAMES = { fire: '🔥 Fire', ice: '❄️ Ice', lightning: '⚡ Lightning', earth: '🌿 Earth', holy: '✨ Holy', dark: '🌑 Dark', neutral: '⚪ Neutral' };
+  const _ELEM_ICONS = { fire: '🔥', ice: '❄️', lightning: '⚡', earth: '🌿', holy: '✨', dark: '🌑' };
+  let _lastTargetMobId = null;
+  let _lastTargetHpPct = -1;
+  let _lastTargetNameLvl = '';
+
   socket.on('game_tick', (tickData) => {
     const incomingPlayers = tickData.players || [];
-    incomingPlayers.forEach(p => {
-      const existing = gameState.players.find(oldP => oldP.id === p.id);
+    _tickPlayerMap.clear();
+    for (let i = 0; i < gameState.players.length; i++) {
+      const oldP = gameState.players[i];
+      _tickPlayerMap.set(oldP.id, oldP);
+    }
+    _tickIncomingPlayerIds.clear();
+    for (let i = 0; i < incomingPlayers.length; i++) {
+      const p = incomingPlayers[i];
+      _tickIncomingPlayerIds.add(p.id);
+      const existing = _tickPlayerMap.get(p.id);
       if (existing) {
         existing.targetX = p.x;
         existing.targetY = p.y;
@@ -1772,24 +1823,39 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
         gameState.players.push(p);
+        _tickPlayerMap.set(p.id, p);
       }
-    });
-    gameState.players = gameState.players.filter(oldP => incomingPlayers.some(p => p.id === oldP.id));
+    }
+    // Remove players no longer present in O(N)
+    if (gameState.players.length !== _tickIncomingPlayerIds.size) {
+      let write = 0;
+      for (let i = 0; i < gameState.players.length; i++) {
+        if (_tickIncomingPlayerIds.has(gameState.players[i].id)) {
+          gameState.players[write++] = gameState.players[i];
+        }
+      }
+      gameState.players.length = write;
+    }
 
     if (localPlayer) {
       const isTown = localPlayer.zone === 'town';
       const isDungeonZone = localPlayer.zone === 'dungeon';
       const incomingMobs = isTown ? (tickData.townMobs || [])
         : isDungeonZone ? (tickData.dungeonMobs || [])
-        : ((tickData.fieldMobs && tickData.fieldMobs[localPlayer.zone]) || []);
-      
-      const knownMobs = new Map(gameState.mobs.map(oldM => [oldM.id, oldM]));
-      const incomingIds = new Set();
+          : ((tickData.fieldMobs && tickData.fieldMobs[localPlayer.zone]) || []);
+
+      _tickMobMap.clear();
+      for (let i = 0; i < gameState.mobs.length; i++) {
+        const oldM = gameState.mobs[i];
+        _tickMobMap.set(oldM.id, oldM);
+      }
+      _tickIncomingMobIds.clear();
       // dungeon ticks are diffs between full refreshes: unchanged mobs are left out
       const mobDiff = isDungeonZone && tickData.dungeonMobsFull === false;
-      incomingMobs.forEach(m => {
-        incomingIds.add(m.id);
-        const existingMob = knownMobs.get(m.id);
+      for (let i = 0; i < incomingMobs.length; i++) {
+        const m = incomingMobs[i];
+        _tickIncomingMobIds.add(m.id);
+        const existingMob = _tickMobMap.get(m.id);
         if (existingMob) {
           existingMob.targetX = m.x;
           existingMob.targetY = m.y;
@@ -1814,19 +1880,35 @@ document.addEventListener('DOMContentLoaded', () => {
           m.targetX = m.x;
           m.targetY = m.y;
           gameState.mobs.push(m);
+          _tickMobMap.set(m.id, m);
         }
-      });
+      }
       if (mobDiff) {
-        const gone = new Set(tickData.dungeonMobsGone || []);
-        if (gone.size) gameState.mobs = gameState.mobs.filter(oldM => !gone.has(oldM.id));
+        const goneArr = tickData.dungeonMobsGone;
+        if (goneArr && goneArr.length) {
+          const gone = new Set(goneArr);
+          let write = 0;
+          for (let i = 0; i < gameState.mobs.length; i++) {
+            const oldM = gameState.mobs[i];
+            if (!gone.has(oldM.id)) gameState.mobs[write++] = oldM;
+            else _tickMobMap.delete(oldM.id);
+          }
+          gameState.mobs.length = write;
+        }
       } else {
-        gameState.mobs = gameState.mobs.filter(oldM => incomingIds.has(oldM.id));
+        let write = 0;
+        for (let i = 0; i < gameState.mobs.length; i++) {
+          const oldM = gameState.mobs[i];
+          if (_tickIncomingMobIds.has(oldM.id)) gameState.mobs[write++] = oldM;
+          else _tickMobMap.delete(oldM.id);
+        }
+        gameState.mobs.length = write;
       }
 
       if (!isDungeonZone) gameState.chests = [];
       else if (tickData.dungeonChests) gameState.chests = withOwnChestState(tickData.dungeonChests);
 
-      const me = gameState.players.find(p => p.id === localPlayerId);
+      const me = _tickPlayerMap.get(localPlayerId);
       if (me) {
         // fields only our own player_updated carries (not the shared snapshot): keep them
         if (localPlayer && localPlayer !== me) {
@@ -1836,15 +1918,16 @@ document.addEventListener('DOMContentLoaded', () => {
         updatePlayerHUD(me);
         renderer.setCameraTarget(me.x, me.y);
 
-        if (me.isDead) {
-          if (deathScreen) deathScreen.classList.add('active');
-        } else {
-          if (deathScreen) deathScreen.classList.remove('active');
+        if (deathScreen) {
+          const dead = !!me.isDead;
+          if (deathScreen.classList.contains('active') !== dead) {
+            deathScreen.classList.toggle('active', dead);
+          }
         }
       }
     }
 
-    // Update target HUD with Elemental Badge and Weaknesses
+    // Update target HUD with Elemental Badge and Weaknesses (dirty-checked)
     if (!monsterLockTargetOn) {
       if (selectedTargetId) {
         selectedTargetId = null;
@@ -1852,56 +1935,69 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (targetHud && targetHud.classList.contains('active')) {
         targetHud.classList.remove('active');
-        const elemBadge = document.getElementById('targetElementBadge');
-        if (elemBadge) elemBadge.style.display = 'none';
-        const weakRow = document.getElementById('targetWeaknessRow');
-        if (weakRow) weakRow.style.display = 'none';
+        if (_targetElemBadgeEl) _targetElemBadgeEl.style.display = 'none';
+        if (_targetWeakRowEl) _targetWeakRowEl.style.display = 'none';
+        _lastTargetMobId = null;
+        _lastTargetHpPct = -1;
+        _lastTargetNameLvl = '';
       }
     } else if (selectedTargetId && gameState.mobs) {
-      const mob = gameState.mobs.find(m => m.id === selectedTargetId);
+      const mob = _tickMobMap.get(selectedTargetId);
       if (mob && mob.state !== 'dead') {
-        targetHud.classList.add('active');
-        targetName.textContent = `${mob.name} (Lv. ${mob.level})`;
-        const hpPct = Math.round((mob.hp / mob.maxHp) * 100);
-        targetHpFill.style.width = `${hpPct}%`;
-        setHpTrail(targetHpTrail, hpPct, !targetHpTrail || targetHpTrail.__mobId !== mob.id);
-        if (targetHpTrail) targetHpTrail.__mobId = mob.id;
-        targetIcon.dataset.pxi = mob.isBoss ? 'crown' : mob.isMiniboss ? 'sword' : 'skull';
-
-        const elemBadge = document.getElementById('targetElementBadge');
-        const weakRow = document.getElementById('targetWeaknessRow');
-        if (elemBadge) {
-          const elem = mob.element || 'neutral';
-          const elemNames = { fire: '🔥 Fire', ice: '❄️ Ice', lightning: '⚡ Lightning', earth: '🌿 Earth', holy: '✨ Holy', dark: '🌑 Dark', neutral: '⚪ Neutral' };
-          elemBadge.textContent = elemNames[elem] || elem.toUpperCase();
-          elemBadge.className = `target-element-badge elem-${elem}`;
-          elemBadge.style.display = 'inline-flex';
+        const isNewTarget = _lastTargetMobId !== mob.id;
+        if (isNewTarget || !targetHud.classList.contains('active')) {
+          targetHud.classList.add('active');
         }
-        if (weakRow) {
-          if (mob.elementResist && Object.keys(mob.elementResist).length > 0) {
-            const weaknesses = [];
-            const resists = [];
-            for (const [k, v] of Object.entries(mob.elementResist)) {
-              const icon = k === 'fire' ? '🔥' : k === 'ice' ? '❄️' : k === 'lightning' ? '⚡' : k === 'earth' ? '🌿' : k === 'holy' ? '✨' : k === 'dark' ? '🌑' : '';
-              if (v < 0) weaknesses.push(`${icon} +${Math.round(Math.abs(v) * 100)}%`);
-              else if (v > 0) resists.push(`${icon} -${Math.round(v * 100)}%`);
+        const nameLvl = `${mob.name} (Lv. ${mob.level})`;
+        if (_lastTargetNameLvl !== nameLvl) {
+          _lastTargetNameLvl = nameLvl;
+          targetName.textContent = nameLvl;
+        }
+        const hpPct = Math.round((mob.hp / mob.maxHp) * 100);
+        if (isNewTarget || _lastTargetHpPct !== hpPct) {
+          _lastTargetHpPct = hpPct;
+          targetHpFill.style.width = `${hpPct}%`;
+          setHpTrail(targetHpTrail, hpPct, isNewTarget || !targetHpTrail || targetHpTrail.__mobId !== mob.id);
+          if (targetHpTrail) targetHpTrail.__mobId = mob.id;
+        }
+        if (isNewTarget) {
+          _lastTargetMobId = mob.id;
+          const iconKey = mob.isBoss ? 'crown' : mob.isMiniboss ? 'sword' : 'skull';
+          if (targetIcon.dataset.pxi !== iconKey) targetIcon.dataset.pxi = iconKey;
+
+          if (_targetElemBadgeEl) {
+            const elem = mob.element || 'neutral';
+            _targetElemBadgeEl.textContent = _ELEM_NAMES[elem] || elem.toUpperCase();
+            _targetElemBadgeEl.className = `target-element-badge elem-${elem}`;
+            _targetElemBadgeEl.style.display = 'inline-flex';
+          }
+          if (_targetWeakRowEl) {
+            if (mob.elementResist && Object.keys(mob.elementResist).length > 0) {
+              const weaknesses = [];
+              const resists = [];
+              for (const [k, v] of Object.entries(mob.elementResist)) {
+                const icon = _ELEM_ICONS[k] || '';
+                if (v < 0) weaknesses.push(`${icon} +${Math.round(Math.abs(v) * 100)}%`);
+                else if (v > 0) resists.push(`${icon} -${Math.round(v * 100)}%`);
+              }
+              let infoText = '';
+              if (weaknesses.length > 0) infoText += `Weak: ${weaknesses.join(' ')} `;
+              if (resists.length > 0) infoText += `| Resist: ${resists.join(' ')}`;
+              _targetWeakRowEl.textContent = infoText.trim();
+              _targetWeakRowEl.style.display = infoText ? 'block' : 'none';
+            } else {
+              _targetWeakRowEl.style.display = 'none';
             }
-            let infoText = '';
-            if (weaknesses.length > 0) infoText += `Weak: ${weaknesses.join(' ')} `;
-            if (resists.length > 0) infoText += `| Resist: ${resists.join(' ')}`;
-            weakRow.textContent = infoText.trim();
-            weakRow.style.display = infoText ? 'block' : 'none';
-          } else {
-            weakRow.style.display = 'none';
           }
         }
       } else {
         targetHud.classList.remove('active');
         selectedTargetId = null;
-        const elemBadge = document.getElementById('targetElementBadge');
-        if (elemBadge) elemBadge.style.display = 'none';
-        const weakRow = document.getElementById('targetWeaknessRow');
-        if (weakRow) weakRow.style.display = 'none';
+        _lastTargetMobId = null;
+        _lastTargetHpPct = -1;
+        _lastTargetNameLvl = '';
+        if (_targetElemBadgeEl) _targetElemBadgeEl.style.display = 'none';
+        if (_targetWeakRowEl) _targetWeakRowEl.style.display = 'none';
       }
     }
 
@@ -1916,13 +2012,15 @@ document.addEventListener('DOMContentLoaded', () => {
     localPlayer = updatedPlayer;
     updatePlayerHUD(localPlayer);
     setupClassSkillHUD(localPlayer.characterClass);
-    renderInventoryGrid();
-    renderShopSellList();
-    if (shopModal && shopModal.style.display === 'flex' && tabShopBuy && tabShopBuy.classList.contains('active')) renderShopBuyList();
+    if (inventoryModal && inventoryModal.style.display === 'flex') renderInventoryGrid();
+    if (shopModal && shopModal.style.display === 'flex') {
+      renderShopSellList();
+      if (tabShopBuy && tabShopBuy.classList.contains('active')) renderShopBuyList();
+    }
     if (enchanterModal && enchanterModal.style.display === 'flex') renderEnchanter();
     if (attrModal && attrModal.style.display === 'flex') renderAttrSmith();
     if (window.Crafting) window.Crafting.render();
-    if (shopPlayerGold) shopPlayerGold.textContent = (localPlayer.gold || 0).toLocaleString();
+    if (shopPlayerGold) setText(shopPlayerGold, (localPlayer.gold || 0).toLocaleString());
     if (skillTreeModal && skillTreeModal.style.display === 'flex') {
       if (activeSkillsModalTab === 'loadout') {
         renderCustomSkillLoadout();
@@ -1950,11 +2048,78 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  socket.on('salvage_result', (res) => {
+    if (!res) return;
+    if (!res.ok) {
+      if (renderer && localPlayer) renderer.addFloatingText(localPlayer.x, localPlayer.y - 0.8, res.message || 'Cannot salvage', '#ef4444', 14);
+      return;
+    }
+    if (window.soundEngine && window.soundEngine.playRareDropChime) window.soundEngine.playRareDropChime('rare');
+    if (inventoryModal && inventoryModal.style.display === 'flex') renderInventoryGrid();
+  });
+
   socket.on('item_dropped', (item) => {
     if (localPlayer && item.zone === localPlayer.zone && gameState.groundItems) {
       if (!gameState.groundItems.some(i => i.id === item.id)) {
         gameState.groundItems.push(item);
       }
+      const rarity = (item.customItemData && item.customItemData.rarity) || item.rarity || '';
+      if (window.soundEngine && window.soundEngine.playRareDropChime &&
+          (rarity === 'rare' || rarity === 'epic' || rarity === 'legendary' || rarity === 'mythic' || rarity === 'divine')) {
+        window.soundEngine.playRareDropChime(rarity);
+      }
+    }
+  });
+
+  // Killstreak HUD state (updated by 'killstreak' socket event, ticked in gameLoop)
+  const _ksHud = document.getElementById('killstreakHud');
+  const _ksLabel = document.getElementById('killstreakLabel');
+  const _ksCount = document.getElementById('killstreakCount');
+  const _ksBonus = document.getElementById('killstreakBonus');
+  const _ksFill = document.getElementById('killstreakFill');
+  let _ksActive = 0;
+  let _ksUntil = 0;
+  let _ksDuration = 8000;
+  let _ksVisible = false;
+
+  socket.on('killstreak', (data) => {
+    if (!data || !data.count) return;
+    _ksActive = data.count;
+    _ksDuration = data.durationMs || 8000;
+    _ksUntil = performance.now() + _ksDuration;
+    if (_ksHud) {
+      const t4 = _ksActive >= 35, t3 = _ksActive >= 20, t2 = _ksActive >= 10;
+      _ksHud.classList.toggle('ks-t2', t2 && !t3);
+      _ksHud.classList.toggle('ks-t3', t3 && !t4);
+      _ksHud.classList.toggle('ks-t4', t4);
+      if (_ksLabel) _ksLabel.textContent = t4 ? 'GODLIKE' : t3 ? 'UNSTOPPABLE' : t2 ? 'RAMPAGE' : _ksActive >= 5 ? 'STREAK' : 'COMBO';
+      if (_ksCount) _ksCount.textContent = `x${_ksActive}`;
+      if (_ksBonus) {
+        const dmg = t4 ? 22 : t3 ? 15 : t2 ? 10 : _ksActive >= 5 ? 5 : 0;
+        const exp = t4 ? 20 : t3 ? 15 : t2 ? 10 : _ksActive >= 5 ? 5 : 0;
+        _ksBonus.textContent = dmg ? `+${dmg}% DMG · +${exp}% EXP` : 'Keep killing to build bonus';
+      }
+      if (!_ksVisible) {
+        _ksHud.style.display = 'flex';
+        _ksVisible = true;
+      }
+    }
+  });
+
+  socket.on('combo_burst', (data) => {
+    if (!data || !renderer) return;
+    const part = data.kind === 'shatter' ? 'ice' : data.kind === 'overload' ? 'fire' : 'spark';
+    renderer.addParticles(data.x, data.y, part, data.kind === 'melt' ? 10 : 18, { speed: 2.6 });
+    renderer.addParticles(data.x, data.y, 'spark', 8, { speed: 2.0 });
+    if (renderer.aoeRings) {
+      renderer.aoeRings.push({ x: data.x, y: data.y, r: data.r || 2.4, life: 0.36, max: 0.36, color: data.color || '#67e8f9' });
+    }
+    if (data.kind !== 'melt') {
+      renderer.triggerScreenShake(data.kind === 'overload' ? 6 : 5, 0.16);
+      if (renderer.triggerHitstop) renderer.triggerHitstop(0.03);
+    }
+    if (window.soundEngine && window.soundEngine.playComboBurst) {
+      window.soundEngine.playComboBurst(data.kind);
     }
   });
 
@@ -2137,10 +2302,14 @@ document.addEventListener('DOMContentLoaded', () => {
   // The server batches zone-wide texts (damage numbers) once per tick
   socket.on('floating_texts', (list) => {
     if (!Array.isArray(list)) return;
-    for (const d of list) renderer.addFloatingText(d.x, d.y, d.text, d.color, d.size || 16);
+    for (const d of list) {
+      renderer.addFloatingText(d.x, d.y, d.text, d.color, d.size || 16, !!d.crit);
+      if (d.crit && renderer.triggerHitstop) renderer.triggerHitstop(0.026);
+    }
   });
   socket.on('floating_text', (data) => {
-    renderer.addFloatingText(data.x, data.y, data.text, data.color, data.size || 16);
+    renderer.addFloatingText(data.x, data.y, data.text, data.color, data.size || 16, !!data.crit);
+    if (data.crit && renderer.triggerHitstop) renderer.triggerHitstop(0.026);
   });
 
   // Lobby counters on the login screen: heroes in town and running dungeons
@@ -2394,9 +2563,9 @@ document.addEventListener('DOMContentLoaded', () => {
         <span class="run-state ${st.cleared ? 'is-cleared' : ''}">${st.cleared ? 'CLEARED' : 'IN PROGRESS'}</span>
       </div>
       ${st.mods && st.mods.length ? `<div class="run-mods" title="Dungeon modifiers">${st.mods.map(id => {
-        const m = dungeonModCatalog.mods.find(x => x.id === id);
-        return m ? `<span title="${escapeHtml(m.name + ': ' + m.desc)}">${m.icon}</span>` : '';
-      }).join('')}<b>+${Math.round((st.modReward || 0) * 100)}%</b></div>` : ''}
+      const m = dungeonModCatalog.mods.find(x => x.id === id);
+      return m ? `<span title="${escapeHtml(m.name + ': ' + m.desc)}">${m.icon}</span>` : '';
+    }).join('')}<b>+${Math.round((st.modReward || 0) * 100)}%</b></div>` : ''}
       <div class="run-clock ${st.cleared ? 'is-cleared' : ''}" id="runTimerValue">${fmtDuration(time)}</div>
       ${window.DungeonFeatures ? window.DungeonFeatures.runPanelHtml(st) : ''}
       <div class="run-kill-progress-box">
@@ -2508,8 +2677,8 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="dungeon-result-card hud-panel">
           <div class="dungeon-result-title">${data.success ? 'DUNGEON CLEARED' : 'MISSION FAILED'}</div>
           <div class="dungeon-result-sub">${data.success
-            ? 'The boss has fallen. All chest loot is yours.'
-            : 'You left before defeating the boss. Most of the chest loot was lost.'}</div>
+          ? 'The boss has fallen. All chest loot is yours.'
+          : 'You left before defeating the boss. Most of the chest loot was lost.'}</div>
           <div class="dungeon-result-lists">
             <div class="dr-loot-section">
               <div class="dr-loot-title" style="color: var(--lime, #4ade80);">🎒 KEPT REWARDS (${keptList.length})</div>
@@ -2659,15 +2828,16 @@ document.addEventListener('DOMContentLoaded', () => {
           else socket.emit('player_input', { type: 'click_move', x: riftGate.x, y: riftGate.y + 1 });
           return;
         }
-        const personalChest = townObstacles.find(o => o.id === 'town_personal_chest' || o.type === 'personal_chest') || { x: 15.6, y: 17.1 };
-        if (Math.hypot(personalChest.x - worldPos.x, personalChest.y - worldPos.y) < 1.3) {
-          if (Math.hypot(personalChest.x - localPlayer.x, personalChest.y - localPlayer.y) <= 3.5) openPersonalChestModal();
-          else socket.emit('player_input', { type: 'click_move', x: personalChest.x, y: personalChest.y + 0.8 });
+        const treasurer = townObstacles.find(o => o.id === 'npc_treasurer' || o.type === 'treasurer');
+        if (treasurer && Math.hypot(treasurer.x - worldPos.x, treasurer.y - worldPos.y) < 1.3) {
+          if (Math.hypot(treasurer.x - localPlayer.x, treasurer.y - localPlayer.y) <= 3.5) openPersonalChestModal();
+          else socket.emit('player_input', { type: 'click_move', x: treasurer.x + 1.0, y: treasurer.y });
           return;
         }
+        const dungeonPortal = townObstacles.find(o => o.id === 'portal_dungeon') || { x: 37.2, y: 20.5 };
         const clickDistToMerchant = Math.hypot(merchant.x - worldPos.x, merchant.y - worldPos.y);
         const clickDistToBrom = Math.hypot(brom.x - worldPos.x, brom.y - worldPos.y);
-        const clickDistToPortal = Math.hypot(23.5 - worldPos.x, 16.5 - worldPos.y);
+        const clickDistToPortal = Math.hypot(dungeonPortal.x - worldPos.x, dungeonPortal.y - worldPos.y);
 
         // Click anywhere on the booth; walk up to its counter (+x side) first
         if (clickDistToMerchant < 1.3) {
@@ -2697,11 +2867,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (clickDistToPortal < 1.1) {
-          const playerDist = Math.hypot(23.5 - localPlayer.x, 16.5 - localPlayer.y);
+          const playerDist = Math.hypot(dungeonPortal.x - localPlayer.x, dungeonPortal.y - localPlayer.y);
           if (playerDist <= 3.0) {
             openDungeonPortalModal();
           } else {
-            socket.emit('player_input', { type: 'click_move', x: 23.5, y: 17.5 });
+            socket.emit('player_input', { type: 'click_move', x: dungeonPortal.x - 1.2, y: dungeonPortal.y });
           }
           return;
         }
@@ -2747,6 +2917,22 @@ document.addEventListener('DOMContentLoaded', () => {
             socket.emit('open_chest', { chestId: chest.id });
             return;
           }
+        }
+      }
+
+      // 2.5. Check if clicked on a Field Chest or Field Buff Shrine
+      if (localPlayer.zone !== 'town' && localPlayer.zone !== 'dungeon') {
+        const feat = ((gameState.map && gameState.map.obstacles) || []).find(o =>
+          ((o.type === 'field_chest' && !o.opened) || (o.type === 'field_shrine' && !o.used)) &&
+          Math.hypot(o.x - worldPos.x, o.y - worldPos.y) < 1.6
+        );
+        if (feat) {
+          if (Math.hypot(feat.x - localPlayer.x, feat.y - localPlayer.y) <= 2.8) {
+            socket.emit('use_field_feature', { id: feat.id });
+          } else {
+            socket.emit('player_input', { type: 'click_move', x: feat.x, y: feat.y + 0.8 });
+          }
+          return;
         }
       }
 
@@ -2908,8 +3094,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (authModal && getComputedStyle(authModal).display !== 'none') return false;
     const t = e.target;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return false;
-    // While any dialog is open only Esc (close) reaches the game
-    if (e.code !== 'Escape' && anyDialogOpen()) return false;
+    // While any dialog is open only Esc (close) or toggling the open inventory (I / B) reaches the game
+    if (e.code !== 'Escape' && anyDialogOpen()) {
+      const invOpen = inventoryModal && inventoryModal.style.display === 'flex';
+      if (invOpen && (e.code === 'KeyI' || (e.key && e.key.toLowerCase() === 'i') || e.code === 'KeyB' || (e.key && e.key.toLowerCase() === 'b'))) {
+        return true;
+      }
+      return false;
+    }
     return true;
   }
 
@@ -2993,8 +3185,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (code === 'KeyC' || key === 'c') toggleModal(statsModal);
     if (code === 'KeyI' || key === 'i') {
-      renderInventoryGrid();
+      if (inventoryModal.style.display !== 'flex') renderInventoryGrid();
       toggleModal(inventoryModal);
+      return;
     }
     if (code === 'KeyH' || key === 'h') toggleModal(helpModal);
     if ((code === 'KeyJ' || key === 'j') && window.Crafting) window.Crafting.toggle();
@@ -3005,9 +3198,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if ((code === 'KeyN' || key === 'n') && window.UXHubs && window.UXHubs.openLast('forge')) return;
   });
 
-  // ---- hold the attack key to keep attacking. A swing roots the hero: the server
-  // ignores movement for the length of the animation, and the client stops
-  // predicting a walk so the two never overlap.
+  // ---- hold the attack key to keep attacking. A swing no longer roots the hero:
+  // he walks and swings at the same time, and the cadence is paced by attack speed.
   let attackHoldTimer = null;
   let localAttackUntil = 0;
   let bufferedAttackAt = 0;
@@ -3041,7 +3233,8 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateWASDInput() {
     let dx = 0;
     let dy = 0;
-    const rootedBySwing = performance.now() < localAttackUntil;
+    // Attacking while walking: the swing is only a pose here — the server no
+    // longer roots the hero, and movement keeps streaming normally.
     if (activeKeys.w) { dy -= 1; }
     if (activeKeys.s) { dy += 1; }
     if (activeKeys.a) { dx -= 1; }
@@ -3050,7 +3243,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // First person: W walks where you look, A / D strafe
     if ((dx !== 0 || dy !== 0) && fpView && fpView.active) {
       const mv = fpView.moveVector(dx, dy);
-      if (localPlayer) localPlayer.isMoving = !rootedBySwing;
+      if (localPlayer) localPlayer.isMoving = true;
       syncFirstPersonFacing();
       socket.emit('player_input', { type: 'wasd_move', dx: mv.dx, dy: mv.dy });
       return;
@@ -3058,7 +3251,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (dx !== 0 || dy !== 0) {
       if (localPlayer && faceCursorOn) {
-        localPlayer.isMoving = !rootedBySwing;
+        localPlayer.isMoving = true;
       } else if (localPlayer) {
         if (dx > 0 && dy < 0) localPlayer.facing = 'NE';
         else if (dx < 0 && dy < 0) localPlayer.facing = 'NW';
@@ -3068,7 +3261,7 @@ document.addEventListener('DOMContentLoaded', () => {
         else if (dy > 0) localPlayer.facing = 'S';
         else if (dx > 0) localPlayer.facing = 'E';
         else if (dx < 0) localPlayer.facing = 'W';
-        localPlayer.isMoving = !rootedBySwing;
+        localPlayer.isMoving = true;
       }
       socket.emit('player_input', { type: 'wasd_move', dx, dy });
     } else {
@@ -3476,8 +3669,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Quick-slot potion types: key 1 = health, key 2 = mana
   const POTION_CHOICES = {
-    health: [{ id: 'health_potion', name: 'Health Potion' }, { id: 'greater_health_potion', name: 'Greater Health' }],
-    mana: [{ id: 'mana_potion', name: 'Mana Potion' }, { id: 'greater_mana_potion', name: 'Greater Mana' }]
+    health: [
+      { id: 'health_potion', name: 'Health Potion', pct: 45, iconKey: 'hp_potion' },
+      { id: 'greater_health_potion', name: 'Greater Health', pct: 75, iconKey: 'hp_potion' }
+    ],
+    mana: [
+      { id: 'mana_potion', name: 'Mana Potion', pct: 50, iconKey: 'mp_potion' },
+      { id: 'greater_mana_potion', name: 'Greater Mana', pct: 80, iconKey: 'mp_potion' }
+    ]
   };
 
   function selectedPotion(p, kind) {
@@ -3489,25 +3688,36 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!p || !p.inventory) return 0;
     if (itemId === 'health_potion') return p.inventory.healthPotions || 0;
     if (itemId === 'mana_potion') return p.inventory.manaPotions || 0;
-    const stack = (p.inventory.items || []).find(i => i.id === itemId);
-    return stack ? (stack.count || 1) : 0;
+    let total = 0;
+    const items = p.inventory.items || [];
+    for (let i = 0; i < items.length; i++) {
+      if (items[i] && items[i].id === itemId) total += (items[i].count || 1);
+    }
+    return total;
   }
 
+  const _potionLabelMeta = [
+    { kind: 'health', label: document.getElementById('invHpLabel'), slot: document.getElementById('invHpSlot'), key: '1' },
+    { kind: 'mana', label: document.getElementById('invMpLabel'), slot: document.getElementById('invMpSlot'), key: '2' }
+  ];
   function renderPotionSlotLabels(p) {
-    [['health', 'invHpLabel', 'invHpSlot', '1'], ['mana', 'invMpLabel', 'invMpSlot', '2']].forEach(([kind, labelId, slotId, key]) => {
-      const current = POTION_CHOICES[kind].find(c => c.id === selectedPotion(p, kind)) || POTION_CHOICES[kind][0];
-      const label = document.getElementById(labelId);
-      const slot = document.getElementById(slotId);
-      setText(label, current.name);
-      setTitle(slot, `Click to drink ${current.name} (${key})`);
-    });
+    for (let i = 0; i < _potionLabelMeta.length; i++) {
+      const m = _potionLabelMeta[i];
+      const selId = selectedPotion(p, m.kind);
+      const choices = POTION_CHOICES[m.kind];
+      let current = choices[0];
+      for (let j = 0; j < choices.length; j++) {
+        if (choices[j].id === selId) { current = choices[j]; break; }
+      }
+      setText(m.label, current.name);
+      setTitle(m.slot, `Click to choose ${m.kind === 'health' ? 'Health' : 'Mana'} potion for key ${m.key}`);
+    }
   }
 
-  function switchPotionSlot(kind) {
+  function setPotionSlot(kind, itemId) {
     if (!localPlayer) return;
     const choices = POTION_CHOICES[kind];
-    const idx = choices.findIndex(c => c.id === selectedPotion(localPlayer, kind));
-    const next = choices[(idx + 1) % choices.length];
+    const next = choices.find(c => c.id === itemId) || choices[0];
 
     if (!localPlayer.inventory) localPlayer.inventory = {};
     if (!localPlayer.inventory.potionSlots) localPlayer.inventory.potionSlots = {};
@@ -3527,6 +3737,14 @@ document.addEventListener('DOMContentLoaded', () => {
     updatePlayerHUD(localPlayer);
   }
 
+  function switchPotionSlot(kind) {
+    if (!localPlayer) return;
+    const choices = POTION_CHOICES[kind];
+    const idx = choices.findIndex(c => c.id === selectedPotion(localPlayer, kind));
+    const next = choices[(idx + 1) % choices.length];
+    setPotionSlot(kind, next.id);
+  }
+
   // Potion cooldowns (server is authoritative and sends 'potion_cooldown');
   // both sizes of a kind share one cooldown: HP 10s, MP 5s
   const potionCd = { health: { left: 0, max: 10 }, mana: { left: 0, max: 5 } };
@@ -3540,15 +3758,24 @@ document.addEventListener('DOMContentLoaded', () => {
       mOverlay: document.getElementById('mobileCdMpPotion'), mText: document.getElementById('mobileCdTextMpPotion')
     }
   };
+  let _potionCdActive = false;
+  const _POTION_KINDS = ['health', 'mana'];
   socket.on('potion_cooldown', (d) => {
     if (!d || !potionCd[d.kind]) return;
     potionCd[d.kind].left = (d.remainingMs || 0) / 1000;
     potionCd[d.kind].max = (d.totalMs || d.remainingMs || 1000) / 1000;
+    _potionCdActive = true;
   });
   function updatePotionCooldowns(dt) {
-    for (const kind of ['health', 'mana']) {
+    if (!_potionCdActive) return;
+    let anyLeft = false;
+    for (let i = 0; i < _POTION_KINDS.length; i++) {
+      const kind = _POTION_KINDS[i];
       const cd = potionCd[kind], els = potionCdEls[kind];
-      if (cd.left > 0) cd.left = Math.max(0, cd.left - dt);
+      if (cd.left > 0) {
+        cd.left = Math.max(0, cd.left - dt);
+        if (cd.left > 0) anyLeft = true;
+      }
       const pct = cd.left > 0 ? (cd.left / cd.max) * 100 : 0;
       const label = cd.left > 0 ? String(Math.ceil(cd.left)) : '';
       setElementHeightPct(els.overlay, pct);
@@ -3556,6 +3783,7 @@ document.addEventListener('DOMContentLoaded', () => {
       setText(els.text, label);
       setText(els.mText, label);
     }
+    _potionCdActive = anyLeft;
   }
 
   function drinkPotion(type) {
@@ -3579,12 +3807,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const saved = JSON.parse(localStorage.getItem('slop_auto_potion') || '{}');
     autoPotion.health = Math.max(0, Math.min(90, Number(saved.health) || 0));
     autoPotion.mana = Math.max(0, Math.min(90, Number(saved.mana) || 0));
-  } catch (_) {}
+  } catch (_) { }
 
   function updateAutoPotion(now) {
+    if (!autoPotion.health && !autoPotion.mana) return;
     const p = localPlayer;
     if (!p || p.isDead) return;
-    for (const kind of ['health', 'mana']) {
+    for (let i = 0; i < _POTION_KINDS.length; i++) {
+      const kind = _POTION_KINDS[i];
       const pct = autoPotion[kind];
       if (!pct || now - autoPotion.last[kind] < AUTO_POTION_GAP_MS || potionCd[kind].left > 0) continue;
       const cur = kind === 'health' ? p.hp : p.mp, max = kind === 'health' ? p.maxHp : p.maxMp;
@@ -3624,8 +3854,8 @@ document.addEventListener('DOMContentLoaded', () => {
   try {
     const saved = JSON.parse(localStorage.getItem('slop_keybinds') || '{}');
     for (const a of KEYBIND_ACTIONS) if (typeof saved[a.id] === 'string' && !RESERVED_KEYS.has(saved[a.id])) keyBinds[a.id] = saved[a.id];
-  } catch (_) {}
-  const saveKeyBinds = () => { try { localStorage.setItem('slop_keybinds', JSON.stringify(keyBinds)); } catch (_) {} };
+  } catch (_) { }
+  const saveKeyBinds = () => { try { localStorage.setItem('slop_keybinds', JSON.stringify(keyBinds)); } catch (_) { } };
   const actionForKey = (code) => { const k = normKey(code); return k ? KEYBIND_ACTIONS.find(a => keyBinds[a.id] === k) : null; };
 
   function runKeyAction(a) {
@@ -3778,7 +4008,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const parsed = parseInt(saved, 10);
       if (parsed >= 60 && parsed <= 160) currentGuiScalePct = parsed;
     }
-  } catch (_) {}
+  } catch (_) { }
 
   function applyGuiScale(pct) {
     currentGuiScalePct = Math.max(60, Math.min(150, pct));
@@ -3794,7 +4024,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     try {
       localStorage.setItem('slop_gui_scale', currentGuiScalePct.toString());
-    } catch (_) {}
+    } catch (_) { }
   }
 
   // Initial apply on boot
@@ -3838,7 +4068,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const savedStep = parseInt(localStorage.getItem('slop_auto_step'), 10);
     if (savedStep >= 0 && savedStep < AUTO_SCALE_STEPS.length) autoScaleStep = savedStep;
     else if ((navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) <= 2) autoScaleStep = 2;
-  } catch (_) {}
+  } catch (_) { }
 
   function applyGraphicsQuality(quality) {
     graphicsQuality = quality;
@@ -3860,7 +4090,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     try {
       localStorage.setItem('slop_graphics_quality', quality);
-    } catch (_) {}
+    } catch (_) { }
   }
 
   // Called once per frame by the game loop
@@ -3880,7 +4110,7 @@ document.addEventListener('DOMContentLoaded', () => {
     fpsWindow.start = 0;
     if (fps < AUTO_LOW_FPS) {
       autoScaleStep++;
-      try { localStorage.setItem('slop_auto_step', String(autoScaleStep)); } catch (_) {}
+      try { localStorage.setItem('slop_auto_step', String(autoScaleStep)); } catch (_) { }
       applyGraphicsQuality('auto');
       afterQualityChange();
     }
@@ -3893,7 +4123,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // picking Auto again gives it a fresh start at full sharpness
       if (btn.dataset.quality === 'auto') {
         autoScaleStep = 0;
-        try { localStorage.removeItem('slop_auto_step'); } catch (_) {}
+        try { localStorage.removeItem('slop_auto_step'); } catch (_) { }
       }
       applyGraphicsQuality(btn.dataset.quality);
       afterQualityChange();
@@ -3921,7 +4151,7 @@ document.addEventListener('DOMContentLoaded', () => {
         targetFps = parsed;
       }
     }
-  } catch (_) {}
+  } catch (_) { }
 
   // Potato runs at 30 FPS unless the player picked a limit themselves: half the
   // frames is half the CPU work, and a cooler laptop throttles itself less
@@ -3936,7 +4166,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     try {
       localStorage.setItem('slop_target_fps', targetFps.toString());
-    } catch (_) {}
+    } catch (_) { }
   }
   applyTargetFps(targetFps);
 
@@ -3956,7 +4186,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (savedProps === 'auto' || savedProps === 'on' || savedProps === 'off') {
       townPropsMode = savedProps;
     }
-  } catch (_) {}
+  } catch (_) { }
 
   function applyTownPropsMode(mode) {
     townPropsMode = mode;
@@ -3969,7 +4199,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     try {
       localStorage.setItem('slop_town_props', mode);
-    } catch (_) {}
+    } catch (_) { }
   }
   applyTownPropsMode(townPropsMode);
 
@@ -3984,7 +4214,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const lblFaceCursorVal = document.getElementById('lblFaceCursorVal');
   try {
     faceCursorOn = localStorage.getItem('slop_face_cursor') === 'on';
-  } catch (_) {}
+  } catch (_) { }
 
   function applyFaceCursor(on) {
     faceCursorOn = on;
@@ -3994,7 +4224,7 @@ document.addEventListener('DOMContentLoaded', () => {
     sentAimFacing = null;
     try {
       localStorage.setItem('slop_face_cursor', on ? 'on' : 'off');
-    } catch (_) {}
+    } catch (_) { }
   }
   applyFaceCursor(faceCursorOn);
 
@@ -4010,7 +4240,7 @@ document.addEventListener('DOMContentLoaded', () => {
   try {
     const saved = localStorage.getItem('slop_lock_target');
     monsterLockTargetOn = saved !== 'off'; // default: true (On)
-  } catch (_) {}
+  } catch (_) { }
 
   function applyMonsterLockTarget(on) {
     monsterLockTargetOn = on;
@@ -4027,7 +4257,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     try {
       localStorage.setItem('slop_lock_target', on ? 'on' : 'off');
-    } catch (_) {}
+    } catch (_) { }
   }
   applyMonsterLockTarget(monsterLockTargetOn);
 
@@ -4047,7 +4277,7 @@ document.addEventListener('DOMContentLoaded', () => {
     slider.addEventListener('input', () => {
       autoPotion[kind] = Number(slider.value) || 0;
       show();
-      try { localStorage.setItem('slop_auto_potion', JSON.stringify({ health: autoPotion.health, mana: autoPotion.mana })); } catch (_) {}
+      try { localStorage.setItem('slop_auto_potion', JSON.stringify({ health: autoPotion.health, mana: autoPotion.mana })); } catch (_) { }
     });
   }
 
@@ -4133,7 +4363,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (savedVfx === 'auto' || savedVfx === 'full' || savedVfx === 'reduced' || savedVfx === 'minimal') {
       vfxLevel = savedVfx;
     }
-  } catch (_) {}
+  } catch (_) { }
 
   function applyVfxLevel(level) {
     vfxLevel = level;
@@ -4146,7 +4376,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     try {
       localStorage.setItem('slop_vfx_level', level);
-    } catch (_) {}
+    } catch (_) { }
   }
   applyVfxLevel(vfxLevel);
 
@@ -4164,14 +4394,14 @@ document.addEventListener('DOMContentLoaded', () => {
   try {
     const savedLighting = localStorage.getItem('slop_lighting');
     if (LIGHTING_MODES.includes(savedLighting)) lightingMode = savedLighting;
-  } catch (_) {}
+  } catch (_) { }
 
   function applyLightingMode(mode) {
     lightingMode = mode;
     if (renderer && renderer.setLightingMode) renderer.setLightingMode(mode);
     lightingPresets.forEach(b => b.classList.toggle('active', b.dataset.lighting === mode));
     if (lblLightingVal) lblLightingVal.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
-    try { localStorage.setItem('slop_lighting', mode); } catch (_) {}
+    try { localStorage.setItem('slop_lighting', mode); } catch (_) { }
   }
   applyLightingMode(lightingMode);
 
@@ -4187,14 +4417,14 @@ document.addEventListener('DOMContentLoaded', () => {
   try {
     const saved = localStorage.getItem('slop_other_fx');
     if (OTHER_FX_LABELS[saved]) otherFxMode = saved;
-  } catch (_) {}
+  } catch (_) { }
 
   function applyOtherFxMode(mode) {
     otherFxMode = mode;
     if (renderer && renderer.setOtherFxMode) renderer.setOtherFxMode(mode);
     otherFxPresets.forEach(b => b.classList.toggle('active', b.dataset.otherfx === mode));
     if (lblOtherFxVal) lblOtherFxVal.textContent = OTHER_FX_LABELS[mode];
-    try { localStorage.setItem('slop_other_fx', mode); } catch (_) {}
+    try { localStorage.setItem('slop_other_fx', mode); } catch (_) { }
   }
   applyOtherFxMode(otherFxMode);
   otherFxPresets.forEach(btn => btn.addEventListener('click', () => applyOtherFxMode(btn.dataset.otherfx)));
@@ -4207,14 +4437,14 @@ document.addEventListener('DOMContentLoaded', () => {
   try {
     const saved = localStorage.getItem('slop_render_distance');
     if (RENDER_DISTANCES[saved]) renderDist = saved;
-  } catch (_) {}
+  } catch (_) { }
 
   function applyRenderDistance(key) {
     renderDist = key;
     if (renderer && renderer.setRenderDistance) renderer.setRenderDistance(RENDER_DISTANCES[key].tiles);
     renderDistPresets.forEach(b => b.classList.toggle('active', b.dataset.renderdist === key));
     if (lblRenderDistVal) lblRenderDistVal.textContent = RENDER_DISTANCES[key].label;
-    try { localStorage.setItem('slop_render_distance', key); } catch (_) {}
+    try { localStorage.setItem('slop_render_distance', key); } catch (_) { }
   }
   applyRenderDistance(renderDist);
   renderDistPresets.forEach(btn => btn.addEventListener('click', () => applyRenderDistance(btn.dataset.renderdist)));
@@ -4288,11 +4518,11 @@ document.addEventListener('DOMContentLoaded', () => {
     settingsPanes.forEach(p => p.classList.toggle('is-hidden', p.dataset.settingsPane !== tab));
     const body = settingsModal && settingsModal.querySelector('.settings-modal-body');
     if (body) body.scrollTop = 0;
-    try { localStorage.setItem('slop_settings_tab', tab); } catch (_) {}
+    try { localStorage.setItem('slop_settings_tab', tab); } catch (_) { }
   }
   settingsTabs.forEach(b => b.addEventListener('click', () => showSettingsTab(b.dataset.settingsTab)));
   let savedSettingsTab = 'interface';
-  try { savedSettingsTab = localStorage.getItem('slop_settings_tab') || 'interface'; } catch (_) {}
+  try { savedSettingsTab = localStorage.getItem('slop_settings_tab') || 'interface'; } catch (_) { }
   showSettingsTab(savedSettingsTab);
 
   function openSettingsModal() {
@@ -4659,10 +4889,15 @@ document.addEventListener('DOMContentLoaded', () => {
   let buffTraySig = '';
   function renderBuffTray(p) {
     if (!buffTray || !Array.isArray(p.buffs)) return;
-    const sig = JSON.stringify(p.buffs);
+    const buffs = p.buffs;
+    let sig = '';
+    for (let i = 0; i < buffs.length; i++) {
+      const b = buffs[i];
+      sig += `${b.k}|${b.t || ''}|${b.v !== undefined ? b.v : ''}|${b.d ? 1 : 0};`;
+    }
     if (sig === buffTraySig) return;
     buffTraySig = sig;
-    buffTray.replaceChildren(...p.buffs.map(b => {
+    buffTray.replaceChildren(...buffs.map(b => {
       const chip = document.createElement('div');
       chip.className = 'buff-chip' + (b.d ? ' is-debuff' : '');
       chip.title = b.n + (b.v !== undefined ? ` (${b.v})` : '') + (b.t ? ` - ${b.t}s` : b.d ? '' : ' - until switched off');
@@ -4698,6 +4933,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function setHpTrail(el, pct, reset = false) {
     if (!el) return;
     const prev = el.__trailPct;
+    if (!reset && prev === pct) return;
     if (reset || prev === undefined || pct >= prev) {
       el.classList.remove('draining');
       el.style.width = pct.toFixed(1) + '%';
@@ -4708,6 +4944,15 @@ document.addEventListener('DOMContentLoaded', () => {
     el.__trailPct = pct;
   }
   window.setHpTrail = setHpTrail;
+
+  const _invHpCountEl = document.getElementById('invHpCount');
+  const _invMpCountEl = document.getElementById('invMpCount');
+  const _invGoldTextEl = document.getElementById('invGoldText');
+  const _hudJobBadgeEl = document.getElementById('hudJobBadge');
+  const _hudJobFillEl = document.getElementById('hudJobFill');
+  let _lastGoldVal = -1;
+  let _lastGoldStr = '0';
+  let _lastStatsRenderAt = 0;
 
   function updatePlayerHUD(p) {
     renderBuffTray(p);
@@ -4724,7 +4969,8 @@ document.addEventListener('DOMContentLoaded', () => {
     setHpTrail(hudHpTrail, hpPct);
     if (hudHpAbsorb) {
       const absorbPct = Math.min(100 - hpPct, (shield / span) * 100);
-      if (hudHpAbsorb.__left !== hpPct) { hudHpAbsorb.__left = hpPct; hudHpAbsorb.style.left = hpPct.toFixed(1) + '%'; }
+      const leftStr = hpPct.toFixed(1) + '%';
+      if (hudHpAbsorb.__left !== leftStr) { hudHpAbsorb.__left = leftStr; hudHpAbsorb.style.left = leftStr; }
       setWidth(hudHpAbsorb, absorbPct);
     }
     setWidth(hudEsFill, p.esMax > 0 ? Math.max(0, Math.min(100, (p.es / p.esMax) * 100)) : 0);
@@ -4736,8 +4982,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     setWidth(hudExpFill, Math.max(0, Math.min(100, (p.exp / p.expNext) * 100)));
 
-    setText(goldCountText, `${(p.gold || 0).toLocaleString()} Gold`);
-    if (shopPlayerGold) setText(shopPlayerGold, (p.gold || 0).toLocaleString());
+    const goldVal = p.gold || 0;
+    if (goldVal !== _lastGoldVal) {
+      _lastGoldVal = goldVal;
+      _lastGoldStr = goldVal.toLocaleString();
+    }
+    setText(goldCountText, `${_lastGoldStr} Gold`);
+    if (shopPlayerGold) setText(shopPlayerGold, _lastGoldStr);
 
     if (p.inventory) {
       const hpId = selectedPotion(p, 'health');
@@ -4753,66 +5004,99 @@ document.addEventListener('DOMContentLoaded', () => {
       const isGreaterMp = mpId === 'greater_mana_potion';
 
       if (slotHealthPotion) {
-        slotHealthPotion.classList.toggle('greater-potion', isGreaterHp);
+        if (slotHealthPotion.__isGreater !== isGreaterHp) {
+          slotHealthPotion.__isGreater = isGreaterHp;
+          slotHealthPotion.classList.toggle('greater-potion', isGreaterHp);
+        }
         setTitle(slotHealthPotion, `${isGreaterHp ? '★ Greater Health Potion (+75% HP)' : 'Health Potion (+45% HP)'} [x${hpCount}]\n• Click or ⇄ to Switch Size\n• Press [1] to Drink`);
       }
       if (slotManaPotion) {
-        slotManaPotion.classList.toggle('greater-potion', isGreaterMp);
+        if (slotManaPotion.__isGreater !== isGreaterMp) {
+          slotManaPotion.__isGreater = isGreaterMp;
+          slotManaPotion.classList.toggle('greater-potion', isGreaterMp);
+        }
         setTitle(slotManaPotion, `${isGreaterMp ? '★ Greater Mana Potion (+80% MP)' : 'Mana Potion (+50% MP)'} [x${mpCount}]\n• Click or ⇄ to Switch Size\n• Press [2] to Drink`);
       }
 
-      setText(document.getElementById('invHpCount'), hpCount);
-      setText(document.getElementById('invMpCount'), mpCount);
-      setText(document.getElementById('invGoldText'), (p.gold || 0).toLocaleString());
+      setText(_invHpCountEl, hpCount);
+      setText(_invMpCountEl, mpCount);
+      setText(_invGoldTextEl, _lastGoldStr);
       renderPotionSlotLabels(p);
     }
 
     // Job level bar and SP transform slot
     const jobPct = p.jobExpNext ? Math.max(0, Math.min(100, ((p.jobExp || 0) / p.jobExpNext) * 100)) : 0;
-    setText(document.getElementById('hudJobBadge'), `JOB ${p.jobLevel || 1}`);
-    setWidth(document.getElementById('hudJobFill'), jobPct);
+    setText(_hudJobBadgeEl, `JOB ${p.jobLevel || 1}`);
+    setWidth(_hudJobFillEl, jobPct);
     updateSpSlot(p);
-    if (statsModal && statsModal.style.display === 'flex') renderStatsPanel(p);
+    if (statsModal && statsModal.style.display === 'flex') {
+      const now = performance.now();
+      if (now - _lastStatsRenderAt >= 250) {
+        _lastStatsRenderAt = now;
+        renderStatsPanel(p);
+      }
+    }
   }
 
   // ---------------------------------------------------------------- SP cards
+  let _spCatalogRef = null;
+  const _spCardMap = new Map();
   function spCardDef(cardId) {
     if (!spCatalog || !cardId) return null;
-    for (const list of Object.values(spCatalog.cards)) {
-      const c = list.find(x => x.id === cardId);
-      if (c) return c;
-    }
-    return null;
-  }
-
-  function updateSpSlot(p) {
-    const slot = document.getElementById('slotSpCard');
-    const mobileSp = document.getElementById('mobileBtnSp');
-    const cardItem = p.equipment && p.equipment.sp;
-    const card = cardItem && spCardDef(cardItem.cardId);
-    [slot, mobileSp].forEach(el => {
-      if (!el) return;
-      el.classList.toggle('has-card', !!card);
-      el.classList.toggle('is-active', !!p.spTransformed);
-    });
-    // the T slot wears the equipped card's face; the plain card icon when there is none
-    const spIcon = document.getElementById('slotSpIcon');
-    if (spIcon && window.PixelIcons && PixelIcons.cardFaceUrl) {
-      const url = card ? PixelIcons.cardFaceUrl(card.id) : null;
-      if (url && spIcon.dataset.face !== card.id) {
-        delete spIcon.dataset.pxi; delete spIcon.dataset.pxiDone;
-        spIcon.innerHTML = `<img class="pxi sp-card-face" src="${url}" alt="" draggable="false">`;
-        spIcon.dataset.face = card.id;
-      } else if (!url && spIcon.dataset.face) {
-        spIcon.dataset.face = '';
-        spIcon.innerHTML = '';
-        spIcon.dataset.pxi = 'card';
+    if (_spCatalogRef !== spCatalog) {
+      _spCatalogRef = spCatalog;
+      _spCardMap.clear();
+      if (spCatalog.cards) {
+        for (const list of Object.values(spCatalog.cards)) {
+          for (let i = 0; i < list.length; i++) _spCardMap.set(list[i].id, list[i]);
+        }
       }
     }
-    if (slot && window.GameTooltip) {
-      GameTooltip.html(slot, () => card
-        ? `<div class="tip-text"><b style="color:${card.color}">${escapeHtml(card.name)}${cardItem.upgradeLevel ? ' +' + cardItem.upgradeLevel : ''}</b><br>${p.spTransformed ? 'Transformed - press T to revert' : 'Press T to transform'}${(p.jobLevel || 1) < card.jobReq ? `<br><span style="color:#ff6b6b">Requires Job Lv. ${card.jobReq}</span>` : ''}</div>`
-        : '<div class="tip-text"><b>SP Card</b><br>Equip an SP card in your inventory, then press T to transform.</div>');
+    return _spCardMap.get(cardId) || null;
+  }
+
+  const _slotSpCardEl = document.getElementById('slotSpCard');
+  const _mobileSpEl = document.getElementById('mobileBtnSp');
+  const _slotSpIconEl = document.getElementById('slotSpIcon');
+  let _lastSpSlotSig = null;
+
+  function updateSpSlot(p) {
+    const cardItem = p.equipment && p.equipment.sp;
+    const card = cardItem && spCardDef(cardItem.cardId);
+    const hasCard = !!card;
+    const transformed = !!p.spTransformed;
+    const upg = cardItem ? (cardItem.upgradeLevel || 0) : 0;
+    const jobReqMet = !card || (p.jobLevel || 1) >= card.jobReq;
+    const sig = `${card ? card.id : ''}|${upg}|${transformed ? 1 : 0}|${jobReqMet ? 1 : 0}`;
+    if (sig === _lastSpSlotSig) return;
+    _lastSpSlotSig = sig;
+
+    if (_slotSpCardEl) {
+      _slotSpCardEl.classList.toggle('has-card', hasCard);
+      _slotSpCardEl.classList.toggle('is-active', transformed);
+    }
+    if (_mobileSpEl) {
+      _mobileSpEl.classList.toggle('has-card', hasCard);
+      _mobileSpEl.classList.toggle('is-active', transformed);
+    }
+    // the T slot wears the equipped card's face; the plain card icon when there is none
+    if (_slotSpIconEl && window.PixelIcons && PixelIcons.cardFaceUrl) {
+      const url = card ? PixelIcons.cardFaceUrl(card.id) : null;
+      if (url && _slotSpIconEl.dataset.face !== card.id) {
+        delete _slotSpIconEl.dataset.pxi; delete _slotSpIconEl.dataset.pxiDone;
+        _slotSpIconEl.innerHTML = `<img class="pxi sp-card-face" src="${url}" alt="" draggable="false">`;
+        _slotSpIconEl.dataset.face = card.id;
+      } else if (!url && _slotSpIconEl.dataset.face) {
+        _slotSpIconEl.dataset.face = '';
+        _slotSpIconEl.innerHTML = '';
+        _slotSpIconEl.dataset.pxi = 'card';
+      }
+    }
+    if (_slotSpCardEl && window.GameTooltip) {
+      const tipHtml = card
+        ? `<div class="tip-text"><b style="color:${card.color}">${escapeHtml(card.name)}${upg ? ' +' + upg : ''}</b><br>${transformed ? 'Transformed - press T to revert' : 'Press T to transform'}${!jobReqMet ? `<br><span style="color:#ff6b6b">Requires Job Lv. ${card.jobReq}</span>` : ''}</div>`
+        : '<div class="tip-text"><b>SP Card</b><br>Equip an SP card in your inventory, then press T to transform.</div>';
+      GameTooltip.html(_slotSpCardEl, tipHtml);
     }
   }
 
@@ -4920,9 +5204,9 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="stats-section-title">ELEMENTS</div>
         <div class="elem-row"><span>Attack</span><span style="color:${ELEMENT_COLORS[weaponEl]}">${ELEMENT_NAMES[weaponEl] || weaponEl}</span><b></b></div>
         ${['fire', 'ice', 'lightning', 'earth', 'holy', 'dark'].map(el => {
-          const v = Math.round((resist[el] || 0) * 100);
-          return `<div class="elem-row"><span style="color:${ELEMENT_COLORS[el]}">${ELEMENT_NAMES[el]} RES</span><div class="stats-bar"><div style="width:${Math.min(100, v / 0.6)}%; background:${ELEMENT_COLORS[el]}"></div></div><b>${v}%</b></div>`;
-        }).join('')}
+      const v = Math.round((resist[el] || 0) * 100);
+      return `<div class="elem-row"><span style="color:${ELEMENT_COLORS[el]}">${ELEMENT_NAMES[el]} RES</span><div class="stats-bar"><div style="width:${Math.min(100, v / 0.6)}%; background:${ELEMENT_COLORS[el]}"></div></div><b>${v}%</b></div>`;
+    }).join('')}
       </div>
       <div class="stats-section">
         <div class="stats-section-title">RECORDS</div>
@@ -5070,9 +5354,23 @@ document.addEventListener('DOMContentLoaded', () => {
     return val + 'g';
   }
 
+  let buySearch = '';
+  let sellSearch = '';
+
+  function itemMatchesSearch(item, query) {
+    const q = (query || '').trim().toLowerCase();
+    if (!q) return true;
+    if (!item) return false;
+    const hay = [item.name, item.rarity, item.type, item.slot, item.element, item.cls]
+      .filter(Boolean).join(' ').toLowerCase();
+    return hay.includes(q);
+  }
+
   function renderShopBuyList() {
     if (!shopBuyList || !shopItemsCatalog.length) return;
     shopBuyList.innerHTML = '';
+
+    const visibleItems = shopItemsCatalog.filter(it => itemMatchesSearch(it, buySearch));
 
     const grid = document.createElement('div');
     grid.className = 'inventory-grid-compact buy-grid';
@@ -5083,7 +5381,7 @@ document.addEventListener('DOMContentLoaded', () => {
     shopBuyList.appendChild(detail);
 
     const cells = [];
-    const totalSlots = Math.max(18, Math.ceil(shopItemsCatalog.length / 6) * 6);
+    const totalSlots = Math.max(18, Math.ceil(visibleItems.length / 6) * 6);
 
     const renderDetail = () => {
       if (!buySelectedId) {
@@ -5207,46 +5505,53 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     };
 
-    // Build the inventory layout grid
-    for (let i = 0; i < totalSlots; i++) {
-      const cell = document.createElement('div');
-      cell.className = 'inv-slot-compact';
-      const item = shopItemsCatalog[i];
+    if (visibleItems.length === 0) {
+      const emptyMsg = document.createElement('div');
+      emptyMsg.className = 'item-search-empty';
+      emptyMsg.textContent = `No items match "${buySearch.trim()}".`;
+      grid.appendChild(emptyMsg);
+    } else {
+      // Build the inventory layout grid
+      for (let i = 0; i < totalSlots; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'inv-slot-compact';
+        const item = visibleItems[i];
 
-      if (!item) {
-        cell.classList.add('empty');
-        grid.appendChild(cell);
-        continue;
-      }
-
-      cell.classList.add(`rarity-${item.rarity || 'common'}`);
-      if (item.id === buySelectedId) {
-        cell.classList.add('selected');
-      }
-
-      cell.innerHTML = `<div class="inv-icon">${PixelIcons.itemHtml(item)}</div>`;
-
-      GameTooltip.item(cell, item, {
-        buyPrice: item.buyPrice,
-        hint: 'Click to choose amount & buy'
-      });
-
-      cell.addEventListener('click', () => {
-        if (buySelectedId === item.id) {
-          buySelectedId = null;
-          buySelectedQty = 1;
-        } else {
-          buySelectedId = item.id;
-          buySelectedQty = 1;
+        if (!item) {
+          cell.classList.add('empty');
+          grid.appendChild(cell);
+          continue;
         }
-        cells.forEach((c, idx) => {
-          c.classList.toggle('selected', shopItemsCatalog[idx] && shopItemsCatalog[idx].id === buySelectedId);
-        });
-        renderDetail();
-      });
 
-      cells.push(cell);
-      grid.appendChild(cell);
+        cell.classList.add(`rarity-${item.rarity || 'common'}`);
+        if (item.id === buySelectedId) {
+          cell.classList.add('selected');
+        }
+
+        cell.innerHTML = `<div class="inv-icon">${PixelIcons.itemHtml(item)}</div>`;
+
+        GameTooltip.item(cell, item, {
+          buyPrice: item.buyPrice,
+          hint: 'Click to choose amount & buy'
+        });
+
+        cell.addEventListener('click', () => {
+          if (buySelectedId === item.id) {
+            buySelectedId = null;
+            buySelectedQty = 1;
+          } else {
+            buySelectedId = item.id;
+            buySelectedQty = 1;
+          }
+          cells.forEach((c, idx) => {
+            c.classList.toggle('selected', shopItemsCatalog[idx] && shopItemsCatalog[idx].id === buySelectedId);
+          });
+          renderDetail();
+        });
+
+        cells.push(cell);
+        grid.appendChild(cell);
+      }
     }
 
     renderDetail();
@@ -5324,6 +5629,10 @@ document.addEventListener('DOMContentLoaded', () => {
     detail.className = 'sell-detail';
     shopSellList.appendChild(detail);
 
+    const visibleEntries = items
+      .map((item, index) => ({ item, index }))
+      .filter(e => itemMatchesSearch(e.item, sellSearch));
+
     const cells = [];
     const refreshBulk = () => {
       let total = 0;
@@ -5332,8 +5641,9 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       bulkBtn.textContent = `Sell selected (${sellSelected.size}) +${total}g`;
       bulkBtn.disabled = sellSelected.size === 0;
-      const sellableCount = items.filter(it => !skipInSelectAll(it)).length;
-      allBox.checked = sellableCount > 0 && sellSelected.size === sellableCount;
+      const sellableEntries = visibleEntries.filter(e => !skipInSelectAll(e.item));
+      const selectedVisible = sellableEntries.filter(e => sellSelected.has(e.index)).length;
+      allBox.checked = sellableEntries.length > 0 && selectedVisible === sellableEntries.length;
       cells.forEach((cell, index) => cell.classList.toggle('selected', sellSelected.has(index)));
     };
 
@@ -5399,8 +5709,8 @@ document.addEventListener('DOMContentLoaded', () => {
     allBox.addEventListener('change', () => {
       sellSelected.clear();
       if (allBox.checked) {
-        items.forEach((it, i) => {
-          if (!skipInSelectAll(it)) sellSelected.set(i, it.id);
+        visibleEntries.forEach(({ item, index }) => {
+          if (!skipInSelectAll(item)) sellSelected.set(index, item.id);
         });
       }
       refreshBulk();
@@ -5420,52 +5730,60 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const curCap = getBagCapacity();
-    const slots = Math.max(curCap, Math.ceil(items.length / 6) * 6);
-    for (let i = 0; i < slots; i++) {
-      const cell = document.createElement('div');
-      cell.className = 'inv-slot-compact';
-      const item = items[i];
-      if (!item) {
-        cell.classList.add('empty');
-        grid.appendChild(cell);
-        continue;
-      }
-      const isSp = isSpecialCard(item);
-      cell.classList.add(`rarity-${item.rarity || 'common'}`);
-      if (isSp) cell.classList.add('sp-card-protected');
-      if (isFavorite(item)) cell.classList.add('is-favorite');
-      cell.innerHTML = `
+    const slots = Math.max(curCap, Math.ceil(visibleEntries.length / 6) * 6);
+    if (visibleEntries.length === 0) {
+      const emptyMsg = document.createElement('div');
+      emptyMsg.className = 'item-search-empty';
+      emptyMsg.textContent = `No items match "${sellSearch.trim()}".`;
+      grid.appendChild(emptyMsg);
+    } else {
+      for (let slotPos = 0; slotPos < slots; slotPos++) {
+        const cell = document.createElement('div');
+        cell.className = 'inv-slot-compact';
+        const entry = visibleEntries[slotPos];
+        if (!entry) {
+          cell.classList.add('empty');
+          grid.appendChild(cell);
+          continue;
+        }
+        const { item, index: i } = entry;
+        const isSp = isSpecialCard(item);
+        cell.classList.add(`rarity-${item.rarity || 'common'}`);
+        if (isSp) cell.classList.add('sp-card-protected');
+        if (isFavorite(item)) cell.classList.add('is-favorite');
+        cell.innerHTML = `
         <div class="inv-icon">${PixelIcons.itemHtml(item)}</div>
         ${favBadge(item)}
         ${item.upgradeLevel ? `<span class="upgrade-badge">+${item.upgradeLevel}</span>` : ''}
         ${item.count > 1 ? `<div class="inv-badge">x${item.count}</div>` : ''}`;
-      GameTooltip.item(cell, item, {
-        hint: isFavorite(item) ? 'Favorite - can\'t be sold (right-click to unfavorite)'
-          : isSp ? 'Specialist Card (Protected from Select All)'
-            : `Sell price ${(item.sellPrice || 10).toLocaleString()}g${item.count > 1 ? ' each' : ''}${ATTR_MATERIAL_IDS.has(item.id) ? ' - skipped by Select all' : ''} - right-click to favorite`
-      });
-      cell.addEventListener('contextmenu', (e) => { e.preventDefault(); toggleFavorite(i); });
-      cell.addEventListener('click', () => {
-        if (isFavorite(item)) {
-          // favorites never go into the sell selection: just show why
-          sellSelected.delete(i);
-          sellFocus = i;
+        GameTooltip.item(cell, item, {
+          hint: isFavorite(item) ? 'Favorite - can\'t be sold (right-click to unfavorite)'
+            : isSp ? 'Specialist Card (Protected from Select All)'
+              : `Sell price ${(item.sellPrice || 10).toLocaleString()}g${item.count > 1 ? ' each' : ''}${ATTR_MATERIAL_IDS.has(item.id) ? ' - skipped by Select all' : ''} - right-click to favorite`
+        });
+        cell.addEventListener('contextmenu', (e) => { e.preventDefault(); toggleFavorite(i); });
+        cell.addEventListener('click', () => {
+          if (isFavorite(item)) {
+            // favorites never go into the sell selection: just show why
+            sellSelected.delete(i);
+            sellFocus = i;
+            renderDetail();
+            refreshBulk();
+            return;
+          }
+          if (sellSelected.has(i) && sellFocus === i) {
+            sellSelected.delete(i);
+            sellQty.delete(i);
+          } else {
+            sellSelected.set(i, item.id);
+          }
+          sellFocus = sellSelected.has(i) ? i : -1;
           renderDetail();
           refreshBulk();
-          return;
-        }
-        if (sellSelected.has(i) && sellFocus === i) {
-          sellSelected.delete(i);
-          sellQty.delete(i);
-        } else {
-          sellSelected.set(i, item.id);
-        }
-        sellFocus = sellSelected.has(i) ? i : -1;
-        renderDetail();
-        refreshBulk();
-      });
-      cells[i] = cell;
-      grid.appendChild(cell);
+        });
+        cells[i] = cell;
+        grid.appendChild(cell);
+      }
     }
 
     renderDetail();
@@ -5474,6 +5792,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let invFilter = 'all';
   let invSorted = false;
+  let invSearch = '';
   const BAG_CAPACITY = 150;
   function getBagCapacity(p) {
     const player = p || localPlayer;
@@ -5492,17 +5811,22 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function itemMatchesFilter(item) {
+    if (!itemMatchesSearch(item, invSearch)) return false;
     if (invFilter === 'gear') return (item.type === 'equipment' || item.type === 'sp_card') && !isOtherClassGear(item);
     if (invFilter === 'other') return isOtherClassGear(item);
-    if (invFilter === 'use') return item.type === 'consumable';
+    if (invFilter === 'consumable') return item.type === 'consumable';
     if (invFilter === 'loot') return item.type === 'treasure' || item.type === 'material';
     return true;
   }
 
-  // Why this gear can't be equipped right now (wrong class, job level too low), or null
+  // Why this gear can't be equipped right now (wrong class, level/job level too low), or null
   function equipBlocker(item) {
     if (item.type !== 'equipment' && item.type !== 'sp_card') return null;
     if (isOtherClassGear(item)) return `${item.cls.charAt(0).toUpperCase() + item.cls.slice(1)} only`;
+    const reqLvl = Math.max(item.reqLevel || 1, item.itemLevel || 1);
+    if (reqLvl > 1 && localPlayer && (localPlayer.level || 1) < reqLvl) {
+      return `Requires Lv. ${reqLvl}`;
+    }
     if (item.type === 'sp_card') {
       const card = spCardDef(item.cardId);
       if (card && localPlayer && (localPlayer.jobLevel || 1) < card.jobReq) return `Requires Job Lv. ${card.jobReq}`;
@@ -5632,15 +5956,28 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const { item, index } = entry;
       cell.classList.add(`rarity-${item.rarity || 'common'}`);
-      if (equipBlocker(item)) cell.classList.add('unusable');
+      if (equipBlocker(item)) {
+        cell.classList.add('unusable');
+        const reqLvl = item.type === 'equipment' ? Math.max(item.reqLevel || 1, item.itemLevel || 1) : 1;
+        if (reqLvl > 1 && localPlayer && (localPlayer.level || 1) < reqLvl) {
+          cell.classList.add('over-level');
+        }
+      }
       if (item.favorite) cell.classList.add('is-favorite');
       cell.innerHTML = `
         <div class="inv-icon">${PixelIcons.itemHtml(item)}</div>
         ${favBadge(item)}
         ${item.upgradeLevel ? `<span class="upgrade-badge">+${item.upgradeLevel}</span>` : ''}
         ${item.count > 1 ? `<div class="inv-badge">x${item.count}</div>` : ''}`;
-      GameTooltip.item(cell, item, { compare: item.slot ? eq[item.slot] : null, hint: `${bagHint(item)}${item.favorite ? ' - Favorite (right-click to unfavorite)' : ' - right-click to favorite'}` });
-      cell.addEventListener('contextmenu', (e) => { e.preventDefault(); toggleFavorite(index); });
+      GameTooltip.item(cell, item, { compare: item.slot ? eq[item.slot] : null, hint: `${bagHint(item)}${item.favorite ? ' - Favorite (right-click to unfavorite)' : item.type === 'equipment' ? ' - right-click favorite, Shift+right-click salvage' : ' - right-click to favorite'}` });
+      cell.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        if (e.shiftKey && item.type === 'equipment' && !item.favorite) {
+          socket.emit('salvage_item', { itemIndex: index });
+          return;
+        }
+        toggleFavorite(index);
+      });
       cell.addEventListener('click', () => {
         if (item.type === 'equipment' || item.type === 'sp_card') {
           socket.emit('equip_item', { itemIndex: index });
@@ -5687,6 +6024,30 @@ document.addEventListener('DOMContentLoaded', () => {
       invSortBtn.classList.toggle('active', invSorted);
       renderInventoryGrid();
     });
+  }
+  const invSearchInput = document.getElementById('invSearchInput');
+  const invSearchClear = document.getElementById('invSearchClear');
+  if (invSearchInput) {
+    const applyInvSearch = (val) => {
+      invSearch = val;
+      if (invSearchClear) invSearchClear.style.display = invSearch ? 'inline-block' : 'none';
+      renderInventoryGrid();
+    };
+    invSearchInput.addEventListener('input', () => applyInvSearch(invSearchInput.value));
+    invSearchInput.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape' && invSearchInput.value) {
+        invSearchInput.value = '';
+        applyInvSearch('');
+      }
+    });
+    if (invSearchClear) {
+      invSearchClear.addEventListener('click', () => {
+        invSearchInput.value = '';
+        applyInvSearch('');
+        invSearchInput.focus();
+      });
+    }
   }
 
   // ---------------------------------------------------------------- Valka's rune forge
@@ -5982,9 +6343,9 @@ document.addEventListener('DOMContentLoaded', () => {
         ${special ? `<div class="fg-section">${special}</div>` : ''}
         ${unlocks ? `<div class="fg-section"><div class="fg-section-title">Unlocks with card level</div><div class="fg-skills">${unlocks}</div></div>` : ''}
         <div class="fg-section"><div class="fg-section-title">How to get</div><div class="fg-note">Dungeon boss drop from Floor ${card.drop.minFloor}+ (${drops} per boss kill)${ex ? ', or trade for it here.' : '. Cannot be traded.'}</div></div>`,
-      ex ? `${fgCosts([{ icon: 'fragment', need: ex.fragments, have: fragmentCount(), label: 'Fragments' }, { icon: 'coin', need: ex.gold, have: localPlayer.gold || 0, label: 'Gold' }])}
+        ex ? `${fgCosts([{ icon: 'fragment', need: ex.fragments, have: fragmentCount(), label: 'Fragments' }, { icon: 'coin', need: ex.gold, have: localPlayer.gold || 0, label: 'Gold' }])}
           <button class="fg-btn" id="enchAction" ${canTrade ? '' : 'disabled'}>Trade for card</button>${fgResult()}`
-        : `<button class="fg-btn" disabled>Boss drop only</button>${fgResult()}`);
+          : `<button class="fg-btn" disabled>Boss drop only</button>${fgResult()}`);
       const btn = document.getElementById('enchAction');
       if (btn) btn.addEventListener('click', () => {
         if (!forgeStart(PixelIcons.cardHtml(card.id), card.color)) return;
@@ -6034,11 +6395,11 @@ document.addEventListener('DOMContentLoaded', () => {
         ${fgLevels(info.lvl, info.max)}
         ${maxed ? '' : gearCompareHtml(gearStatsAt(item, info.lvl), gearStatsAt(item, info.lvl + 1), info.lvl, info.lvl + 1, 'Current stats → after success')}
         ${maxed ? '<div class="fg-note">This item is fully enhanced.</div>' : fgOdds([
-          { v: info.chance, label: 'success', cls: 'is-ok' },
-          { v: 1 - info.chance, label: risky ? `fail · drops to +${info.lvl - 1}` : 'fail · only the gold is lost', cls: risky ? 'is-bad' : 'is-warn' }
-        ], risky ? `Risky zone: from +${info.safe} a failure costs a level.` : `Safe until +${info.safe}.`, risky ? 'is-bad' : 'is-ok')}`,
-      maxed ? `<button class="fg-btn" disabled>Max level</button>${fgResult()}`
-        : `${fgCosts([{ icon: 'coin', need: info.cost, have: localPlayer.gold || 0, label: 'Gold' }])}
+        { v: info.chance, label: 'success', cls: 'is-ok' },
+        { v: 1 - info.chance, label: risky ? `fail · drops to +${info.lvl - 1}` : 'fail · only the gold is lost', cls: risky ? 'is-bad' : 'is-warn' }
+      ], risky ? `Risky zone: from +${info.safe} a failure costs a level.` : `Safe until +${info.safe}.`, risky ? 'is-bad' : 'is-ok')}`,
+        maxed ? `<button class="fg-btn" disabled>Max level</button>${fgResult()}`
+          : `${fgCosts([{ icon: 'coin', need: info.cost, have: localPlayer.gold || 0, label: 'Gold' }])}
           <button class="fg-btn" id="enchAction" ${localPlayer.gold < info.cost ? 'disabled' : ''}>Enhance to +${info.lvl + 1}</button>${fgResult()}`);
       const btn = document.getElementById('enchAction');
       if (btn) btn.addEventListener('click', () => {
@@ -6067,12 +6428,12 @@ document.addEventListener('DOMContentLoaded', () => {
         ${fgLevels(info.lvl, info.max)}
         ${maxed ? fgTable(now.map(s => ({ label: s.label, from: s.text })), ['Stat', `+${info.lvl}`]) : fgTable(rows, ['Stat', `+${info.lvl}`, `+${info.lvl + 1}`], 'On success')}
         ${maxed ? '<div class="fg-note">This card is fully empowered.</div>' : fgOdds([
-          { v: info.chance, label: 'success', cls: 'is-ok' },
-          { v: 1 - info.chance, label: risky ? `fail · drops to +${info.lvl - 1}` : 'fail · only the cost is lost', cls: risky ? 'is-bad' : 'is-warn' }
-        ], risky ? `Risky zone: from +${info.safe} a failure costs a level.` : `Safe until +${info.safe}.`, risky ? 'is-bad' : 'is-ok')}
-        <div class="fg-note">Each level: +0.8% card stats and +0.4% skill power. The aura grows at +40, +70 and +100.</div>`,
-      maxed ? `<button class="fg-btn" disabled>Max level</button>${fgResult()}`
-        : `${fgCosts([{ icon: 'coin', need: info.gold, have: localPlayer.gold || 0, label: 'Gold' }, { icon: 'fragment', need: info.fragments, have: fragmentCount(), label: 'Fragments' }])}
+        { v: info.chance, label: 'success', cls: 'is-ok' },
+        { v: 1 - info.chance, label: risky ? `fail · drops to +${info.lvl - 1}` : 'fail · only the cost is lost', cls: risky ? 'is-bad' : 'is-warn' }
+      ], risky ? `Risky zone: from +${info.safe} a failure costs a level.` : `Safe until +${info.safe}.`, risky ? 'is-bad' : 'is-ok')}
+        <div class="fg-note">Each level: +4% card stats and +2% skill power. The aura grows at +8, +14 and +20.</div>`,
+        maxed ? `<button class="fg-btn" disabled>Max level</button>${fgResult()}`
+          : `${fgCosts([{ icon: 'coin', need: info.gold, have: localPlayer.gold || 0, label: 'Gold' }, { icon: 'fragment', need: info.fragments, have: fragmentCount(), label: 'Fragments' }])}
           <button class="fg-btn" id="enchAction" ${enough ? '' : 'disabled'}>Empower to +${info.lvl + 1}</button>${fgResult()}`);
       const btn = document.getElementById('enchAction');
       if (btn) btn.addEventListener('click', () => {
@@ -6128,11 +6489,11 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="fg-section"><div class="fg-section-title">Sockets <span>${s.list.filter(Boolean).length} / ${s.usable}${s.broken ? ` · ${s.broken} broken` : ''}</span></div><div class="fg-sockets">${tiles}</div></div>
       <div class="fg-section"><div class="fg-section-title">Runes in your bag</div>${runeCards ? `<div class="fg-sockets">${runeCards}</div>${firstEmpty < 0 && s.usable ? '<div class="fg-note">Every socket is full: extract a rune first.</div>' : ''}` : `<div class="fg-note">No ${kind === 'weapon' ? 'elemental' : 'defensive'} runes in your bag.</div>`}</div>
       ${atLimit ? '' : fgOdds([
-        { v: rate.success, label: 'new socket', cls: 'is-ok' },
-        { v: rate.fail, label: 'nothing happens', cls: 'is-warn' },
-        { v: rate.brk, label: 'a socket breaks', cls: 'is-bad' }
-      ], `Each drill uses 1 Ancient Socket Expander (you have ${expanderCount}).`)}`,
-    `<button class="fg-btn ${fgDrillArmed ? 'is-danger' : ''}" id="btnExpandSocket" ${!atLimit && expanderCount > 0 ? '' : 'disabled'}>${drillLabel}</button>${fgResult()}`);
+      { v: rate.success, label: 'new socket', cls: 'is-ok' },
+      { v: rate.fail, label: 'nothing happens', cls: 'is-warn' },
+      { v: rate.brk, label: 'a socket breaks', cls: 'is-bad' }
+    ], `Each drill uses 1 Ancient Socket Expander (you have ${expanderCount}).`)}`,
+      `<button class="fg-btn ${fgDrillArmed ? 'is-danger' : ''}" id="btnExpandSocket" ${!atLimit && expanderCount > 0 ? '' : 'disabled'}>${drillLabel}</button>${fgResult()}`);
 
     detailEl.querySelectorAll('[data-insert]').forEach(btn => btn.addEventListener('click', () => {
       if (firstEmpty < 0) return;
@@ -6202,13 +6563,13 @@ document.addEventListener('DOMContentLoaded', () => {
   socket.on('socket_expand_result', (data) => {
     enchResult = data.ok
       ? {
-          ok: data.success,
-          text: data.success
-            ? `Expansion Successful! Total sockets: ${data.maxSockets}`
-            : data.broken
-              ? `Expansion Failed! Socket broke! (${data.brokenSockets} broken)`
-              : 'Expansion Failed! The drill shattered harmlessly.'
-        }
+        ok: data.success,
+        text: data.success
+          ? `Expansion Successful! Total sockets: ${data.maxSockets}`
+          : data.broken
+            ? `Expansion Failed! Socket broke! (${data.brokenSockets} broken)`
+            : 'Expansion Failed! The drill shattered harmlessly.'
+      }
       : { ok: false, text: data.message || 'Expansion failed!' };
     if (!forgeFx) {
       if (data.success) window.soundEngine.playLevelUp();
@@ -6222,26 +6583,127 @@ document.addEventListener('DOMContentLoaded', () => {
           : { kind: 'fail', title: 'Failed', sub: 'The drill shattered harmlessly.' });
   });
 
-  // Hook Quick Potions inside inventory modal
+  // Hook Quick Potions inside inventory modal: click opens potion type picker with bag counts
   const modalHp = document.getElementById('invHpSlot');
   const modalMp = document.getElementById('invMpSlot');
-  if (modalHp) modalHp.addEventListener('click', () => drinkPotion('health'));
-  if (modalMp) modalMp.addEventListener('click', () => drinkPotion('mana'));
-  [['invHpSwitch', 'health'], ['invMpSwitch', 'mana']].forEach(([id, kind]) => {
-    const btn = document.getElementById(id);
-    if (!btn) return;
-    btn.addEventListener('click', (e) => {
+  const invPotionPicker = document.getElementById('invPotionPicker');
+  let _openPotionPickerKind = null;
+
+  function closePotionPicker() {
+    _openPotionPickerKind = null;
+    if (invPotionPicker) invPotionPicker.style.display = 'none';
+    if (modalHp) modalHp.classList.remove('is-picker-open');
+    if (modalMp) modalMp.classList.remove('is-picker-open');
+  }
+
+  function openPotionPicker(kind) {
+    if (!invPotionPicker || !localPlayer) return;
+    if (_openPotionPickerKind === kind && invPotionPicker.style.display === 'flex') {
+      closePotionPicker();
+      return;
+    }
+    _openPotionPickerKind = kind;
+    const isHp = kind === 'health';
+    const currentId = selectedPotion(localPlayer, kind);
+    const choices = POTION_CHOICES[kind] || [];
+    const statLabel = isHp ? 'HP' : 'MP';
+    const keyNum = isHp ? '1' : '2';
+
+    invPotionPicker.innerHTML = `<div class="inv-potion-picker-head">SELECT ${statLabel} POTION (KEY ${keyNum})</div>`;
+    for (let i = 0; i < choices.length; i++) {
+      const c = choices[i];
+      const count = potionCount(localPlayer, c.id);
+      const selected = c.id === currentId;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `inv-potion-opt${selected ? ' is-selected' : ''}${count <= 0 ? ' is-empty' : ''}`;
+      const iconHtml = window.PixelIcons
+        ? window.PixelIcons.itemHtml({ id: c.id, iconKey: c.iconKey })
+        : '';
+      btn.innerHTML = `
+        ${iconHtml}
+        <span class="inv-potion-opt-info">
+          <span class="inv-potion-opt-name">${escapeHtml(c.name)}${selected ? ' ✓' : ''}</span>
+          <span class="inv-potion-opt-sub">Restores ${c.pct}% ${statLabel}</span>
+        </span>
+        <span class="inv-potion-opt-count">x${count}</span>
+      `;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setPotionSlot(kind, c.id);
+        closePotionPicker();
+      });
+      invPotionPicker.appendChild(btn);
+    }
+
+    invPotionPicker.style.display = 'flex';
+    if (modalHp) modalHp.classList.toggle('is-picker-open', isHp);
+    if (modalMp) modalMp.classList.toggle('is-picker-open', !isHp);
+  }
+
+  if (modalHp) {
+    modalHp.addEventListener('click', (e) => {
       e.stopPropagation();
-      switchPotionSlot(kind);
+      openPotionPicker('health');
     });
+  }
+  if (modalMp) {
+    modalMp.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openPotionPicker('mana');
+    });
+  }
+  document.addEventListener('click', (e) => {
+    if (!_openPotionPickerKind || !invPotionPicker) return;
+    if (invPotionPicker.contains(e.target)) return;
+    if ((modalHp && modalHp.contains(e.target)) || (modalMp && modalMp.contains(e.target))) return;
+    closePotionPicker();
   });
 
-  // Shop Tabs
+  // Shop Tabs & Search
+  const shopSearchInput = document.getElementById('shopSearchInput');
+  const shopSearchClear = document.getElementById('shopSearchClear');
+  const isShopSellActive = () => tabShopSell && tabShopSell.classList.contains('active');
+  const syncShopSearchBar = () => {
+    if (!shopSearchInput) return;
+    const val = isShopSellActive() ? sellSearch : buySearch;
+    shopSearchInput.value = val;
+    if (shopSearchClear) shopSearchClear.style.display = val ? 'inline-block' : 'none';
+  };
+  if (shopSearchInput) {
+    const applyShopSearch = (val) => {
+      if (isShopSellActive()) {
+        sellSearch = val;
+        renderShopSellList();
+      } else {
+        buySearch = val;
+        renderShopBuyList();
+      }
+      if (shopSearchClear) shopSearchClear.style.display = val ? 'inline-block' : 'none';
+    };
+    shopSearchInput.addEventListener('input', () => applyShopSearch(shopSearchInput.value));
+    shopSearchInput.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape' && shopSearchInput.value) {
+        shopSearchInput.value = '';
+        applyShopSearch('');
+      }
+    });
+    if (shopSearchClear) {
+      shopSearchClear.addEventListener('click', () => {
+        shopSearchInput.value = '';
+        applyShopSearch('');
+        shopSearchInput.focus();
+      });
+    }
+  }
+
   tabShopBuy.addEventListener('click', () => {
     tabShopBuy.classList.add('active');
     tabShopSell.classList.remove('active');
     shopBuyList.style.display = 'flex';
     shopSellList.style.display = 'none';
+    syncShopSearchBar();
     renderShopBuyList();
   });
 
@@ -6250,6 +6712,7 @@ document.addEventListener('DOMContentLoaded', () => {
     tabShopBuy.classList.remove('active');
     shopBuyList.style.display = 'none';
     shopSellList.style.display = 'flex';
+    syncShopSearchBar();
     renderShopSellList();
   });
 
@@ -6368,12 +6831,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const rollCost = Math.max(1, attrLocks.size);
     const unlockedFilled = list.filter((a, i) => a && !attrLocks.has(i)).length;
     const acts = [
-      { action: 'socket', label: 'Open slot', mat: 'attr_socketer', need: 1,
-        ok: cap > 0 && list.length < cap, why: list.length >= cap ? 'all open' : '' },
-      { action: 'roll', label: 'Roll', mat: 'attr_roller', need: rollCost,
-        ok: list.length > 0 && attrLocks.size < list.length, why: !list.length ? 'no open slot' : attrLocks.size >= list.length ? 'all locked' : '' },
-      { action: 'reset', label: 'Reset values', mat: 'attr_reseter', need: 1,
-        ok: unlockedFilled > 0, why: !unlockedFilled ? 'nothing to reset' : '' }
+      {
+        action: 'socket', label: 'Open slot', mat: 'attr_socketer', need: 1,
+        ok: cap > 0 && list.length < cap, why: list.length >= cap ? 'all open' : ''
+      },
+      {
+        action: 'roll', label: 'Roll', mat: 'attr_roller', need: rollCost,
+        ok: list.length > 0 && attrLocks.size < list.length, why: !list.length ? 'no open slot' : attrLocks.size >= list.length ? 'all locked' : ''
+      },
+      {
+        action: 'reset', label: 'Reset values', mat: 'attr_reseter', need: 1,
+        ok: unlockedFilled > 0, why: !unlockedFilled ? 'nothing to reset' : ''
+      }
     ];
     const action = cap ? `<div class="at-actions">${acts.map(a => {
       const have = attrMatCount(a.mat);
@@ -6405,7 +6874,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // the bag may have shifted when a material stack ran out: follow the item
       if (data.target === 'inventory' && Number.isInteger(data.itemIndex) && data.itemIndex >= 0) attrSel = `inv:${data.itemIndex}`;
       attrFlash = { key: attrSel, changed: data.changed || [], at: Date.now() };
-      try { window.soundEngine[data.action === 'socket' ? 'playAnvil' : 'playUpgradeSuccess'](); } catch (_) {}
+      try { window.soundEngine[data.action === 'socket' ? 'playAnvil' : 'playUpgradeSuccess'](); } catch (_) { }
     }
     // a success re-renders on the player_updated that follows
     if (!data.ok && attrModal && attrModal.style.display === 'flex') renderAttrSmith();
@@ -6464,7 +6933,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const { item } = entry;
       const isSelected = selectedReforgeTarget &&
         ((entry.target === 'equipped' && selectedReforgeTarget.slot === entry.slot) ||
-         (entry.target === 'inventory' && selectedReforgeTarget.itemIndex === entry.itemIndex));
+          (entry.target === 'inventory' && selectedReforgeTarget.itemIndex === entry.itemIndex));
 
       const refName = item.reforge || item.reforgeName;
       const displayName = item.baseName ? (refName ? `${refName} ${item.baseName}` : item.baseName) : item.name;
@@ -6912,7 +7381,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const seen = new Set(JSON.parse(localStorage.getItem(seenSkillsKey(cls)) || '[]'));
       seen.add(id);
       localStorage.setItem(seenSkillsKey(cls), JSON.stringify([...seen]));
-    } catch (_) {}
+    } catch (_) { }
   }
 
   function renderCustomSkillLoadout() {
@@ -7100,10 +7569,10 @@ document.addEventListener('DOMContentLoaded', () => {
         <p class="sk-desc">${escapeHtml(sel.desc || '')}</p>
         <div class="sk-equip-label">Equip to</div>
         <div class="sk-equip">${SLOTS.map(sl => {
-          const here = inSlot === sl.key;
-          const ok = !locked && fitsSlot(sel, sl.key);
-          return `<button type="button" class="sk-equip-btn${here ? ' is-here' : ''}" data-slot="${sl.key}" ${ok && !here ? '' : 'disabled'}>${SLOT_KEYS[sl.key]}</button>`;
-        }).join('')}</div>`;
+        const here = inSlot === sl.key;
+        const ok = !locked && fitsSlot(sel, sl.key);
+        return `<button type="button" class="sk-equip-btn${here ? ' is-here' : ''}" data-slot="${sl.key}" ${ok && !here ? '' : 'disabled'}>${SLOT_KEYS[sl.key]}</button>`;
+      }).join('')}</div>`;
       det.querySelectorAll('.sk-equip-btn').forEach(b => b.addEventListener('click', () => equipTo(b.dataset.slot, sel.id)));
     }
   }
@@ -7586,9 +8055,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const mode = portal ? 'portal' : 'door';
     const label = portal ? portalLabel(portal) : `Choose: ${DOOR_LABELS[door.icon] || 'Path'}`;
-    portalPrompt.dataset.mode = mode;
-    if (portalPromptText.textContent !== label) portalPromptText.textContent = label;
-    if (portalPromptKey) portalPromptKey.textContent = mode === 'portal' ? 'F' : 'WALK';
+    if (portalPrompt.dataset.mode !== mode) portalPrompt.dataset.mode = mode;
+    setText(portalPromptText, label);
+    if (portalPromptKey) setText(portalPromptKey, mode === 'portal' ? 'F' : 'WALK');
     if (portalPrompt.style.display !== 'inline-flex') portalPrompt.style.display = 'inline-flex';
   }
   if (portalPrompt) portalPrompt.addEventListener('click', (e) => {
@@ -7603,6 +8072,32 @@ document.addEventListener('DOMContentLoaded', () => {
     usePortal();
   });
 
+  let _cachedTownObsRef = null;
+  let _cachedTownNpcs = null;
+  function getTownNpcs(townObstacles) {
+    if (_cachedTownObsRef === townObstacles && _cachedTownNpcs) return _cachedTownNpcs;
+    _cachedTownObsRef = townObstacles;
+    let merchant = null, brom = null, valka = null, dungeonPortal = null, personalChest = null, james = null, jerry = null;
+    for (let i = 0; i < townObstacles.length; i++) {
+      const o = townObstacles[i];
+      if (o.id === 'npc_merchant') merchant = o;
+      else if (o.id === 'npc_blacksmith') brom = o;
+      else if (o.id === 'npc_enchanter') valka = o;
+      else if (o.id === 'portal_dungeon') dungeonPortal = o;
+      else if (o.id === 'npc_treasurer' || o.type === 'treasurer') personalChest = o;
+      else if (o.id === 'npc_james') james = o;
+      else if (o.id === 'npc_jerry') jerry = o;
+    }
+    _cachedTownNpcs = {
+      merchant: merchant || { x: 16.2, y: 19.6 },
+      brom: brom || { x: 16.2, y: 23.4 },
+      valka: valka || { x: 23.8, y: 23.4 },
+      dungeonPortal: dungeonPortal || { x: 37.2, y: 20.5 },
+      personalChest, james, jerry
+    };
+    return _cachedTownNpcs;
+  }
+
   function updateMobileContextualInteract() {
     if (!mobileBtnInteract || !localPlayer) return;
 
@@ -7610,22 +8105,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (localPlayer.zone === 'town') {
       const townObstacles = (gameState.map && gameState.map.obstacles) || [];
-      const merchant = townObstacles.find(o => o.id === 'npc_merchant') || { x: 16.2, y: 19.6 };
-      const brom = townObstacles.find(o => o.id === 'npc_blacksmith') || { x: 16.2, y: 23.4 };
+      const npcs = getTownNpcs(townObstacles);
+      const px = localPlayer.x, py = localPlayer.y;
 
-      const distOlaf = Math.hypot(merchant.x - localPlayer.x, merchant.y - localPlayer.y);
-      const distBrom = Math.hypot(brom.x - localPlayer.x, brom.y - localPlayer.y);
-      const valka = townObstacles.find(o => o.id === 'npc_enchanter') || { x: 23.8, y: 23.4 };
-      const distValka = Math.hypot(valka.x - localPlayer.x, valka.y - localPlayer.y);
-      const distDungeon = Math.hypot(23.5 - localPlayer.x, 16.5 - localPlayer.y);
-      const distFrost = Math.hypot(16.5 - localPlayer.x, 16.5 - localPlayer.y);
+      const distOlaf = Math.hypot(npcs.merchant.x - px, npcs.merchant.y - py);
+      const distBrom = Math.hypot(npcs.brom.x - px, npcs.brom.y - py);
+      const distValka = Math.hypot(npcs.valka.x - px, npcs.valka.y - py);
+      const distDungeon = Math.hypot(npcs.dungeonPortal.x - px, npcs.dungeonPortal.y - py);
+      const distFrost = Math.hypot(16.5 - px, 16.5 - py);
 
-      const personalChest = townObstacles.find(o => o.id === 'town_personal_chest' || o.type === 'personal_chest') || { x: 15.6, y: 17.1 };
-      const distChest = Math.hypot(personalChest.x - localPlayer.x, personalChest.y - localPlayer.y);
-      const james = townObstacles.find(o => o.id === 'npc_james');
-      const distJames = james ? Math.hypot(james.x - localPlayer.x, james.y - localPlayer.y) : Infinity;
-      const jerry = townObstacles.find(o => o.id === 'npc_jerry');
-      const distJerry = jerry ? Math.hypot(jerry.x - localPlayer.x, jerry.y - localPlayer.y) : Infinity;
+      const distChest = npcs.personalChest ? Math.hypot(npcs.personalChest.x - px, npcs.personalChest.y - py) : Infinity;
+      const distJames = npcs.james ? Math.hypot(npcs.james.x - px, npcs.james.y - py) : Infinity;
+      const distJerry = npcs.jerry ? Math.hypot(npcs.jerry.x - px, npcs.jerry.y - py) : Infinity;
       if (distJerry <= 3) {
         targetInteract = {
           icon: 'attr_roller',
@@ -7701,13 +8192,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
     } else {
-      const fieldPortal = ((gameState.map && gameState.map.obstacles) || []).find(o =>
+      const obsList = (gameState.map && gameState.map.obstacles) || [];
+      const fieldPortal = obsList.find(o =>
         o.type === 'field_portal' && Math.hypot(o.x - localPlayer.x, o.y - localPlayer.y) <= 2.5);
+      const fieldFeature = obsList.find(o =>
+        ((o.type === 'field_chest' && !o.opened) || (o.type === 'field_shrine' && !o.used)) &&
+        Math.hypot(o.x - localPlayer.x, o.y - localPlayer.y) <= 2.6);
       if (fieldPortal) {
         targetInteract = {
           icon: 'door',
           label: 'ENTER',
           action: () => socket.emit('use_portal')
+        };
+      } else if (fieldFeature) {
+        targetInteract = {
+          icon: fieldFeature.type === 'field_chest' ? 'chest' : 'chalice',
+          label: fieldFeature.type === 'field_chest' ? 'OPEN' : 'SHRINE',
+          action: () => socket.emit('use_field_feature', { id: fieldFeature.id })
         };
       }
     }
@@ -7907,7 +8408,7 @@ document.addEventListener('DOMContentLoaded', () => {
         e.stopPropagation();
         window.soundEngine.init();
         if (navigator.vibrate) {
-          try { navigator.vibrate(12); } catch (_) {}
+          try { navigator.vibrate(12); } catch (_) { }
         }
         callback();
       };
@@ -8012,6 +8513,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // Cached state for hot-loop aura toggle & contextual prompt throttling
+  let _lastAuraRef = null;
+  let _lastAuraEqRef = null;
+  const _auraSet = new Set();
+  const _EMPTY_OBJ = {};
+  const _auraSlots = [
+    { slot: 'slot1', el1: slotSkill1, el2: mobileBtnSkill1 },
+    { slot: 'slot2', el1: slotSkill2, el2: mobileBtnSkill2 },
+    { slot: 'slot3', el1: slotSkill3, el2: mobileBtnSkill3 }
+  ];
+  let _lastPromptCheckAt = 0;
+  let _lastInvCamOpen = false;
+  let _lastInvCamW = 0;
+
   // Main Render Loop (with Target FPS throttling for low-end hardware)
   function gameLoop(currentTime) {
     if (frameInterval > 0) {
@@ -8030,6 +8545,16 @@ document.addEventListener('DOMContentLoaded', () => {
     trackFrameRate(currentTime);
     updateAimFacing(currentTime);
     updateAutoPotion(currentTime);
+    if (_ksVisible && _ksHud) {
+      const rem = _ksUntil - currentTime;
+      if (rem <= 0) {
+        _ksHud.style.display = 'none';
+        _ksVisible = false;
+        _ksActive = 0;
+      } else if (_ksFill) {
+        _ksFill.style.width = `${Math.max(0, Math.min(100, (rem / _ksDuration) * 100)).toFixed(1)}%`;
+      }
+    }
 
     if (skill1CooldownTimer > 0) {
       skill1CooldownTimer = Math.max(0, skill1CooldownTimer - dt);
@@ -8083,15 +8608,28 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     updateUltSlot();
 
-    // Toggled blood auras light up their hotbar slots
+    // Toggled blood auras light up their hotbar slots (only recompute when toggles/equippedSkills change)
     if (localPlayer) {
-      // ticks send a list; a raw 'player_updated' object holds the server's map
-      const auras = localPlayer.spToggles || [];
-      const on = new Set(Array.isArray(auras) ? auras.map(a => a.id) : Object.keys(auras));
-      const eq = localPlayer.equippedSkills || {};
-      for (const [slot, els] of [['slot1', [slotSkill1, mobileBtnSkill1]], ['slot2', [slotSkill2, mobileBtnSkill2]], ['slot3', [slotSkill3, mobileBtnSkill3]]]) {
-        const active = on.has(eq[slot]);
-        for (const el of els) if (el && el.classList.contains('is-toggled') !== active) el.classList.toggle('is-toggled', active);
+      const auras = localPlayer.spToggles;
+      const eq = localPlayer.equippedSkills;
+      if (auras !== _lastAuraRef || eq !== _lastAuraEqRef) {
+        _lastAuraRef = auras;
+        _lastAuraEqRef = eq;
+        _auraSet.clear();
+        if (auras) {
+          if (Array.isArray(auras)) {
+            for (let i = 0; i < auras.length; i++) _auraSet.add(auras[i].id);
+          } else {
+            for (const k in auras) _auraSet.add(k);
+          }
+        }
+        const eqObj = eq || _EMPTY_OBJ;
+        for (let i = 0; i < _auraSlots.length; i++) {
+          const pair = _auraSlots[i];
+          const active = _auraSet.has(eqObj[pair.slot]);
+          if (pair.el1 && pair.el1.classList.contains('is-toggled') !== active) pair.el1.classList.toggle('is-toggled', active);
+          if (pair.el2 && pair.el2.classList.contains('is-toggled') !== active) pair.el2.classList.toggle('is-toggled', active);
+        }
       }
     }
 
@@ -8108,28 +8646,51 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Contextual interaction detection for mobile, and the portal button
-    updateMobileContextualInteract();
-    updatePortalPrompt();
+    // Contextual interaction detection for mobile, and the portal button (throttled to ~10Hz)
+    if (currentTime - _lastPromptCheckAt >= 100) {
+      _lastPromptCheckAt = currentTime;
+      updateMobileContextualInteract();
+      updatePortalPrompt();
+    }
 
     // Smooth entity position interpolation (0.35 per 60 fps frame, scaled by
     // dt so heroes and mobs don't trail behind on slow machines)
     const lerpFactor = 1 - Math.pow(0.65, dt * 60);
-    if (gameState.players) {
-      gameState.players.forEach(p => {
+    const players = gameState.players;
+    if (players) {
+      for (let i = 0; i < players.length; i++) {
+        const p = players[i];
         if (p.targetX !== undefined) {
           p.x += (p.targetX - p.x) * lerpFactor;
           p.y += (p.targetY - p.y) * lerpFactor;
         }
-      });
+      }
     }
-    if (gameState.mobs) {
-      gameState.mobs.forEach(m => {
+    const mobs = gameState.mobs;
+    if (mobs) {
+      for (let i = 0; i < mobs.length; i++) {
+        const m = mobs[i];
         if (m.targetX !== undefined) {
           m.x += (m.targetX - m.x) * lerpFactor;
           m.y += (m.targetY - m.y) * lerpFactor;
         }
-      });
+      }
+    }
+
+    // Slide camera right when inventory is open so the character stands cleanly beside the panel
+    const invOpen = !!(inventoryModal && inventoryModal.style.display === 'flex');
+    const vw = window.innerWidth;
+    if (invOpen !== _lastInvCamOpen || (invOpen && vw !== _lastInvCamW)) {
+      _lastInvCamOpen = invOpen;
+      _lastInvCamW = vw;
+      if (invOpen && vw > 860) {
+        const card = inventoryModal.querySelector('.inventory-modal-card');
+        const panelW = card ? card.getBoundingClientRect().width : Math.min(780, vw * 0.6);
+        renderer.setCameraScreenOffset((panelW + 24) * 0.5);
+      } else {
+        renderer.setCameraScreenOffset(0);
+        closePotionPicker();
+      }
     }
 
     try {
