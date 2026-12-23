@@ -780,6 +780,80 @@ class SoundFX {
     }
   }
 
+  // Rare+ loot drop chime (scaled by rarity)
+  playRareDropChime(rarity = 'rare') {
+    if (this.muted || !this._canPlay('rare_drop', 180)) return;
+    this.init();
+    if (!this.ctx) return;
+    const notes = rarity === 'divine' ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+      : rarity === 'mythic' ? [493.88, 659.25, 783.99, 987.77, 1174.66]
+      : rarity === 'legendary' ? [440, 554.37, 659.25, 880]
+      : rarity === 'epic' ? [392, 493.88, 659.25]
+      : [392, 523.25];
+    const t = this.ctx.currentTime;
+    const step = rarity === 'rare' ? 0.08 : 0.07;
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, t + i * step);
+      gain.gain.setValueAtTime(0.001, t + i * step);
+      gain.gain.linearRampToValueAtTime(rarity === 'rare' ? 0.14 : 0.2, t + i * step + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + i * step + 0.45);
+      osc.connect(gain);
+      gain.connect(this.dest);
+      osc.start(t + i * step);
+      osc.stop(t + i * step + 0.48);
+    });
+  }
+
+  // Elemental status combo detonation cue
+  playComboBurst(kind = 'melt') {
+    if (this.muted || !this._canPlay('combo_burst', 120)) return;
+    this.init();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (kind === 'shatter') {
+      [1174.66, 1567.98, 2093].forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t + i * 0.025);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.55, t + 0.22);
+        gain.gain.setValueAtTime(0.16, t + i * 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.connect(gain);
+        gain.connect(this.dest);
+        osc.start(t + i * 0.025);
+        osc.stop(t + 0.27);
+      });
+    } else if (kind === 'overload') {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, t);
+      osc.frequency.exponentialRampToValueAtTime(55, t + 0.28);
+      gain.gain.setValueAtTime(0.24, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      osc.connect(gain);
+      gain.connect(this.dest);
+      osc.start(t);
+      osc.stop(t + 0.32);
+    } else {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, t);
+      osc.frequency.exponentialRampToValueAtTime(880, t + 0.14);
+      gain.gain.setValueAtTime(0.12, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.connect(gain);
+      gain.connect(this.dest);
+      osc.start(t);
+      osc.stop(t + 0.18);
+    }
+  }
+
   // Skill: Venom Shurikens
   playShuriken() {
     if (this.muted) return;

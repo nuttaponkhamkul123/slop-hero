@@ -99,6 +99,43 @@ export class MobAISystem {
         continue;
       }
 
+      // Roaming Loot Goblin: flees from heroes and escapes after its timer runs out
+      if ((mob as any).isLootGoblin) {
+        const gAny = mob as any;
+        gAny.goblinEscapeTimer = (gAny.goblinEscapeTimer || 25) - dt;
+        if (gAny.goblinEscapeTimer <= 0) {
+          mob.state = 'dead';
+          mob.hp = 0;
+          mob.respawnTimer = Infinity;
+          this.gs.emitZone(zone, 'floating_text', { x: mob.x, y: mob.y - 0.9, text: 'Loot Goblin escaped!', color: '#fbbf24', size: 16 }, instanceId);
+          continue;
+        }
+        let threat: Player | null = null;
+        let threatDistSq = 100;
+        for (let i = 0; i < zonePlayers.length; i++) {
+          const p = zonePlayers[i];
+          const dx = p.x - mob.x, dy = p.y - mob.y;
+          const dSq = dx * dx + dy * dy;
+          if (dSq < threatDistSq) { threatDistSq = dSq; threat = p; }
+        }
+        if (threat) {
+          const dx = mob.x - threat.x, dy = mob.y - threat.y;
+          const d = Math.sqrt(dx * dx + dy * dy) || 1;
+          const fleeSpeed = (mob.speed || 3.4) * (mob.chillTimer > 0 ? 0.55 : 1.0);
+          const step = fleeSpeed * dt;
+          const mx = (dx / d) * step, my = (dy / d) * step;
+          if (!this.gs.isColliding(mob.x + mx, mob.y + my, zone)) {
+            mob.x += mx; mob.y += my;
+          } else if (!this.gs.isColliding(mob.x - my, mob.y + mx, zone)) {
+            mob.x -= my; mob.y += mx;
+          } else if (!this.gs.isColliding(mob.x + my, mob.y - mx, zone)) {
+            mob.x += my; mob.y -= mx;
+          }
+          mob.facing = this.gs.calculateFacing(0, 0, mx, my);
+        }
+        continue;
+      }
+
       if (mob.state === 'idle') {
         let closestPlayer: Player | null = null;
         // a boss notices anyone who steps into its arena
@@ -175,6 +212,100 @@ export class MobAISystem {
           mob.state = 'return';
           mob.targetPlayerId = null;
           continue;
+        }
+
+        // Lightweight trash-mob archetypes (charger / bomber / caster) derived deterministically from mob.id
+        // Uses existing boss_telegraph danger zones so players dodge and move between boss fights!
+        if (!mob.mechanics && !mob.isBoss && !mob.isMiniboss && !mob.riftMob) {
+          let arch = (mob as any)._arch;
+          if (arch === undefined) {
+            const idStr = String(mob.id || '');
+            let h = 0;
+            for (let ci = 0; ci < idStr.length; ci++) h = (h * 31 + idStr.charCodeAt(ci)) | 0;
+            const bucket = Math.abs(h) % 20;
+            arch = bucket < 3 ? 'charger' : bucket < 5 ? 'bomber' : bucket < 7 ? 'caster' : 'brawler';
+            (mob as any)._arch = arch;
+          }
+          const mAny = mob as any;
+          if (mAny._archAction) {
+            mAny._archAction.left -= dt;
+            if (mAny._archAction.left <= 0) {
+              const act = mAny._archAction;
+              mAny._archAction = null;
+              if (act.kind === 'charge') {
+                // Dash to end point if unblocked and hit heroes in line
+                const steps = 4;
+                let fx = mob.x, fy = mob.y;
+                for (let s = 1; s <= steps; s++) {
+                  const tx = mob.x + (act.x2 - mob.x) * (s / steps);
+                  const ty = mob.y + (act.y2 - mob.y) * (s / steps);
+                  if (!this.gs.isColliding(tx, ty, zone)) { fx = tx; fy = ty; } else break;
+                }
+                mob.x = fx; mob.y = fy;
+                for (let pi = 0; pi < zonePlayers.length; pi++) {
+                  const p = zonePlayers[pi];
+                  const lx = act.x2 - act.x, ly = act.y2 - act.y;
+                  const len2 = lx * lx + ly * ly || 1;
+                  const t = Math.max(0, Math.min(1, ((p.x - act.x) * lx + (p.y - act.y) * ly) / len2));
+                  const dx = p.x - (act.x + lx * t), dy = p.y - (act.y + ly * t);
+                  if (dx * dx + dy * dy <= 0.9 * 0.9) {
+                    this.gs.mobStrikePlayer(mob, p, zone, { mechanic: true, mult: 1.25 });
+                  }
+                }
+              } else if (act.kind === 'bomb' || act.kind === 'cast') {
+                const rSq = (act.r + 0.35) * (act.r + 0.35);
+                for (let pi = 0; pi < zonePlayers.length; pi++) {
+                  const p = zonePlayers[pi];
+                  const dx = p.x - act.x, dy = p.y - act.y;
+                  if (dx * dx + dy * dy <= rSq) {
+                    this.gs.mobStrikePlayer(mob, p, zone, { mechanic: true, mult: act.kind === 'bomb' ? 1.3 : 1.1 });
+                  }
+                }
+              }
+            }
+            continue;
+          }
+          if (mAny._archCd > 0) mAny._archCd -= dt;
+          else if (arch === 'charger' && distToPlayerSq >= 6.25 && distToPlayerSq <= 36.0) {
+            const d = Math.sqrt(distToPlayerSq) || 1;
+            const len = Math.min(5.2, d + 1.2);
+            const x2 = mob.x + (pdx / d) * len;
+            const y2 = mob.y + (pdy / d) * len;
+            mAny._archAction = { kind: 'charge', x: mob.x, y: mob.y, x2, y2, left: 0.85 };
+            mAny._archCd = 6.5 + Math.random() * 2.5;
+            mob.facing = this.gs.calculateFacing(mob.x, mob.y, targetPlayer.x, targetPlayer.y);
+            this.gs.emitZone(zone, 'boss_telegraph', {
+              id: `arch_${mob.id}_${now}`,
+              windup: 0.85,
+              color: '#f97316',
+              label: '',
+              shapes: [{ shape: 'line', x: mob.x, y: mob.y, x2, y2, width: 1.0 }]
+            }, instanceId);
+            continue;
+          } else if (arch === 'bomber' && distToPlayerSq <= 10.24) {
+            mAny._archAction = { kind: 'bomb', x: mob.x, y: mob.y, r: 2.1, left: 1.1 };
+            mAny._archCd = 7.0 + Math.random() * 2.5;
+            this.gs.emitZone(zone, 'boss_telegraph', {
+              id: `arch_${mob.id}_${now}`,
+              windup: 1.1,
+              color: '#ef4444',
+              label: '',
+              shapes: [{ shape: 'circle', x: mob.x, y: mob.y, r: 2.1 }]
+            }, instanceId);
+            continue;
+          } else if (arch === 'caster' && distToPlayerSq >= 6.25 && distToPlayerSq <= 36.0) {
+            mAny._archAction = { kind: 'cast', x: targetPlayer.x, y: targetPlayer.y, r: 1.45, left: 0.95 };
+            mAny._archCd = 5.5 + Math.random() * 2.0;
+            mob.facing = this.gs.calculateFacing(mob.x, mob.y, targetPlayer.x, targetPlayer.y);
+            this.gs.emitZone(zone, 'boss_telegraph', {
+              id: `arch_${mob.id}_${now}`,
+              windup: 0.95,
+              color: '#a855f7',
+              label: '',
+              shapes: [{ shape: 'circle', x: targetPlayer.x, y: targetPlayer.y, r: 1.45 }]
+            }, instanceId);
+            continue;
+          }
         }
 
         if (distToPlayerSq <= 1.44) {

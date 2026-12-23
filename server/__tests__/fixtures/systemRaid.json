@@ -36,8 +36,8 @@
             "zoneId": "celestial",
             "name": "Aurumath, the Gilded Devourer",
             "level": 105,
-            "hp": 24642522,
-            "maxHp": 24642522,
+            "hp": 12814092,
+            "maxHp": 12814092,
             "endsIn": 900
           }
         ]
@@ -187,7 +187,7 @@
                     "fortified",
                     "ignited"
                   ],
-                  "maxHp": 24642522,
+                  "maxHp": 12814092,
                   "dmg": 631,
                   "def": 454,
                   "exp": 91632,
@@ -235,7 +235,7 @@
             [
               {
                 "id": "celestial_raid_101",
-                "hp": 24642522,
+                "hp": 12814092,
                 "state": "idle"
               }
             ]
@@ -307,8 +307,8 @@
             "zoneId": "celestial",
             "name": "Aurumath, the Gilded Devourer",
             "level": 105,
-            "hp": 24642522,
-            "maxHp": 24642522,
+            "hp": 12814092,
+            "maxHp": 12814092,
             "endsIn": 900
           }
         ]
@@ -458,7 +458,7 @@
                     "fortified",
                     "ignited"
                   ],
-                  "maxHp": 24642522,
+                  "maxHp": 12814092,
                   "dmg": 631,
                   "def": 454,
                   "exp": 91632,
@@ -515,7 +515,7 @@
             [
               {
                 "id": "celestial_raid_101",
-                "hp": 24642522,
+                "hp": 12814092,
                 "state": "idle"
               }
             ]
@@ -688,8 +688,8 @@
             "zoneId": "celestial",
             "name": "Aurumath, the Gilded Devourer",
             "level": 105,
-            "hp": 24642522,
-            "maxHp": 24642522,
+            "hp": 12814092,
+            "maxHp": 12814092,
             "endsIn": 900
           }
         ]
@@ -839,7 +839,7 @@
                     "fortified",
                     "ignited"
                   ],
-                  "maxHp": 24642522,
+                  "maxHp": 12814092,
                   "dmg": 631,
                   "def": 454,
                   "exp": 91632,
@@ -887,7 +887,7 @@
             [
               {
                 "id": "celestial_raid_101",
-                "hp": 24642522,
+                "hp": 12814092,
                 "state": "idle"
               }
             ]
@@ -2082,54 +2082,74 @@
           "p1",
           {
             "type": "item",
-            "itemId": "hunters_grips",
+            "itemId": "sapphire_signet",
             "customItemData": {
-              "id": "hunters_grips",
-              "name": "Sharp Masterwork Hunter's Grips of the Titan",
+              "id": "sapphire_signet",
+              "name": "Godly Tempered Sapphire Signet of the Bulwark",
               "type": "equipment",
-              "slot": "gloves",
-              "iconKey": "gloves_hunter",
-              "rarity": "epic",
-              "sellPrice": 169,
-              "bonusDmg": 15,
-              "critChance": 5.5,
-              "desc": "+15 DMG, +34 HP, +5.5% Crit, 🔥 Fire RES +17% (Masterwork Roll)",
-              "uniqueId": "hunters_grips_1700000000000_irsqrg",
-              "custom": true,
-              "quality": "Masterwork",
-              "itemLevel": 18,
-              "maxSockets": 0,
-              "sockets": [],
-              "brokenSockets": 0,
+              "slot": "ring",
+              "iconKey": "ring_sapphire",
+              "rarity": "uncommon",
+              "sellPrice": 131,
+              "bonusMp": 86,
+              "bonusDmg": 12,
               "elementResist": {
-                "fire": 0.17
+                "ice": 0.08
               },
-              "bonusHp": 34,
-              "suffix": "of the Titan",
-              "attrSlots": 2,
+              "desc": "+12 DMG, +5 DEF, +86 MP, ❄️ Ice RES +8% (Tempered Roll)",
+              "uniqueId": "sapphire_signet_1700000000000_t0rve6",
+              "custom": true,
+              "quality": "Tempered",
+              "itemLevel": 18,
+              "bonusDef": 5,
+              "suffix": "of the Bulwark",
+              "attrSlots": 1,
               "attrs": [
                 {
-                  "k": "mp",
-                  "v": 39,
-                  "q": 0.704
-                },
-                {
-                  "k": "atkSpeed",
-                  "v": 6,
-                  "q": 0.422
+                  "k": "critChance",
+                  "v": 1.5,
+                  "q": 0.167
                 }
               ],
-              "baseName": "Masterwork Hunter's Grips of the Titan",
-              "reforge": "Sharp",
+              "baseName": "Tempered Sapphire Signet of the Bulwark",
+              "reforge": "Godly",
               "reforgeStats": {
-                "bonusDmg": 9,
-                "critChance": 18,
-                "critDmg": 40
+                "bonusDmg": 3,
+                "critChance": 3,
+                "critDmg": 15
               }
             },
             "amount": 1
           },
           false
+        ],
+        [
+          "loot",
+          "p1",
+          {
+            "type": "item",
+            "itemId": "sp_card",
+            "customItemData": {
+              "id": "sp_card_sp_runeknight",
+              "cardId": "sp_runeknight",
+              "type": "sp_card",
+              "slot": "sp",
+              "cls": "warrior",
+              "name": "SP Card: Rune Knight",
+              "rarity": "epic",
+              "upgradeLevel": 0,
+              "spScale": 2,
+              "sellPrice": 1000,
+              "desc": "A scholar-knight whose greatsword is a spell focus. Every blow is carved with runes that echo — each cast replays itself moments later at half strength. Requires Job Lv. 20.",
+              "custom": true
+            },
+            "amount": 1
+          },
+          false
+        ],
+        [
+          "system",
+          "🃏 [Ann] pulled an SP Card [Rune Knight] from the raid bounty!"
         ],
         [
           "p1",
@@ -2216,45 +2236,38 @@
           "p2",
           {
             "type": "item",
-            "itemId": "sapphire_signet",
+            "itemId": "glacier_plate",
             "customItemData": {
-              "id": "sapphire_signet",
-              "name": "Godly Honed Sapphire Signet",
+              "id": "glacier_plate",
+              "name": "Wise Honed Glacier Plate",
               "type": "equipment",
-              "slot": "ring",
-              "iconKey": "ring_sapphire",
+              "slot": "armor",
+              "iconKey": "armor_ice",
               "rarity": "rare",
-              "sellPrice": 117,
-              "bonusMp": 99,
-              "bonusDmg": 14,
+              "sellPrice": 179,
+              "bonusDef": 19,
+              "bonusHp": 147,
               "elementResist": {
-                "ice": 0.08,
-                "holy": 0.09
+                "ice": 0.15,
+                "lightning": 0.12
               },
-              "desc": "+14 DMG, +99 MP, ❄️ Ice RES +8%, ✨ Holy RES +9% (Honed Roll)",
-              "uniqueId": "sapphire_signet_1700000000000_yibiuy",
+              "desc": "+19 DEF, +147 HP, ❄️ Ice RES +15%, ⚡ Lightning RES +12% (Honed Roll)",
+              "uniqueId": "glacier_plate_1700000000000_5rpo6q",
               "custom": true,
               "quality": "Honed",
               "itemLevel": 18,
-              "attrSlots": 2,
-              "attrs": [
-                {
-                  "k": "hp",
-                  "v": 52,
-                  "q": 0.708
-                },
-                {
-                  "k": "moveSpeed",
-                  "v": 0.12,
-                  "q": 0.527
-                }
+              "maxSockets": 1,
+              "sockets": [
+                null
               ],
-              "baseName": "Honed Sapphire Signet",
-              "reforge": "Godly",
+              "brokenSockets": 0,
+              "attrSlots": 0,
+              "attrs": [],
+              "baseName": "Honed Glacier Plate",
+              "reforge": "Wise",
               "reforgeStats": {
-                "bonusDmg": 7,
-                "critChance": 6,
-                "critDmg": 30
+                "bonusMp": 60,
+                "bonusSpeed": 0.2
               }
             },
             "amount": 1
@@ -2276,7 +2289,7 @@
               "name": "SP Card: Cryo Sage",
               "rarity": "epic",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 1000,
               "desc": "Master of the long winter, freezing foes in place before shattering them. Requires Job Lv. 20.",
               "custom": true
@@ -2374,72 +2387,44 @@
           "p4",
           {
             "type": "item",
-            "itemId": "venom_kris",
+            "itemId": "copper_band",
             "customItemData": {
-              "id": "venom_kris",
-              "name": "Odd Honed Venom Fang Kris of the Zephyr",
+              "id": "copper_band",
+              "name": "Silky Honed Copper Band of the Zephyr",
               "type": "equipment",
-              "slot": "weapon",
-              "iconKey": "dagger",
+              "slot": "ring",
+              "iconKey": "ring_copper",
               "rarity": "rare",
-              "sellPrice": 187,
-              "bonusDmg": 29,
-              "bonusAttackSpeed": 0.38,
-              "element": "earth",
-              "desc": "[🌿 Earth], +29 DMG, +0.48 SPD, +38% Atk Spd (Honed Roll)",
-              "cls": "rogue",
-              "reqLevel": 15,
-              "abilityId": "wpn_venom_kris",
-              "uniqueId": "venom_kris_1700000000000_fpqoft",
+              "sellPrice": 41,
+              "bonusDmg": 11,
+              "bonusHp": 95,
+              "desc": "+11 DMG, +95 HP, +0.57 SPD, ⚡ Lightning RES +16% (Honed Roll)",
+              "uniqueId": "copper_band_1700000000000_fpqoft",
               "custom": true,
               "quality": "Honed",
               "itemLevel": 18,
-              "maxSockets": 0,
-              "sockets": [],
-              "brokenSockets": 0,
-              "bonusSpeed": 0.48,
+              "elementResist": {
+                "lightning": 0.16
+              },
+              "bonusSpeed": 0.57,
               "suffix": "of the Zephyr",
-              "attrSlots": 0,
-              "attrs": [],
-              "baseName": "Honed Venom Fang Kris of the Zephyr",
-              "reforge": "Odd",
+              "attrSlots": 1,
+              "attrs": [
+                {
+                  "k": "atkSpeed",
+                  "v": 8,
+                  "q": 0.964
+                }
+              ],
+              "baseName": "Honed Copper Band of the Zephyr",
+              "reforge": "Silky",
               "reforgeStats": {
-                "critChance": 14,
-                "critDmg": 45,
-                "bonusMp": -15
+                "critDmg": 40
               }
             },
             "amount": 1
           },
           false
-        ],
-        [
-          "loot",
-          "p4",
-          {
-            "type": "item",
-            "itemId": "sp_card",
-            "customItemData": {
-              "id": "sp_card_sp_venom_lord",
-              "cardId": "sp_venom_lord",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "rogue",
-              "name": "SP Card: Venom Lord",
-              "rarity": "epic",
-              "upgradeLevel": 0,
-              "spScale": 10,
-              "sellPrice": 1000,
-              "desc": "Master of virulent toxins. Stacks lethal poison, spreads epidemics on kill, and detonates. Requires Job Lv. 20.",
-              "custom": true
-            },
-            "amount": 1
-          },
-          false
-        ],
-        [
-          "system",
-          "🃏 [Di] pulled an SP Card [Venom Lord] from the raid bounty!"
         ],
         [
           "p4",
@@ -2526,75 +2511,43 @@
           "p1",
           {
             "type": "item",
-            "itemId": "sweeping_claymore",
+            "itemId": "woodsman_axe",
             "customItemData": {
-              "id": "sweeping_claymore",
-              "name": "Masterwork Sweeping Claymore of the Zephyr",
+              "id": "woodsman_axe",
+              "name": "Fabled Tempered Woodsman Axe of the Zephyr",
               "type": "equipment",
               "slot": "weapon",
-              "icon": "⚔️",
-              "rarity": "epic",
-              "sellPrice": 195,
-              "bonusDmg": 31,
-              "bonusSwipe": 80,
-              "bonusAttackSpeed": 0.14,
+              "iconKey": "axe",
+              "rarity": "uncommon",
+              "sellPrice": 62,
+              "bonusDmg": 18,
+              "bonusSwipe": 47,
               "element": "earth",
-              "desc": "[🌿 Earth], +31 DMG, +0.3 SPD, +14% Atk Spd, +80% Swipe (Masterwork Roll)",
+              "desc": "[🌿 Earth], +18 DMG, +0.54 SPD, +47% Swipe (Tempered Roll)",
               "cls": "warrior",
-              "reqLevel": 10,
-              "abilityId": "wpn_sweeping_claymore",
-              "uniqueId": "sweeping_claymore_1700000000000_lle1qg",
+              "abilityId": "wpn_woodsman_axe",
+              "uniqueId": "woodsman_axe_1700000000000_tazsh6",
               "custom": true,
-              "quality": "Masterwork",
+              "quality": "Tempered",
               "itemLevel": 18,
-              "maxSockets": 2,
-              "sockets": [
-                null,
-                null
-              ],
+              "maxSockets": 0,
+              "sockets": [],
               "brokenSockets": 0,
-              "bonusSpeed": 0.3,
+              "bonusSpeed": 0.54,
               "suffix": "of the Zephyr",
-              "attrSlots": 1,
-              "attrs": [
-                {
-                  "k": "def",
-                  "v": 6,
-                  "q": 0.513
-                }
-              ]
+              "attrSlots": 0,
+              "attrs": [],
+              "baseName": "Tempered Woodsman Axe of the Zephyr",
+              "reforge": "Fabled",
+              "reforgeStats": {
+                "bonusDmg": 5,
+                "critDmg": 15,
+                "bonusSwipe": 15
+              }
             },
             "amount": 1
           },
           false
-        ],
-        [
-          "loot",
-          "p1",
-          {
-            "type": "item",
-            "itemId": "sp_card",
-            "customItemData": {
-              "id": "sp_card_sp_runeknight",
-              "cardId": "sp_runeknight",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Rune Knight",
-              "rarity": "epic",
-              "upgradeLevel": 0,
-              "spScale": 10,
-              "sellPrice": 1000,
-              "desc": "A scholar-knight whose greatsword is a spell focus. Every blow is carved with runes that echo — each cast replays itself moments later at half strength. Requires Job Lv. 20.",
-              "custom": true
-            },
-            "amount": 1
-          },
-          false
-        ],
-        [
-          "system",
-          "🃏 [Ann] pulled an SP Card [Rune Knight] from the raid bounty!"
         ],
         [
           "p1",
@@ -2681,50 +2634,35 @@
           "p2",
           {
             "type": "item",
-            "itemId": "sweeping_claymore",
+            "itemId": "iron_greaves",
             "customItemData": {
-              "id": "sweeping_claymore",
-              "name": "Spicy Masterwork Sweeping Claymore of Savagery",
+              "id": "iron_greaves",
+              "name": "Masterwork Reinforced Greaves of Savagery",
               "type": "equipment",
-              "slot": "weapon",
-              "icon": "⚔️",
+              "slot": "boots",
+              "icon": "👢",
               "rarity": "epic",
-              "sellPrice": 207,
-              "bonusDmg": 39,
-              "bonusSwipe": 85,
-              "bonusAttackSpeed": 0.14,
-              "element": "earth",
-              "desc": "[🌿 Earth], +39 DMG, +14% Atk Spd, +85% Swipe (Masterwork Roll)",
-              "cls": "warrior",
-              "reqLevel": 10,
-              "abilityId": "wpn_sweeping_claymore",
-              "uniqueId": "sweeping_claymore_1700000000000_jmu9ax",
+              "sellPrice": 66,
+              "bonusDef": 9,
+              "bonusSpeed": 0.43,
+              "desc": "+8 DMG, +9 DEF, +0.43 SPD (Masterwork Roll)",
+              "uniqueId": "iron_greaves_1700000000000_jmu9ax",
               "custom": true,
               "quality": "Masterwork",
               "itemLevel": 18,
-              "maxSockets": 2,
-              "sockets": [
-                null,
-                null
-              ],
+              "maxSockets": 0,
+              "sockets": [],
               "brokenSockets": 0,
+              "bonusDmg": 8,
               "suffix": "of Savagery",
               "attrSlots": 1,
               "attrs": [
                 {
-                  "k": "def",
-                  "v": 7,
-                  "q": 0.617
+                  "k": "mp",
+                  "v": 20,
+                  "q": 0.073
                 }
-              ],
-              "baseName": "Masterwork Sweeping Claymore of Savagery",
-              "reforge": "Spicy",
-              "reforgeStats": {
-                "bonusDmg": 12,
-                "critChance": 6,
-                "critDmg": 55,
-                "bonusAttackSpeed": 0.12
-              }
+              ]
             },
             "amount": 1
           },
@@ -2815,35 +2753,40 @@
           "p4",
           {
             "type": "item",
-            "itemId": "sapphire_signet",
+            "itemId": "emerald_loop",
             "customItemData": {
-              "id": "sapphire_signet",
-              "name": "Masterwork Sapphire Signet of Savagery",
+              "id": "emerald_loop",
+              "name": "Silky Masterwork Emerald Loop of Sweeping Edge",
               "type": "equipment",
               "slot": "ring",
-              "iconKey": "ring_sapphire",
+              "iconKey": "ring_emerald",
               "rarity": "epic",
-              "sellPrice": 181,
-              "bonusMp": 119,
-              "bonusDmg": 22,
+              "sellPrice": 168,
+              "bonusHp": 151,
+              "bonusSpeed": 0.27,
               "elementResist": {
-                "ice": 0.08,
-                "dark": 0.1
+                "earth": 0.08
               },
-              "desc": "+22 DMG, +119 MP, ❄️ Ice RES +8%, 💀 Dark RES +10% (Masterwork Roll)",
-              "uniqueId": "sapphire_signet_1700000000000_sfxv20",
+              "desc": "+151 HP, +0.27 SPD, +25% Swipe, 🌿 Earth RES +8% (Masterwork Roll)",
+              "uniqueId": "emerald_loop_1700000000000_8acus3",
               "custom": true,
               "quality": "Masterwork",
               "itemLevel": 18,
-              "suffix": "of Savagery",
+              "bonusSwipe": 25,
+              "suffix": "of Sweeping Edge",
               "attrSlots": 1,
               "attrs": [
                 {
-                  "k": "moveSpeed",
-                  "v": 0.08,
-                  "q": 0.172
+                  "k": "def",
+                  "v": 8,
+                  "q": 0.916
                 }
-              ]
+              ],
+              "baseName": "Masterwork Emerald Loop of Sweeping Edge",
+              "reforge": "Silky",
+              "reforgeStats": {
+                "critDmg": 70
+              }
             },
             "amount": 1
           },
@@ -2934,57 +2877,39 @@
           "p1",
           {
             "type": "item",
-            "itemId": "plate_cuirass",
+            "itemId": "sapphire_signet",
             "customItemData": {
-              "id": "plate_cuirass",
-              "name": "Ancient Masterwork Gilded Plate Armor of the Gale",
+              "id": "sapphire_signet",
+              "name": "Mythic Sapphire Signet",
               "type": "equipment",
-              "slot": "armor",
-              "icon": "🛡️",
-              "rarity": "epic",
-              "sellPrice": 236,
-              "bonusHp": 183,
-              "bonusDef": 18,
+              "slot": "ring",
+              "iconKey": "ring_sapphire",
+              "rarity": "legendary",
+              "sellPrice": 169,
+              "bonusMp": 144,
+              "bonusDmg": 20,
               "elementResist": {
-                "fire": 0.1
+                "ice": 0.2,
+                "holy": 0.11
               },
-              "desc": "+18 DEF, +183 HP, +22% Atk Spd, 🔥 Fire RES +10% (Masterwork Roll)",
-              "uniqueId": "plate_cuirass_1700000000000_vg72s6",
+              "desc": "+20 DMG, +144 MP, ❄️ Ice RES +20%, ✨ Holy RES +11% (Mythic Roll)",
+              "uniqueId": "sapphire_signet_1700000000000_e6082r",
               "custom": true,
-              "quality": "Masterwork",
+              "quality": "Mythic",
               "itemLevel": 18,
-              "maxSockets": 1,
-              "sockets": [
-                null
-              ],
-              "brokenSockets": 0,
-              "bonusAttackSpeed": 0.22,
-              "suffix": "of the Gale",
-              "attrSlots": 3,
+              "attrSlots": 2,
               "attrs": [
                 {
                   "k": "cdr",
-                  "v": 3,
-                  "q": 0.153
+                  "v": 3.5,
+                  "q": 0.19
                 },
                 {
-                  "k": "moveSpeed",
-                  "v": 0.13,
-                  "q": 0.584
-                },
-                {
-                  "k": "def",
-                  "v": 6,
-                  "q": 0.426
+                  "k": "hpRegen",
+                  "v": 2.1,
+                  "q": 0.039
                 }
-              ],
-              "baseName": "Masterwork Gilded Plate Armor of the Gale",
-              "reforge": "Ancient",
-              "reforgeStats": {
-                "bonusDmg": 12,
-                "critDmg": 38,
-                "bonusDef": 15
-              }
+              ]
             },
             "amount": 1
           },
@@ -3075,42 +3000,67 @@
           "p2",
           {
             "type": "item",
-            "itemId": "ranger_jerkin",
+            "itemId": "glacial_spire",
             "customItemData": {
-              "id": "ranger_jerkin",
-              "name": "Smart Honed Ranger's Jerkin of Sweeping Edge",
+              "id": "glacial_spire",
+              "name": "Tempered Glacial Spire of Savagery",
               "type": "equipment",
-              "slot": "armor",
-              "iconKey": "armor_leather",
-              "rarity": "rare",
-              "sellPrice": 70,
-              "bonusDef": 8,
-              "bonusSpeed": 0.36,
-              "desc": "+8 DEF, +0.36 SPD, +36% Swipe (Honed Roll)",
-              "uniqueId": "ranger_jerkin_1700000000000_ig407g",
+              "slot": "weapon",
+              "icon": "❄️",
+              "rarity": "uncommon",
+              "sellPrice": 177,
+              "bonusDmg": 37,
+              "bonusMp": 83,
+              "element": "ice",
+              "desc": "[❄️ Ice], +37 DMG, +83 MP (Tempered Roll)",
+              "cls": "mage",
+              "reqLevel": 20,
+              "abilityId": "wpn_glacial_spire",
+              "uniqueId": "glacial_spire_1700000000000_pz1jjb",
               "custom": true,
-              "quality": "Honed",
+              "quality": "Tempered",
               "itemLevel": 18,
-              "maxSockets": 1,
+              "maxSockets": 2,
               "sockets": [
+                null,
                 null
               ],
               "brokenSockets": 0,
-              "bonusSwipe": 36,
-              "suffix": "of Sweeping Edge",
+              "suffix": "of Savagery",
               "attrSlots": 0,
-              "attrs": [],
-              "baseName": "Honed Ranger's Jerkin of Sweeping Edge",
-              "reforge": "Smart",
-              "reforgeStats": {
-                "bonusMp": 40,
-                "bonusDef": 10,
-                "bonusHp": 25
-              }
+              "attrs": []
             },
             "amount": 1
           },
           false
+        ],
+        [
+          "loot",
+          "p2",
+          {
+            "type": "item",
+            "itemId": "sp_card",
+            "customItemData": {
+              "id": "sp_card_sp_cryo_sage",
+              "cardId": "sp_cryo_sage",
+              "type": "sp_card",
+              "slot": "sp",
+              "cls": "mage",
+              "name": "SP Card: Cryo Sage",
+              "rarity": "epic",
+              "upgradeLevel": 0,
+              "spScale": 2,
+              "sellPrice": 1000,
+              "desc": "Master of the long winter, freezing foes in place before shattering them. Requires Job Lv. 20.",
+              "custom": true
+            },
+            "amount": 1
+          },
+          false
+        ],
+        [
+          "system",
+          "🃏 [Ben] pulled an SP Card [Cryo Sage] from the raid bounty!"
         ],
         [
           "p2",
@@ -3197,47 +3147,41 @@
           "p4",
           {
             "type": "item",
-            "itemId": "hunters_grips",
+            "itemId": "emerald_loop",
             "customItemData": {
-              "id": "hunters_grips",
-              "name": "Masterwork Hunter's Grips of Sweeping Edge",
+              "id": "emerald_loop",
+              "name": "Pleasant Tempered Emerald Loop of the Gale",
               "type": "equipment",
-              "slot": "gloves",
-              "iconKey": "gloves_hunter",
-              "rarity": "epic",
-              "sellPrice": 168,
-              "bonusDmg": 15,
-              "critChance": 5.5,
-              "desc": "+15 DMG, +42% Swipe, +5.5% Crit (Masterwork Roll)",
-              "uniqueId": "hunters_grips_1700000000000_ys512d",
+              "slot": "ring",
+              "iconKey": "ring_emerald",
+              "rarity": "uncommon",
+              "sellPrice": 132,
+              "bonusHp": 119,
+              "bonusSpeed": 0.21,
+              "elementResist": {
+                "earth": 0.08,
+                "holy": 0.18
+              },
+              "desc": "+119 HP, +0.21 SPD, +22% Atk Spd, 🌿 Earth RES +8%, ✨ Holy RES +18% (Tempered Roll)",
+              "uniqueId": "emerald_loop_1700000000000_0uz14d",
               "custom": true,
-              "quality": "Masterwork",
+              "quality": "Tempered",
               "itemLevel": 18,
-              "maxSockets": 1,
-              "sockets": [
-                null
-              ],
-              "brokenSockets": 0,
-              "bonusSwipe": 42,
-              "suffix": "of Sweeping Edge",
-              "attrSlots": 3,
+              "bonusAttackSpeed": 0.22,
+              "suffix": "of the Gale",
+              "attrSlots": 1,
               "attrs": [
                 {
-                  "k": "dmg",
-                  "v": 6,
-                  "q": 0.379
-                },
-                {
-                  "k": "critChance",
-                  "v": 2.6,
-                  "q": 0.458
-                },
-                {
-                  "k": "atkSpeed",
-                  "v": 5,
-                  "q": 0.283
+                  "k": "hp",
+                  "v": 23,
+                  "q": 0.006
                 }
-              ]
+              ],
+              "baseName": "Tempered Emerald Loop of the Gale",
+              "reforge": "Pleasant",
+              "reforgeStats": {
+                "bonusHp": 25
+              }
             },
             "amount": 1
           },
@@ -3498,7 +3442,7 @@
               "name": "SP Card: Venom Lord",
               "rarity": "epic",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 1000,
               "desc": "Master of virulent toxins. Stacks lethal poison, spreads epidemics on kill, and detonates. Requires Job Lv. 20.",
               "custom": true
@@ -3606,7 +3550,7 @@
               "name": "SP Card: Sentinel",
               "rarity": "epic",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 1000,
               "desc": "The shield that never breaks. A holy bulwark of the king's hall — war cries that stun, fortresses that refuse to fall, a shield ram that scatters packs, and a Bulwark Mist that blinds anything daring to swing at him. Requires Job Lv. 20.",
               "custom": true
@@ -3714,7 +3658,7 @@
               "name": "SP Card: Cryo Sage",
               "rarity": "epic",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 1000,
               "desc": "Master of the long winter, freezing foes in place before shattering them. Requires Job Lv. 20.",
               "custom": true
@@ -3892,48 +3836,36 @@
           "p1",
           {
             "type": "item",
-            "itemId": "leather_tunic",
+            "itemId": "sweeping_claymore",
             "customItemData": {
-              "id": "leather_tunic",
-              "name": "Pure Honed Rogue Leather Armor of the Titan",
+              "id": "sweeping_claymore",
+              "name": "Tempered Sweeping Claymore of Sweeping Edge",
               "type": "equipment",
-              "slot": "armor",
-              "icon": "🥋",
-              "rarity": "rare",
-              "sellPrice": 70,
-              "bonusDef": 8,
-              "bonusSpeed": 0.48,
-              "desc": "+8 DEF, +67 HP, +0.48 SPD, ✨ Holy RES +6% (Honed Roll)",
-              "uniqueId": "leather_tunic_1700000000000_egskt9",
+              "slot": "weapon",
+              "icon": "⚔️",
+              "rarity": "uncommon",
+              "sellPrice": 145,
+              "bonusDmg": 23,
+              "bonusSwipe": 81,
+              "bonusAttackSpeed": 0.1,
+              "element": "earth",
+              "desc": "[🌿 Earth], +23 DMG, +10% Atk Spd, +81% Swipe (Tempered Roll)",
+              "cls": "warrior",
+              "reqLevel": 10,
+              "abilityId": "wpn_sweeping_claymore",
+              "uniqueId": "sweeping_claymore_1700000000000_5zc1w2",
               "custom": true,
-              "quality": "Honed",
+              "quality": "Tempered",
               "itemLevel": 18,
-              "maxSockets": 0,
-              "sockets": [],
-              "brokenSockets": 0,
-              "elementResist": {
-                "holy": 0.06
-              },
-              "bonusHp": 67,
-              "suffix": "of the Titan",
-              "attrSlots": 1,
-              "attrs": [
-                {
-                  "k": "atkSpeed",
-                  "v": 7,
-                  "q": 0.775
-                }
+              "maxSockets": 2,
+              "sockets": [
+                null,
+                null
               ],
-              "baseName": "Honed Rogue Leather Armor of the Titan",
-              "reforge": "Pure",
-              "reforgeStats": {
-                "bonusDmg": 4,
-                "bonusDef": 7,
-                "bonusHp": 35,
-                "bonusSpeed": 0.2,
-                "critChance": 4,
-                "critDmg": 16
-              }
+              "brokenSockets": 0,
+              "suffix": "of Sweeping Edge",
+              "attrSlots": 0,
+              "attrs": []
             },
             "amount": 1
           },
@@ -4024,64 +3956,41 @@
           "p2",
           {
             "type": "item",
-            "itemId": "ruby_signet",
+            "itemId": "horned_helm",
             "customItemData": {
-              "id": "ruby_signet",
-              "name": "Pleasant Tempered Ruby Signet",
+              "id": "horned_helm",
+              "name": "Wise Tempered Horned Viking Helm",
               "type": "equipment",
-              "slot": "ring",
-              "iconKey": "ring_ruby",
+              "slot": "helmet",
+              "iconKey": "horned",
               "rarity": "uncommon",
-              "sellPrice": 105,
-              "bonusDmg": 16,
-              "elementResist": {
-                "fire": 0.08,
-                "holy": 0.08
-              },
-              "desc": "+16 DMG, 🔥 Fire RES +8%, ✨ Holy RES +8% (Tempered Roll)",
-              "uniqueId": "ruby_signet_1700000000000_yw6m68",
+              "sellPrice": 104,
+              "bonusDef": 11,
+              "bonusHp": 111,
+              "bonusDmg": 10,
+              "desc": "+10 DMG, +11 DEF, +111 HP, 💀 Dark RES +9% (Tempered Roll)",
+              "uniqueId": "horned_helm_1700000000000_1gpi8j",
               "custom": true,
               "quality": "Tempered",
               "itemLevel": 18,
+              "maxSockets": 0,
+              "sockets": [],
+              "brokenSockets": 0,
+              "elementResist": {
+                "dark": 0.09
+              },
               "attrSlots": 0,
               "attrs": [],
-              "baseName": "Tempered Ruby Signet",
-              "reforge": "Pleasant",
+              "baseName": "Tempered Horned Viking Helm",
+              "reforge": "Wise",
               "reforgeStats": {
-                "bonusHp": 25
+                "bonusMp": 25,
+                "bonusSpeed": 0.1
               }
             },
             "amount": 1
           },
           false
-        ],
-        [
-          "loot",
-          "p2",
-          {
-            "type": "item",
-            "itemId": "sp_card",
-            "customItemData": {
-              "id": "sp_card_sp_cryo_sage",
-              "cardId": "sp_cryo_sage",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "mage",
-              "name": "SP Card: Cryo Sage",
-              "rarity": "epic",
-              "upgradeLevel": 0,
-              "spScale": 10,
-              "sellPrice": 1000,
-              "desc": "Master of the long winter, freezing foes in place before shattering them. Requires Job Lv. 20.",
-              "custom": true
-            },
-            "amount": 1
-          },
-          false
-        ],
-        [
-          "system",
-          "🃏 [Ben] pulled an SP Card [Cryo Sage] from the raid bounty!"
         ],
         [
           "p2",
@@ -4168,43 +4077,45 @@
           "p4",
           {
             "type": "item",
-            "itemId": "plate_cuirass",
+            "itemId": "leather_gloves",
             "customItemData": {
-              "id": "plate_cuirass",
-              "name": "Honed Gilded Plate Armor of the Titan",
+              "id": "leather_gloves",
+              "name": "Spicy Tempered Leather Gloves of the Bulwark",
               "type": "equipment",
-              "slot": "armor",
-              "icon": "🛡️",
-              "rarity": "rare",
-              "sellPrice": 191,
-              "bonusHp": 178,
-              "bonusDef": 15,
-              "elementResist": {
-                "fire": 0.1,
-                "holy": 0.11
-              },
-              "desc": "+15 DEF, +178 HP, 🔥 Fire RES +10%, ✨ Holy RES +11% (Honed Roll)",
-              "uniqueId": "plate_cuirass_1700000000000_hsqj3g",
+              "slot": "gloves",
+              "iconKey": "gloves",
+              "rarity": "uncommon",
+              "sellPrice": 40,
+              "bonusDmg": 9,
+              "bonusAttackSpeed": 0.04,
+              "desc": "+9 DMG, +6 DEF, +4% Atk Spd (Tempered Roll)",
+              "uniqueId": "leather_gloves_1700000000000_ektk58",
               "custom": true,
-              "quality": "Honed",
+              "quality": "Tempered",
               "itemLevel": 18,
-              "maxSockets": 0,
-              "sockets": [],
+              "maxSockets": 1,
+              "sockets": [
+                null
+              ],
               "brokenSockets": 0,
-              "suffix": "of the Titan",
-              "attrSlots": 2,
+              "bonusDef": 6,
+              "suffix": "of the Bulwark",
+              "attrSlots": 1,
               "attrs": [
                 {
-                  "k": "mp",
-                  "v": 16,
-                  "q": 0.001
-                },
-                {
-                  "k": "def",
-                  "v": 5,
-                  "q": 0.278
+                  "k": "hp",
+                  "v": 43,
+                  "q": 0.546
                 }
-              ]
+              ],
+              "baseName": "Tempered Leather Gloves of the Bulwark",
+              "reforge": "Spicy",
+              "reforgeStats": {
+                "bonusDmg": 3,
+                "critChance": 2,
+                "critDmg": 20,
+                "bonusAttackSpeed": 0.04
+              }
             },
             "amount": 1
           },
@@ -4375,43 +4286,45 @@
           "p2",
           {
             "type": "item",
-            "itemId": "leather_tunic",
+            "itemId": "shadow_daggers",
             "customItemData": {
-              "id": "leather_tunic",
-              "name": "Titanic Tempered Rogue Leather Armor of Savagery",
+              "id": "shadow_daggers",
+              "name": "Fabled Masterwork Obsidian Daggers of the Mystic",
               "type": "equipment",
-              "slot": "armor",
-              "icon": "🥋",
-              "rarity": "uncommon",
-              "sellPrice": 64,
-              "bonusDef": 8,
-              "bonusSpeed": 0.44,
-              "desc": "+11 DMG, +8 DEF, +0.44 SPD, 🌿 Earth RES +14% (Tempered Roll)",
-              "uniqueId": "leather_tunic_1700000000000_7swo8w",
+              "slot": "weapon",
+              "icon": "🔪",
+              "rarity": "epic",
+              "sellPrice": 174,
+              "bonusDmg": 30,
+              "bonusSpeed": 0.71,
+              "bonusAttackSpeed": 0.35,
+              "element": "dark",
+              "desc": "[💀 Dark], +30 DMG, +45 MP, +0.71 SPD, +35% Atk Spd (Masterwork Roll)",
+              "cls": "rogue",
+              "abilityId": "wpn_shadow_daggers",
+              "uniqueId": "shadow_daggers_1700000000000_ihx50c",
               "custom": true,
-              "quality": "Tempered",
+              "quality": "Masterwork",
               "itemLevel": 18,
               "maxSockets": 0,
               "sockets": [],
               "brokenSockets": 0,
-              "elementResist": {
-                "earth": 0.14
-              },
-              "bonusDmg": 11,
-              "suffix": "of Savagery",
+              "bonusMp": 45,
+              "suffix": "of the Mystic",
               "attrSlots": 1,
               "attrs": [
                 {
                   "k": "critChance",
-                  "v": 1.2,
+                  "v": 1.4,
                   "q": 0.067
                 }
               ],
-              "baseName": "Tempered Rogue Leather Armor of Savagery",
-              "reforge": "Titanic",
+              "baseName": "Masterwork Obsidian Daggers of the Mystic",
+              "reforge": "Fabled",
               "reforgeStats": {
-                "bonusHp": 20,
-                "bonusDef": 5
+                "bonusDmg": 18,
+                "critDmg": 40,
+                "bonusSwipe": 35
               }
             },
             "amount": 1
@@ -4513,7 +4426,7 @@
               "name": "SP Card: Venom Lord",
               "rarity": "epic",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 1000,
               "desc": "Master of virulent toxins. Stacks lethal poison, spreads epidemics on kill, and detonates. Requires Job Lv. 20.",
               "custom": true
@@ -4621,7 +4534,7 @@
               "name": "SP Card: Reaver",
               "rarity": "epic",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 1000,
               "desc": "A living bonfire with a greatsword. Pyre Slashes stack long-burning flames, a toggled Flame Stance scours the ground around him, and Firebrand Chain drags the blaze through whole packs. Requires Job Lv. 20.",
               "custom": true
@@ -4729,7 +4642,7 @@
               "name": "SP Card: Cryo Sage",
               "rarity": "epic",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 1000,
               "desc": "Master of the long winter, freezing foes in place before shattering them. Requires Job Lv. 20.",
               "custom": true
@@ -4905,85 +4818,51 @@
           "p3",
           {
             "type": "item",
-            "itemId": "iron_gauntlets",
+            "itemId": "venom_kris",
             "customItemData": {
-              "id": "iron_gauntlets",
-              "name": "Fast Masterwork Iron Gauntlets of the Titan",
+              "id": "venom_kris",
+              "name": "Spicy Honed Venom Fang Kris of the Zephyr",
               "type": "equipment",
-              "slot": "gloves",
-              "iconKey": "gloves_iron",
-              "rarity": "epic",
-              "sellPrice": 69,
-              "bonusDmg": 17,
-              "desc": "+17 DMG, +41 HP, ✨ Holy RES +18% (Masterwork Roll)",
-              "uniqueId": "iron_gauntlets_1700000000000_ji8sll",
+              "slot": "weapon",
+              "iconKey": "dagger",
+              "rarity": "rare",
+              "sellPrice": 178,
+              "bonusDmg": 28,
+              "bonusAttackSpeed": 0.36,
+              "element": "earth",
+              "desc": "[🌿 Earth], +28 DMG, +0.55 SPD, +36% Atk Spd (Honed Roll)",
+              "cls": "rogue",
+              "reqLevel": 15,
+              "abilityId": "wpn_venom_kris",
+              "uniqueId": "venom_kris_1700000000000_zhydw5",
               "custom": true,
-              "quality": "Masterwork",
+              "quality": "Honed",
               "itemLevel": 18,
               "maxSockets": 0,
               "sockets": [],
               "brokenSockets": 0,
-              "elementResist": {
-                "holy": 0.18
-              },
-              "bonusHp": 41,
-              "suffix": "of the Titan",
-              "attrSlots": 3,
+              "bonusSpeed": 0.55,
+              "suffix": "of the Zephyr",
+              "attrSlots": 1,
               "attrs": [
                 {
-                  "k": "critDmg",
-                  "v": 7,
-                  "q": 0.107
-                },
-                {
-                  "k": "hpRegen",
-                  "v": 3.8,
-                  "q": 0.589
-                },
-                {
-                  "k": "mpRegen",
-                  "v": 2.1,
-                  "q": 0.628
+                  "k": "mp",
+                  "v": 19,
+                  "q": 0.101
                 }
               ],
-              "baseName": "Masterwork Iron Gauntlets of the Titan",
-              "reforge": "Fast",
+              "baseName": "Honed Venom Fang Kris of the Zephyr",
+              "reforge": "Spicy",
               "reforgeStats": {
-                "bonusAttackSpeed": 0.32,
-                "bonusSpeed": 0.6
+                "bonusDmg": 7,
+                "critChance": 4,
+                "critDmg": 35,
+                "bonusAttackSpeed": 0.08
               }
             },
             "amount": 1
           },
           false
-        ],
-        [
-          "loot",
-          "p3",
-          {
-            "type": "item",
-            "itemId": "sp_card",
-            "customItemData": {
-              "id": "sp_card_sp_venom_lord",
-              "cardId": "sp_venom_lord",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "rogue",
-              "name": "SP Card: Venom Lord",
-              "rarity": "epic",
-              "upgradeLevel": 0,
-              "spScale": 10,
-              "sellPrice": 1000,
-              "desc": "Master of virulent toxins. Stacks lethal poison, spreads epidemics on kill, and detonates. Requires Job Lv. 20.",
-              "custom": true
-            },
-            "amount": 1
-          },
-          false
-        ],
-        [
-          "system",
-          "🃏 [Cy] pulled an SP Card [Venom Lord] from the raid bounty!"
         ]
       ],
       "state": {

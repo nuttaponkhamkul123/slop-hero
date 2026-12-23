@@ -288,6 +288,10 @@ io.on('connection', (socket: Socket) => {
     gameServer.handleEnhanceItem(socket.id, data);
   });
 
+  socket.on('salvage_item', (data: any) => {
+    gameServer.handleSalvageItem(socket.id, data);
+  });
+
   socket.on('reforge_item', (data: any) => {
     gameServer.handleReforgeItem(socket.id, data);
   });

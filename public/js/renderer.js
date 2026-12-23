@@ -575,6 +575,8 @@ class IsometricRenderer {
       time: 0,
       duration: 0
     };
+    this.hitstopTimer = 0;
+    this._lastHitstopAt = 0;
 
     this.animations = {
       time: 0,
@@ -929,6 +931,14 @@ class IsometricRenderer {
 
   setCameraScreenOffset(offsetX = 0) {
     this.camera.targetScreenOffsetX = offsetX || 0;
+  }
+
+  triggerHitstop(duration = 0.028) {
+    if (window.UX && window.UX.reducedMotion) return;
+    const now = performance.now();
+    if (now - this._lastHitstopAt < 220) return; // avoid stutter during big AoE bursts
+    this._lastHitstopAt = now;
+    this.hitstopTimer = Math.max(this.hitstopTimer, Math.min(0.05, duration));
   }
 
   triggerScreenShake(intensity = 6, duration = 0.16) {
@@ -1594,7 +1604,7 @@ class IsometricRenderer {
   // 'auto' = the card's style for its level (+10 per tier), 'none', 'tier:N' = an earlier style
   // in the card colour, or a skin id = that skin's style and colours at any card level
   wingLookFor(player, card) {
-    const own = Math.max(0, Math.min(10, Math.floor((player.spLevel || 0) / 10)));
+    const own = Math.max(0, Math.min(10, Math.floor((player.spLevel || 0) / 2)));
     const style = player.wingStyle || 'auto';
     if (style === 'none') return null;
     if (style.startsWith('tier:')) {
@@ -1746,7 +1756,7 @@ class IsometricRenderer {
     }
 
     if (wantFront) {
-      // +100: a golden halo over the head
+      // +20: a golden halo over the head
       if (tier >= 10) {
         const hy = y - 49 * s + Math.sin(t * 2) * 1.2 * s;   // just over the big chibi head
         ctx.save();
@@ -6658,12 +6668,7 @@ class IsometricRenderer {
         const ang = Math.atan2(b.y - a.y, b.x - a.x);
         const blur = 1 - seg(0, 0.25);
         if (blur > 0) {
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.strokeStyle = c(pal.light, blur * 0.4);
-          ctx.lineWidth = 10 * z;
-          ctx.stroke();
+          lens({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, ang, Math.hypot(b.x - a.x, b.y - a.y) / 2, 4 * z, pal.light, blur * 0.45);
         }
         const cut = seg(0.25, 0.4), cutA = 1 - seg(0.55, 1);
         if (cut > 0) {
@@ -7419,20 +7424,21 @@ class IsometricRenderer {
       const p1 = toScreen(fx.startX || fx.x, fx.startY || fx.y, 0.4);
       const p2 = toScreen(fx.x, fx.y, 0.4);
 
-      // Deep Ground Void Rift
-      ctx.beginPath();
-      ctx.moveTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
-      ctx.strokeStyle = `rgba(147, 51, 234, ${alpha * 0.85})`;
-      ctx.lineWidth = 14 * z;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
-      ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.98})`;
-      ctx.lineWidth = 3.5 * z;
-      ctx.stroke();
+      // Deep Ground Void Rift (layered crisp dark-fantasy trail instead of flat thick stroke)
+      const dx = p2.x - p1.x, dy = p2.y - p1.y;
+      const dSteps = 10;
+      for (let s = 0; s <= dSteps; s++) {
+        const f = s / dSteps;
+        const sx = Math.round(p1.x + dx * f);
+        const sy = Math.round(p1.y + dy * f);
+        const w = Math.max(2, Math.round((4 + 8 * f) * z));
+        ctx.fillStyle = `rgba(30, 11, 54, ${alpha * 0.55 * f})`;
+        ctx.fillRect(sx - w, sy - Math.round(w * 0.45), w * 2, Math.round(w * 0.9));
+        ctx.fillStyle = `rgba(147, 51, 234, ${alpha * 0.65 * f})`;
+        ctx.fillRect(sx - Math.round(w * 0.65), sy - Math.round(w * 0.25), Math.round(w * 1.3), Math.round(w * 0.5));
+        ctx.fillStyle = `rgba(243, 232, 255, ${alpha * 0.85 * f})`;
+        ctx.fillRect(sx - Math.round(2 * z), sy - Math.round(1.5 * z), Math.max(2, Math.round(4 * z)), Math.max(2, Math.round(3 * z)));
+      }
 
       // 4 Shadow Ninja Afterimages along Dash Vector
       for (let i = 1; i <= 4; i++) {
@@ -7659,39 +7665,48 @@ class IsometricRenderer {
       const p1 = toScreen(fx.startX || fx.x, fx.startY || fx.y, 0.4);
       const p2 = toScreen(fx.x, fx.y, 0.4);
 
-      // Origin: Dimensional Black Hole Implosion
-      const r1 = 24 * z * (1 - progress);
-      ctx.beginPath();
-      ctx.arc(p1.x, p1.y, r1, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(168, 85, 247, ${alpha * 0.9})`;
-      ctx.lineWidth = 3.5 * z;
-      ctx.stroke();
+      // Origin: Stepped Void Implosion Ring (pixel-art cohesive)
+      const r1 = 22 * z * (1 - progress);
+      if (r1 > 2) {
+        ctx.fillStyle = `rgba(168, 85, 247, ${alpha * 0.85})`;
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2 + progress * 3;
+          const px = Math.round(p1.x + Math.cos(a) * r1);
+          const py = Math.round(p1.y + Math.sin(a) * r1 * 0.6);
+          const sz = Math.max(2, Math.round(3 * z));
+          ctx.fillRect(px - sz / 2, py - sz / 2, sz, sz);
+        }
+      }
 
-      // Destination: Violent Cross-Cleave Razor Scythes (X-Slash)
+      // Destination: Tapered Cross-Cleave Razor Scythes (X-Slash)
       const slashLen = 32 * z * easeOut;
-      ctx.beginPath();
-      ctx.moveTo(p2.x - slashLen, p2.y - slashLen * 0.55);
-      ctx.lineTo(p2.x + slashLen, p2.y + slashLen * 0.55);
-      ctx.strokeStyle = `rgba(244, 63, 94, ${alpha * 0.95})`;
-      ctx.lineWidth = 6 * z;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(p2.x + slashLen, p2.y - slashLen * 0.55);
-      ctx.lineTo(p2.x - slashLen, p2.y + slashLen * 0.55);
-      ctx.strokeStyle = `rgba(244, 63, 94, ${alpha * 0.95})`;
-      ctx.lineWidth = 6 * z;
-      ctx.stroke();
-
-      // Sharp Pure White Razor Core
-      ctx.beginPath();
-      ctx.moveTo(p2.x - slashLen * 0.85, p2.y - slashLen * 0.45);
-      ctx.lineTo(p2.x + slashLen * 0.85, p2.y + slashLen * 0.45);
-      ctx.moveTo(p2.x + slashLen * 0.85, p2.y - slashLen * 0.45);
-      ctx.lineTo(p2.x - slashLen * 0.85, p2.y + slashLen * 0.45);
-      ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.98})`;
-      ctx.lineWidth = 2.2 * z;
-      ctx.stroke();
+      const drawTaperSlash = (x0, y0, x1, y1, outerCol, coreCol) => {
+        const segs = 12;
+        for (let i = 0; i <= segs; i++) {
+          const f = i / segs;
+          const t = Math.sin(f * Math.PI);
+          const cx = Math.round(x0 + (x1 - x0) * f);
+          const cy = Math.round(y0 + (y1 - y0) * f);
+          const ow = Math.max(2, Math.round((2 + 5 * t) * z));
+          const cw = Math.max(1, Math.round((1 + 2 * t) * z));
+          ctx.fillStyle = outerCol;
+          ctx.fillRect(cx - ow / 2, cy - ow / 2, ow, ow);
+          ctx.fillStyle = coreCol;
+          ctx.fillRect(cx - cw / 2, cy - cw / 2, cw, cw);
+        }
+      };
+      drawTaperSlash(
+        p2.x - slashLen, p2.y - slashLen * 0.55,
+        p2.x + slashLen, p2.y + slashLen * 0.55,
+        `rgba(244, 63, 94, ${alpha * 0.92})`,
+        `rgba(255, 241, 242, ${alpha * 0.96})`
+      );
+      drawTaperSlash(
+        p2.x + slashLen, p2.y - slashLen * 0.55,
+        p2.x - slashLen, p2.y + slashLen * 0.55,
+        `rgba(244, 63, 94, ${alpha * 0.92})`,
+        `rgba(255, 241, 242, ${alpha * 0.96})`
+      );
 
       // Floating Assassin Execution Eye Sigil above Target
       const eyeY = p2.y - 28 * z;
@@ -8458,20 +8473,19 @@ class IsometricRenderer {
       const p1 = toScreen(fx.startX || fx.x, fx.startY || fx.y, 0.4);
       const p2 = toScreen(fx.x, fx.y, 0.4);
 
-      // Teleport Dash Laser Line
-      ctx.beginPath();
-      ctx.moveTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
-      ctx.strokeStyle = `rgba(168, 85, 247, ${alpha * 0.9})`;
-      ctx.lineWidth = 7 * z;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
-      ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.98})`;
-      ctx.lineWidth = 2.5 * z;
-      ctx.stroke();
+      // Stepped pixel teleport trail (blends with isometric pixel art)
+      const dx = p2.x - p1.x, dy = p2.y - p1.y;
+      const steps = 10;
+      for (let i = 0; i <= steps; i++) {
+        const f = i / steps;
+        const px = Math.round(p1.x + dx * f);
+        const py = Math.round(p1.y + dy * f);
+        const w = Math.max(2, Math.round((2 + 4 * f) * z));
+        ctx.fillStyle = `rgba(168, 85, 247, ${alpha * 0.75 * f})`;
+        ctx.fillRect(px - w, py - Math.round(w * 0.5), w * 2, Math.round(w));
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.9 * f})`;
+        ctx.fillRect(px - Math.max(1, Math.round(1.5 * z)), py - Math.max(1, Math.round(1.5 * z)), Math.max(2, Math.round(3 * z)), Math.max(2, Math.round(3 * z)));
+      }
 
       // Dual Cross-Cleave Razor Scythes at Destination
       const cutSize = 28 * z * easeOut;
@@ -11612,6 +11626,10 @@ class IsometricRenderer {
     this.localPlayerId = localPlayerId;
     this._me = (gameState && gameState.players && gameState.players.find(p => p.id === localPlayerId)) || null;
     if (this._me) this.prewarmHeroSheets(this._me);
+    if (this.hitstopTimer > 0) {
+      this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
+      dt *= 0.15; // crisp brief slow-mo impact frame on crits
+    }
     this.animations.time += dt;
     this.updateCamera(dt);
     // While the zoom is still changing (wheel / pinch) the zoom-keyed caches
@@ -14864,6 +14882,31 @@ class IsometricRenderer {
     ctx.ellipse(screen.x, screen.y, 10 * z, 5 * z, 0, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
     ctx.fill();
+
+    // Rare+ loot beam: crisp stepped pixel-art pillar so drops feel exciting
+    const rarity = (item.customItemData && item.customItemData.rarity) || item.rarity || '';
+    if (rarity === 'rare' || rarity === 'epic' || rarity === 'legendary' || rarity === 'mythic' || rarity === 'divine') {
+      const beamColor = rarity === 'divine' ? '#fef08a'
+        : rarity === 'mythic' ? '#f43f5e'
+        : rarity === 'legendary' ? '#f59e0b'
+        : rarity === 'epic' ? '#c084fc'
+        : '#38bdf8';
+      const beamH = (rarity === 'legendary' || rarity === 'mythic' || rarity === 'divine' ? 92 : rarity === 'epic' ? 72 : 52) * z;
+      const pulse = 0.65 + 0.35 * Math.sin(this.animations.time * 5 + item.x * 2);
+      const bx = Math.round(screen.x);
+      const by = Math.round(screen.y);
+      ctx.save();
+      ctx.fillStyle = beamColor;
+      ctx.globalAlpha = 0.16 * pulse;
+      ctx.fillRect(bx - Math.round(5 * z), by - beamH, Math.round(10 * z), beamH);
+      ctx.globalAlpha = 0.34 * pulse;
+      ctx.fillRect(bx - Math.round(2 * z), by - beamH, Math.round(4 * z), beamH);
+      // Small rising pixel sparkle
+      const sparkY = by - ((this.animations.time * 36 + item.x * 17) % beamH);
+      ctx.globalAlpha = 0.75 * pulse;
+      ctx.fillRect(bx - Math.round(1 * z), Math.round(sparkY), Math.max(2, Math.round(2 * z)), Math.max(2, Math.round(4 * z)));
+      ctx.restore();
+    }
 
     // Item Icon (blinks faster and faster during its last 30s before despawning)
     ctx.save();
@@ -21866,22 +21909,19 @@ class IsometricRenderer {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
 
-          // Outer Abyssal Void Corona
-          ctx.beginPath();
-          ctx.moveTo(p1.x, p1.y);
-          ctx.lineTo(p2.x, p2.y);
-          ctx.strokeStyle = `rgba(147, 51, 234, ${alpha * 0.85})`;
-          ctx.lineWidth = 12 * z;
-          ctx.lineCap = 'round';
-          ctx.stroke();
-
-          // Inner Gleaming Violet Laser Beam
-          ctx.beginPath();
-          ctx.moveTo(p1.x, p1.y);
-          ctx.lineTo(p2.x, p2.y);
-          ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.98})`;
-          ctx.lineWidth = 3.5 * z;
-          ctx.stroke();
+          // Outer Abyssal Void Corona (stepped pixel trail instead of flat round-cap line)
+          const sdx = p2.x - p1.x, sdy = p2.y - p1.y;
+          const sSteps = 12;
+          for (let i = 0; i <= sSteps; i++) {
+            const f = i / sSteps;
+            const px = Math.round(p1.x + sdx * f);
+            const py = Math.round(p1.y + sdy * f);
+            const w = Math.max(3, Math.round((3 + 7 * f) * z));
+            ctx.fillStyle = `rgba(147, 51, 234, ${alpha * 0.65 * f})`;
+            ctx.fillRect(px - w, py - Math.round(w * 0.45), w * 2, Math.round(w * 0.9));
+            ctx.fillStyle = `rgba(245, 208, 254, ${alpha * 0.92 * f})`;
+            ctx.fillRect(px - Math.round(2 * z), py - Math.round(1.5 * z), Math.max(2, Math.round(4 * z)), Math.max(2, Math.round(3 * z)));
+          }
 
           // Void Shockwave Rings at Dash Points
           const r1 = 18 * z * (1.0 - progress);
@@ -22797,16 +22837,24 @@ class IsometricRenderer {
           const end = Isometric.worldToScreen(fx.x, fx.y, 0.4, this.camera, this.viewW, this.viewH);
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.beginPath();
-          ctx.moveTo(start.x, start.y); ctx.lineTo(end.x, end.y);
-          ctx.strokeStyle = `rgba(168, 85, 247, ${alpha * 0.85})`;
-          ctx.lineWidth = 14 * z;
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(start.x, start.y); ctx.lineTo(end.x, end.y);
-          ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.98})`;
-          ctx.lineWidth = 4 * z;
-          ctx.stroke();
+          // Stepped pixel-art arcane beam with pulsing core segments
+          const bx = end.x - start.x, by = end.y - start.y;
+          const bLen = Math.hypot(bx, by) || 1;
+          const bSteps = Math.max(10, Math.min(32, Math.round(bLen / (8 * z))));
+          const pulse = 0.82 + 0.18 * Math.sin(this.animations.time * 40);
+          for (let i = 0; i <= bSteps; i++) {
+            const f = i / bSteps;
+            const px = Math.round(start.x + bx * f);
+            const py = Math.round(start.y + by * f);
+            const outer = Math.max(4, Math.round((8 * pulse + (i % 2) * 3) * z));
+            const core = Math.max(2, Math.round(3.5 * z));
+            ctx.fillStyle = `rgba(126, 34, 206, ${alpha * 0.55})`;
+            ctx.fillRect(px - outer, py - Math.round(outer * 0.65), outer * 2, Math.round(outer * 1.3));
+            ctx.fillStyle = `rgba(192, 132, 252, ${alpha * 0.82})`;
+            ctx.fillRect(px - Math.round(outer * 0.6), py - Math.round(outer * 0.4), Math.round(outer * 1.2), Math.round(outer * 0.8));
+            ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.95})`;
+            ctx.fillRect(px - core, py - Math.round(core * 0.7), core * 2, Math.round(core * 1.4));
+          }
           ctx.restore();
 
         } else if (fx.type === 'time_dilation') {

@@ -4,7 +4,7 @@
     "characterClass": "warrior",
     "level": 1,
     "exp": 0,
-    "expNext": 158,
+    "expNext": 84,
     "skillPoints": 1,
     "skills": {},
     "equippedSkills": {
@@ -100,7 +100,7 @@
     "characterClass": "mage",
     "level": 1,
     "exp": 0,
-    "expNext": 158,
+    "expNext": 84,
     "skillPoints": 1,
     "skills": {},
     "equippedSkills": {
@@ -202,7 +202,7 @@
     "characterClass": "rogue",
     "level": 1,
     "exp": 0,
-    "expNext": 158,
+    "expNext": 84,
     "skillPoints": 1,
     "skills": {},
     "equippedSkills": {
@@ -299,7 +299,7 @@
     "characterClass": "warrior",
     "level": 1,
     "exp": 0,
-    "expNext": 158,
+    "expNext": 84,
     "skillPoints": 1,
     "skills": {},
     "equippedSkills": {
@@ -395,7 +395,7 @@
     "characterClass": "warrior",
     "level": 1,
     "exp": 0,
-    "expNext": 158,
+    "expNext": 84,
     "skillPoints": 1,
     "skills": {},
     "equippedSkills": {
@@ -491,7 +491,7 @@
     "characterClass": "mage",
     "level": 1,
     "exp": 0,
-    "expNext": 158,
+    "expNext": 84,
     "skillPoints": 1,
     "skills": {},
     "equippedSkills": {
@@ -593,7 +593,7 @@
     "characterClass": "rogue",
     "level": 1,
     "exp": 0,
-    "expNext": 158,
+    "expNext": 84,
     "skillPoints": 1,
     "skills": {},
     "equippedSkills": {

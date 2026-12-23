@@ -5039,7 +5039,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 999500,
+        "gold": 996000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -5113,7 +5113,7 @@
             "characterClass": "warrior",
             "jobLevel": 10,
             "level": 50,
-            "gold": 999500,
+            "gold": 996000,
             "hp": 100,
             "maxHp": 100,
             "mp": 50,
@@ -5175,7 +5175,7 @@
             "downgraded": false,
             "level": 1,
             "cost": {
-              "gold": 500,
+              "gold": 4000,
               "fragments": 1
             },
             "item": {
@@ -5202,7 +5202,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 999200,
+        "gold": 951081,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -5240,7 +5240,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 499
+              "count": 494
             },
             {
               "id": "bagcard",
@@ -5272,7 +5272,7 @@
             "characterClass": "warrior",
             "jobLevel": 10,
             "level": 50,
-            "gold": 999200,
+            "gold": 951081,
             "hp": 100,
             "maxHp": 100,
             "mp": 50,
@@ -5310,7 +5310,7 @@
               "items": [
                 {
                   "id": "spirit_fragment",
-                  "count": 499
+                  "count": 494
                 },
                 {
                   "id": "bagcard",
@@ -5334,8 +5334,8 @@
             "downgraded": false,
             "level": 11,
             "cost": {
-              "gold": 800,
-              "fragments": 1
+              "gold": 48919,
+              "fragments": 6
             },
             "item": {
               "id": "bagcard",
@@ -5721,7 +5721,7 @@
             "slot": "sp",
             "cls": "warrior",
             "name": "SP Card: Crusader",
-            "upgradeLevel": 100
+            "upgradeLevel": 20
           }
         },
         "inventory": {
@@ -5750,7 +5750,7 @@
           "sp_enhance_result",
           {
             "ok": false,
-            "message": "Card is already +100!"
+            "message": "Card is already +20!"
           }
         ]
       ]
@@ -5825,7 +5825,7 @@
           "sp_enhance_result",
           {
             "ok": false,
-            "message": "Need 500 Gold!"
+            "message": "Need 4,000 Gold!"
           }
         ]
       ]
@@ -5902,7 +5902,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 999500,
+        "gold": 996000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -5976,7 +5976,7 @@
             "characterClass": "warrior",
             "jobLevel": 10,
             "level": 50,
-            "gold": 999500,
+            "gold": 996000,
             "hp": 100,
             "maxHp": 100,
             "mp": 50,
@@ -6038,7 +6038,7 @@
             "downgraded": false,
             "level": 1,
             "cost": {
-              "gold": 500,
+              "gold": 4000,
               "fragments": 1
             },
             "item": {
@@ -6069,7 +6069,7 @@
       ]
     },
     "enhanceRisky_0": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -6079,7 +6079,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 993368,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -6108,8 +6108,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +54",
-            "upgradeLevel": 54
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 55
           }
         },
         "inventory": {
@@ -6117,7 +6117,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 499
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -6134,105 +6134,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 993368,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +54",
-                "upgradeLevel": 54
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 499
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": false,
-            "downgraded": true,
-            "level": 54,
-            "cost": {
-              "gold": 6632,
-              "fragments": 1
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +54",
-              "upgradeLevel": 54
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceRisky_1": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -6242,7 +6154,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 993368,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -6271,8 +6183,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +56",
-            "upgradeLevel": 56
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 55
           }
         },
         "inventory": {
@@ -6280,7 +6192,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 499
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -6297,105 +6209,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 993368,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +56",
-                "upgradeLevel": 56
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 499
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": true,
-            "downgraded": false,
-            "level": 56,
-            "cost": {
-              "gold": 6632,
-              "fragments": 1
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +56",
-              "upgradeLevel": 56
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceRisky_2": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -6405,7 +6229,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 993368,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -6434,8 +6258,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +54",
-            "upgradeLevel": 54
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 55
           }
         },
         "inventory": {
@@ -6443,7 +6267,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 499
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -6460,105 +6284,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 993368,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +54",
-                "upgradeLevel": 54
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 499
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": false,
-            "downgraded": true,
-            "level": 54,
-            "cost": {
-              "gold": 6632,
-              "fragments": 1
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +54",
-              "upgradeLevel": 54
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceRisky_3": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -6568,7 +6304,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 993368,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -6597,8 +6333,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +56",
-            "upgradeLevel": 56
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 55
           }
         },
         "inventory": {
@@ -6606,7 +6342,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 499
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -6623,105 +6359,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 993368,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +56",
-                "upgradeLevel": 56
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 499
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": true,
-            "downgraded": false,
-            "level": 56,
-            "cost": {
-              "gold": 6632,
-              "fragments": 1
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +56",
-              "upgradeLevel": 56
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceRisky_4": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -6731,7 +6379,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 993368,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -6760,8 +6408,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +56",
-            "upgradeLevel": 56
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 55
           }
         },
         "inventory": {
@@ -6769,7 +6417,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 499
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -6786,105 +6434,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 993368,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +56",
-                "upgradeLevel": 56
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 499
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": true,
-            "downgraded": false,
-            "level": 56,
-            "cost": {
-              "gold": 6632,
-              "fragments": 1
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +56",
-              "upgradeLevel": 56
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceRisky_5": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -6894,7 +6454,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 993368,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -6923,8 +6483,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +56",
-            "upgradeLevel": 56
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 55
           }
         },
         "inventory": {
@@ -6932,7 +6492,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 499
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -6949,105 +6509,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 993368,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +56",
-                "upgradeLevel": 56
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 499
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": true,
-            "downgraded": false,
-            "level": 56,
-            "cost": {
-              "gold": 6632,
-              "fragments": 1
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +56",
-              "upgradeLevel": 56
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceRisky_6": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -7057,7 +6529,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 993368,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -7086,8 +6558,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +54",
-            "upgradeLevel": 54
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 55
           }
         },
         "inventory": {
@@ -7095,7 +6567,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 499
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -7112,105 +6584,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 993368,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +54",
-                "upgradeLevel": 54
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 499
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": false,
-            "downgraded": true,
-            "level": 54,
-            "cost": {
-              "gold": 6632,
-              "fragments": 1
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +54",
-              "upgradeLevel": 54
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceRisky_7": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -7220,7 +6604,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 993368,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -7249,8 +6633,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +56",
-            "upgradeLevel": 56
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 55
           }
         },
         "inventory": {
@@ -7258,7 +6642,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 499
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -7275,105 +6659,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 993368,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +56",
-                "upgradeLevel": 56
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 499
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": true,
-            "downgraded": false,
-            "level": 56,
-            "cost": {
-              "gold": 6632,
-              "fragments": 1
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +56",
-              "upgradeLevel": 56
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceRisky_8": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -7383,7 +6679,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 993368,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -7412,8 +6708,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +54",
-            "upgradeLevel": 54
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 55
           }
         },
         "inventory": {
@@ -7421,7 +6717,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 499
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -7438,105 +6734,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 993368,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +54",
-                "upgradeLevel": 54
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 499
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": false,
-            "downgraded": true,
-            "level": 54,
-            "cost": {
-              "gold": 6632,
-              "fragments": 1
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +54",
-              "upgradeLevel": 54
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceRisky_9": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -7546,7 +6754,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 993368,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -7575,8 +6783,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +54",
-            "upgradeLevel": 54
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 55
           }
         },
         "inventory": {
@@ -7584,7 +6792,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 499
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -7601,105 +6809,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 993368,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +54",
-                "upgradeLevel": 54
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 499
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": false,
-            "downgraded": true,
-            "level": 54,
-            "cost": {
-              "gold": 6632,
-              "fragments": 1
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +54",
-              "upgradeLevel": 54
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceRisky_10": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -7709,7 +6829,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 993368,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -7738,8 +6858,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +54",
-            "upgradeLevel": 54
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 55
           }
         },
         "inventory": {
@@ -7747,7 +6867,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 499
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -7764,105 +6884,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 993368,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +54",
-                "upgradeLevel": 54
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 499
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": false,
-            "downgraded": true,
-            "level": 54,
-            "cost": {
-              "gold": 6632,
-              "fragments": 1
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +54",
-              "upgradeLevel": 54
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceRisky_11": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -7872,7 +6904,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 993368,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -7901,8 +6933,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +54",
-            "upgradeLevel": 54
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 55
           }
         },
         "inventory": {
@@ -7910,7 +6942,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 499
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -7927,105 +6959,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 993368,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +54",
-                "upgradeLevel": 54
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 499
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": false,
-            "downgraded": true,
-            "level": 54,
-            "cost": {
-              "gold": 6632,
-              "fragments": 1
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +54",
-              "upgradeLevel": 54
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceSafeLevel_0": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -8035,7 +6979,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 997952,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -8064,8 +7008,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +31",
-            "upgradeLevel": 31
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 30
           }
         },
         "inventory": {
@@ -8073,7 +7017,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 499
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -8090,105 +7034,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 997952,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +31",
-                "upgradeLevel": 31
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 499
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": true,
-            "downgraded": false,
-            "level": 31,
-            "cost": {
-              "gold": 2048,
-              "fragments": 1
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +31",
-              "upgradeLevel": 31
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceSafeLevel_1": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -8198,7 +7054,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 997952,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -8227,8 +7083,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +31",
-            "upgradeLevel": 31
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 30
           }
         },
         "inventory": {
@@ -8236,7 +7092,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 499
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -8253,105 +7109,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 997952,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +31",
-                "upgradeLevel": 31
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 499
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": true,
-            "downgraded": false,
-            "level": 31,
-            "cost": {
-              "gold": 2048,
-              "fragments": 1
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +31",
-              "upgradeLevel": 31
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceSafeLevel_2": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -8361,7 +7129,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 997952,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -8390,8 +7158,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +31",
-            "upgradeLevel": 31
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 30
           }
         },
         "inventory": {
@@ -8399,7 +7167,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 499
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -8416,105 +7184,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 997952,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +31",
-                "upgradeLevel": 31
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 499
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": true,
-            "downgraded": false,
-            "level": 31,
-            "cost": {
-              "gold": 2048,
-              "fragments": 1
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +31",
-              "upgradeLevel": 31
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceSafeLevel_3": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -8524,7 +7204,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 997952,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -8553,8 +7233,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +31",
-            "upgradeLevel": 31
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 30
           }
         },
         "inventory": {
@@ -8562,7 +7242,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 499
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -8579,105 +7259,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 997952,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +31",
-                "upgradeLevel": 31
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 499
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": true,
-            "downgraded": false,
-            "level": 31,
-            "cost": {
-              "gold": 2048,
-              "fragments": 1
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +31",
-              "upgradeLevel": 31
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceTo70_0": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -8687,7 +7279,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 987194,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -8716,8 +7308,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +68",
-            "upgradeLevel": 68
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 69
           }
         },
         "inventory": {
@@ -8725,7 +7317,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 498
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -8742,105 +7334,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 987194,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +68",
-                "upgradeLevel": 68
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 498
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": false,
-            "downgraded": true,
-            "level": 68,
-            "cost": {
-              "gold": 12806,
-              "fragments": 2
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +68",
-              "upgradeLevel": 68
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceTo70_1": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -8850,7 +7354,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 987194,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -8879,8 +7383,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +68",
-            "upgradeLevel": 68
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 69
           }
         },
         "inventory": {
@@ -8888,7 +7392,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 498
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -8905,105 +7409,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 987194,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +68",
-                "upgradeLevel": 68
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 498
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": false,
-            "downgraded": true,
-            "level": 68,
-            "cost": {
-              "gold": 12806,
-              "fragments": 2
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +68",
-              "upgradeLevel": 68
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceTo70_2": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -9013,7 +7429,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 987194,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -9042,8 +7458,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +70",
-            "upgradeLevel": 70
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 69
           }
         },
         "inventory": {
@@ -9051,7 +7467,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 498
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -9068,109 +7484,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 987194,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +70",
-                "upgradeLevel": 70
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 498
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": true,
-            "downgraded": false,
-            "level": 70,
-            "cost": {
-              "gold": 12806,
-              "fragments": 2
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +70",
-              "upgradeLevel": 70
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
-        ],
-        [
-          "system",
-          "[Hero] enhanced [Crusader] to +70!"
         ]
       ]
     },
     "enhanceTo70_3": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -9180,7 +7504,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 987194,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -9209,8 +7533,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +68",
-            "upgradeLevel": 68
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 69
           }
         },
         "inventory": {
@@ -9218,7 +7542,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 498
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -9235,105 +7559,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 987194,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +68",
-                "upgradeLevel": 68
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 498
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": false,
-            "downgraded": true,
-            "level": 68,
-            "cost": {
-              "gold": 12806,
-              "fragments": 2
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +68",
-              "upgradeLevel": 68
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceTo70_4": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -9343,7 +7579,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 987194,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -9372,8 +7608,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +68",
-            "upgradeLevel": 68
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 69
           }
         },
         "inventory": {
@@ -9381,7 +7617,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 498
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -9398,105 +7634,17 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 987194,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +68",
-                "upgradeLevel": 68
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 498
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": false,
-            "downgraded": true,
-            "level": 68,
-            "cost": {
-              "gold": 12806,
-              "fragments": 2
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +68",
-              "upgradeLevel": 68
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
     },
     "enhanceTo70_5": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -9506,7 +7654,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 987194,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -9535,8 +7683,8 @@
             "type": "sp_card",
             "slot": "sp",
             "cls": "warrior",
-            "name": "SP Card: Crusader +68",
-            "upgradeLevel": 68
+            "name": "SP Card: Crusader",
+            "upgradeLevel": 69
           }
         },
         "inventory": {
@@ -9544,7 +7692,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 498
+              "count": 500
             },
             {
               "id": "bagcard",
@@ -9561,99 +7709,11 @@
       "others": [],
       "log": [
         [
-          "recalc",
-          "h1"
-        ],
-        [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 987194,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader +68",
-                "upgradeLevel": 68
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 498
-                },
-                {
-                  "id": "bagcard",
-                  "cardId": "sp_crusader",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Crusader",
-                  "upgradeLevel": 10
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_enhance_result",
           {
-            "ok": true,
-            "success": false,
-            "downgraded": true,
-            "level": 68,
-            "cost": {
-              "gold": 12806,
-              "fragments": 2
-            },
-            "item": {
-              "id": "sp_card_sp_crusader",
-              "cardId": "sp_crusader",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Crusader +68",
-              "upgradeLevel": 68
-            }
+            "ok": false,
+            "message": "Card is already +20!"
           }
         ]
       ]
@@ -9735,7 +7795,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 995000,
+        "gold": 975000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -9773,7 +7833,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 990
+              "count": 970
             },
             {
               "id": "sp_card_sp_crusader",
@@ -9784,7 +7844,7 @@
               "name": "SP Card: Crusader",
               "rarity": "rare",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 500,
               "desc": "A holy guardian sworn to shield the weak. Bashes foes away, calls down light, shields and heals. Requires Job Lv. 10.",
               "custom": true,
@@ -9811,7 +7871,7 @@
             "characterClass": "warrior",
             "jobLevel": 10,
             "level": 50,
-            "gold": 995000,
+            "gold": 975000,
             "hp": 100,
             "maxHp": 100,
             "mp": 50,
@@ -9849,7 +7909,7 @@
               "items": [
                 {
                   "id": "spirit_fragment",
-                  "count": 990
+                  "count": 970
                 },
                 {
                   "id": "sp_card_sp_crusader",
@@ -9860,7 +7920,7 @@
                   "name": "SP Card: Crusader",
                   "rarity": "rare",
                   "upgradeLevel": 0,
-                  "spScale": 10,
+                  "spScale": 2,
                   "sellPrice": 500,
                   "desc": "A holy guardian sworn to shield the weak. Bashes foes away, calls down light, shields and heals. Requires Job Lv. 10.",
                   "custom": true,
@@ -9885,7 +7945,7 @@
       ]
     },
     "exchangeHighTier": {
-      "result": null,
+      "result": 1,
       "hero": {
         "id": "h1",
         "name": "Hero",
@@ -9895,7 +7955,7 @@
         "characterClass": "warrior",
         "jobLevel": 10,
         "level": 50,
-        "gold": 400000,
+        "gold": 1000000,
         "hp": 100,
         "maxHp": 100,
         "mp": 50,
@@ -9933,22 +7993,7 @@
           "items": [
             {
               "id": "spirit_fragment",
-              "count": 700
-            },
-            {
-              "id": "sp_card_sp_dread_lord",
-              "cardId": "sp_dread_lord",
-              "type": "sp_card",
-              "slot": "sp",
-              "cls": "warrior",
-              "name": "SP Card: Dread Lord",
-              "rarity": "mythic",
-              "upgradeLevel": 0,
-              "spScale": 10,
-              "sellPrice": 2500,
-              "desc": "An undying warlord dragging a colossal black-violet executioner axe. Hits harder as his blood runs low and refuses to die. Requires Job Lv. 50.",
-              "custom": true,
-              "count": 1
+              "count": 1000
             }
           ]
         }
@@ -9956,91 +8001,12 @@
       "others": [],
       "log": [
         [
-          "save",
-          "h1"
-        ],
-        [
-          "h1",
-          "player_updated",
-          {
-            "id": "h1",
-            "name": "Hero",
-            "zone": "town",
-            "x": 5,
-            "y": 5,
-            "characterClass": "warrior",
-            "jobLevel": 10,
-            "level": 50,
-            "gold": 400000,
-            "hp": 100,
-            "maxHp": 100,
-            "mp": 50,
-            "maxMp": 50,
-            "dmg": 100,
-            "spCooldown": 0,
-            "spTransformed": false,
-            "isDead": false,
-            "equippedSkills": {
-              "slot1": "whirlwind",
-              "slot2": "earthshaker",
-              "slot3": "colossus_strike",
-              "dash": "blade_charge",
-              "runes": {
-                "slot1": "none",
-                "slot2": "none",
-                "slot3": "none",
-                "dash": "none"
-              }
-            },
-            "equipment": {
-              "weapon": null,
-              "sp": {
-                "id": "sp_card_sp_crusader",
-                "cardId": "sp_crusader",
-                "type": "sp_card",
-                "slot": "sp",
-                "cls": "warrior",
-                "name": "SP Card: Crusader",
-                "upgradeLevel": 0
-              }
-            },
-            "inventory": {
-              "maxSlots": 150,
-              "items": [
-                {
-                  "id": "spirit_fragment",
-                  "count": 700
-                },
-                {
-                  "id": "sp_card_sp_dread_lord",
-                  "cardId": "sp_dread_lord",
-                  "type": "sp_card",
-                  "slot": "sp",
-                  "cls": "warrior",
-                  "name": "SP Card: Dread Lord",
-                  "rarity": "mythic",
-                  "upgradeLevel": 0,
-                  "spScale": 10,
-                  "sellPrice": 2500,
-                  "desc": "An undying warlord dragging a colossal black-violet executioner axe. Hits harder as his blood runs low and refuses to die. Requires Job Lv. 50.",
-                  "custom": true,
-                  "count": 1
-                }
-              ]
-            }
-          }
-        ],
-        [
           "h1",
           "sp_exchange_result",
           {
-            "ok": true,
-            "cardId": "sp_dread_lord"
+            "ok": false,
+            "message": "Need 2,000,000 Gold!"
           }
-        ],
-        [
-          "system",
-          "[Hero] obtained the SP Card [Dread Lord] from Valka!"
         ]
       ]
     },
@@ -10237,7 +8203,7 @@
           "sp_exchange_result",
           {
             "ok": false,
-            "message": "Need 25 Spirit Fragments!"
+            "message": "Need 75 Spirit Fragments!"
           }
         ]
       ]
@@ -10303,7 +8269,7 @@
           "sp_exchange_result",
           {
             "ok": false,
-            "message": "Need 20,000 Gold!"
+            "message": "Need 80,000 Gold!"
           }
         ]
       ]
@@ -10798,7 +8764,7 @@
               "name": "SP Card: Dragoon",
               "rarity": "rare",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 500,
               "desc": "A storm-knight of the dragon court in gilded plate. His lances become Lightning Rods where they land: the sky strikes them again and again, rods near each other link into crackling fences, and Skyfall Dive overloads every rod at once. Requires Job Lv. 10.",
               "custom": true
@@ -10950,7 +8916,7 @@
               "name": "SP Card: Pyromancer",
               "rarity": "rare",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 500,
               "desc": "A wielder of raw flame. Simple, brutal and very hot. Requires Job Lv. 10.",
               "custom": true
@@ -11938,7 +9904,7 @@
               "name": "SP Card: Pyromancer",
               "rarity": "rare",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 500,
               "desc": "A wielder of raw flame. Simple, brutal and very hot. Requires Job Lv. 10.",
               "custom": true
@@ -12384,7 +10350,7 @@
               "name": "SP Card: Berserker",
               "rarity": "epic",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 1000,
               "desc": "Fury made flesh, wielding twin blood-blades. Burns his own blood in a crimson aura and whirls both swords for as long as his mana lasts. Bloodthirst: basic attacks and Blade Whirl heal 10% of the damage they deal. Requires Job Lv. 20.",
               "custom": true
@@ -13372,7 +11338,7 @@
               "name": "SP Card: Dragoon",
               "rarity": "rare",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 500,
               "desc": "A storm-knight of the dragon court in gilded plate. His lances become Lightning Rods where they land: the sky strikes them again and again, rods near each other link into crackling fences, and Skyfall Dive overloads every rod at once. Requires Job Lv. 10.",
               "custom": true
@@ -13818,7 +11784,7 @@
               "name": "SP Card: Dragoon",
               "rarity": "rare",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 500,
               "desc": "A storm-knight of the dragon court in gilded plate. His lances become Lightning Rods where they land: the sky strikes them again and again, rods near each other link into crackling fences, and Skyfall Dive overloads every rod at once. Requires Job Lv. 10.",
               "custom": true
@@ -14326,7 +12292,7 @@
               "name": "SP Card: Gravelord",
               "rarity": "rare",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 500,
               "desc": "A walking avalanche in rusted plate and lord of the graves. The monsters he kills rise again as his undead minions, striking with his strength; Grave Frenzy drives them into a killing rage, and Corpse Detonation blows them apart in grave fire. Requires Job Lv. 10.",
               "custom": true
@@ -14478,7 +12444,7 @@
               "name": "SP Card: Pyromancer",
               "rarity": "rare",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 500,
               "desc": "A wielder of raw flame. Simple, brutal and very hot. Requires Job Lv. 10.",
               "custom": true
@@ -14986,7 +12952,7 @@
               "name": "SP Card: Pyromancer",
               "rarity": "rare",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 500,
               "desc": "A wielder of raw flame. Simple, brutal and very hot. Requires Job Lv. 10.",
               "custom": true
@@ -15370,7 +13336,7 @@
               "name": "SP Card: Crusader",
               "rarity": "rare",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 500,
               "desc": "A holy guardian sworn to shield the weak. Bashes foes away, calls down light, shields and heals. Requires Job Lv. 10.",
               "custom": true
@@ -15460,7 +13426,7 @@
               "name": "SP Card: Gravelord",
               "rarity": "rare",
               "upgradeLevel": 0,
-              "spScale": 10,
+              "spScale": 2,
               "sellPrice": 500,
               "desc": "A walking avalanche in rusted plate and lord of the graves. The monsters he kills rise again as his undead minions, striking with his strength; Grave Frenzy drives them into a killing rage, and Corpse Detonation blows them apart in grave fire. Requires Job Lv. 10.",
               "custom": true

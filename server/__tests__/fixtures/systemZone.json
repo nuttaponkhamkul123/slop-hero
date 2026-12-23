@@ -7284,7 +7284,7 @@
     },
     "celestial": {
       "count": 387,
-      "hash": "dce9baa23e91998aa7e242f6fa9d20224be5763e",
+      "hash": "5166e3e461478e56722c2aaba570e4e63d7de035",
       "keys": [
         "celestial_mob_909",
         "celestial_mob_910",
@@ -7425,10 +7425,10 @@
     },
     "floor": 8,
     "diff": "nightmare",
-    "dungeonHash": "b7f5b950752eb0361c3cfea7b67ba938d5a96d00",
+    "dungeonHash": "66e46b2d502c4609627f1d01eb65c2c69df9f1f3",
     "mobCount": 197,
     "groundItems": 0,
-    "mobsHash": "cd386e149611df2ab1b7f9b9a3f746526a38cda2"
+    "mobsHash": "35851eb6617091611f96b43182fe59ea460adec1"
   },
   "regen 99 mystery": {
     "log": [

@@ -367,6 +367,40 @@ export class CombatSystem {
     // SP card passive: bonus vs statuses, executes, openers, fighting wounded
     if (player && player.spTransformed) rawDamage = Math.round(rawDamage * this.gs.passiveDamageMult(player, mob));
 
+    // Glass Cannon dungeon mod: heroes deal +40% damage
+    const instForMod = player && player.zone === 'dungeon' && player.dungeonInstanceId
+      ? this.gs.dungeonInstances.get(player.dungeonInstanceId)
+      : null;
+    if (instForMod && Array.isArray(instForMod.mods) && instForMod.mods.includes('glass_cannon')) {
+      rawDamage = Math.round(rawDamage * 1.4);
+    }
+
+    // Momentum killstreak damage bonus (active for 8s after each kill)
+    if (player && (player as any).killStreakUntil > Date.now()) {
+      const sk = (player as any).killStreak || 0;
+      const skBonus = sk >= 35 ? 0.22 : sk >= 20 ? 0.15 : sk >= 10 ? 0.10 : sk >= 5 ? 0.05 : 0;
+      if (skBonus > 0) rawDamage = Math.round(rawDamage * (1 + skBonus));
+    }
+
+    // Elemental status combos (detonators) — makes pairing elements/skills feel explosive
+    let comboTag: { text: string; color: string; aoe?: number } | null = null;
+    if (!isEcho && rawDamage > 0) {
+      if ((atkElement === 'fire' || atkElement === 'lightning') && mob.frozenTimer > 0 && mob.frozenKind !== 'time') {
+        mob.frozenTimer = 0;
+        rawDamage = Math.round(rawDamage * 1.65);
+        comboTag = { text: 'SHATTER!', color: '#67e8f9', aoe: 0.55 };
+      } else if (atkElement === 'lightning' && mob.burnTimer > 0) {
+        mob.burnTimer = 0;
+        rawDamage = Math.round(rawDamage * 1.5);
+        comboTag = { text: 'OVERLOAD!', color: '#facc15', aoe: 0.45 };
+      } else if ((atkElement === 'ice' && mob.burnTimer > 0) || (atkElement === 'fire' && mob.chillTimer > 0)) {
+        if (atkElement === 'ice') mob.burnTimer = Math.max(0, mob.burnTimer - 1.5);
+        else mob.chillTimer = Math.max(0, mob.chillTimer - 1.5);
+        rawDamage = Math.round(rawDamage * 1.3);
+        comboTag = { text: 'MELT!', color: '#fb923c' };
+      }
+    }
+
     // Level Gap Mitigation & Deflection
     let isGlancing = false;
     let isDeflected = false;
@@ -515,6 +549,50 @@ export class CombatSystem {
       crit: !!isCritical
     }, instId);
 
+    // Emit elemental combo callout, visual burst event & splash damage
+    if (comboTag && !isDeflected) {
+      const z = (player && player.zone) || mob.fieldZone;
+      const comboKind = comboTag.text === 'SHATTER!' ? 'shatter' : comboTag.text === 'OVERLOAD!' ? 'overload' : 'melt';
+      this.gs.emitZone(z, 'floating_text', {
+        x: mob.x,
+        y: mob.y - 1.35,
+        text: comboTag.text,
+        color: comboTag.color,
+        size: 19,
+        crit: true
+      }, instId);
+      this.gs.emitZone(z, 'combo_burst', {
+        x: mob.x,
+        y: mob.y,
+        kind: comboKind,
+        color: comboTag.color,
+        r: comboTag.aoe ? 2.6 : 1.4
+      }, instId);
+      if (comboTag.aoe && player) {
+        const mapMobs = this.gs.getMobsMap(z);
+        const blastDmg = Math.max(1, Math.round(damage * comboTag.aoe));
+        for (const other of mapMobs.values()) {
+          if (other === mob || other.state === 'dead') continue;
+          const dx = other.x - mob.x, dy = other.y - mob.y;
+          if (dx * dx + dy * dy <= 2.6 * 2.6) {
+            this.gs.applyDamageToMob(player, other, blastDmg, false, true);
+          }
+        }
+      }
+    }
+
+    // Subtle tactile knockback on crits vs non-boss mobs
+    if (isCritical && !isDeflected && !mob.isBoss && !mob.isRaidBoss && !mob.isMiniboss && player && mob.hp > 0) {
+      const kdx = mob.x - player.x, kdy = mob.y - player.y;
+      const kd = Math.hypot(kdx, kdy) || 1;
+      const nx = mob.x + (kdx / kd) * 0.35;
+      const ny = mob.y + (kdy / kd) * 0.35;
+      if (!this.gs.isColliding(nx, ny, player.zone, 0.35)) {
+        mob.x = nx;
+        mob.y = ny;
+      }
+    }
+
     if (player && player.set4 && !isDeflected) this.gs.applySetOnHit(player, mob, damage);
 
     if (player && player.spTransformed && !isEcho && !isDeflected && damage > 0) this.gs.gainUltCharge(player, ULT_GAIN_HIT);
@@ -586,10 +664,37 @@ export class CombatSystem {
       killerPlayer.inventory.kills++;
       if (killerPlayer.dungeonRun) killerPlayer.dungeonRun.kills = (killerPlayer.dungeonRun.kills || 0) + 1;
 
+      // Momentum killstreak counter (8s decay window between kills)
+      const ksNow = Date.now();
+      const prevStreak = (killerPlayer as any).killStreakUntil > ksNow ? ((killerPlayer as any).killStreak || 0) : 0;
+      const newStreak = prevStreak + 1;
+      (killerPlayer as any).killStreak = newStreak;
+      (killerPlayer as any).killStreakUntil = ksNow + 8000;
+      const kSock = this.gs.io.sockets.sockets.get(killerPlayer.id);
+      if (kSock) {
+        kSock.emit('killstreak', { count: newStreak, durationMs: 8000 });
+      }
+      if (newStreak === 5 || newStreak === 10 || newStreak === 20 || newStreak === 35 || (newStreak > 35 && newStreak % 15 === 0)) {
+        const tierLabel = newStreak >= 35 ? `GODLIKE x${newStreak}!`
+          : newStreak >= 20 ? `UNSTOPPABLE x${newStreak}!`
+          : newStreak >= 10 ? `RAMPAGE x${newStreak}!`
+          : `STREAK x${newStreak}!`;
+        const tierColor = newStreak >= 35 ? '#facc15' : newStreak >= 20 ? '#f43f5e' : newStreak >= 10 ? '#fb923c' : '#38bdf8';
+        this.gs.emitZone(zone, 'floating_text', {
+          x: killerPlayer.x,
+          y: killerPlayer.y - 1.5,
+          text: tierLabel,
+          color: tierColor,
+          size: newStreak >= 20 ? 22 : 18,
+          crit: newStreak >= 20
+        }, instId);
+      }
+      const streakExpMult = newStreak >= 35 ? 1.2 : newStreak >= 20 ? 1.15 : newStreak >= 10 ? 1.1 : newStreak >= 5 ? 1.05 : 1;
+
       // full EXP near your level, much less for monsters far below you; party
       // members nearby on the same map split it (see partyExpSharers)
       const sharers = this.gs.partyExpSharers(killerPlayer);
-      const share = mob.exp * (1 + PARTY_EXP_BONUS * (sharers.length - 1)) / sharers.length;
+      const share = mob.exp * streakExpMult * (1 + PARTY_EXP_BONUS * (sharers.length - 1)) / sharers.length;
       for (const member of sharers) {
         const memberExp = Math.max(1, Math.round(share * levelGapMult(member.level, mob.level)));
         this.gs.awardExp(member, memberExp);
@@ -627,10 +732,25 @@ export class CombatSystem {
             }
           }
         }
+      } else if ((mob as any).isLootGoblin) {
+        this.gs.broadcastSystemMessage(`💰 TREASURE! [${killerPlayer.name}] caught a Loot Goblin!`);
+        const baseGold = Math.max(40, (mob.gold || 50) * 3);
+        for (let g = 0; g < 3; g++) {
+          this.gs.spawnGroundItem(zone, 'gold', 'Gold Coins', mob.x + (Math.random() - 0.5) * 1.4, mob.y + (Math.random() - 0.5) * 1.4, baseGold, null, instId);
+        }
+        const frags = 1 + Math.floor(Math.random() * 3);
+        this.gs.spawnGroundItem(zone, 'item', 'spirit_fragment', mob.x + (Math.random() - 0.5) * 0.8, mob.y + (Math.random() - 0.5) * 0.8, frags, null, instId);
+        if (lucky(0.60)) {
+          const cls = killerPlayer && killerPlayer.characterClass;
+          let gear = ItemFactory.gear(pickGearForLevel(mob.level || 1, { boss: true, cls }), mob.level || 1, true);
+          const reforge = rollSkyblockReforge(gear);
+          if (reforge) gear = applySkyblockReforge(gear, reforge);
+          this.gs.spawnGroundItem(zone, 'item', gear.id, mob.x + (Math.random() - 0.5) * 1.1, mob.y + (Math.random() - 0.5) * 1.1, 1, gear, instId);
+        }
       } else if (mob.isMiniboss) {
         this.gs.broadcastSystemMessage(`⚔️ Miniboss Slain! [${killerPlayer.name}] vanquished [${mob.name}]!`);
         this.gs.spawnGroundItem(zone, 'item', 'spirit_fragment', mob.x, mob.y, 1, null, instId);
-        if (lucky(0.40)) {
+        if (lucky(0.15)) {
           const cls = killerPlayer && killerPlayer.characterClass;
           let gear = ItemFactory.gear(pickGearForLevel(mob.level || 1, { boss: false, cls }), mob.level || 1, false);
           const reforge = rollSkyblockReforge(gear);
@@ -718,6 +838,47 @@ export class CombatSystem {
         const relics = ['ancient_ruby', 'cursed_chalice', 'shadow_essence'];
         const r = relics[Math.floor(Math.random() * relics.length)];
         this.gs.spawnGroundItem(zone, 'item', r, mob.x + (Math.random() - 0.5) * 0.8, mob.y + (Math.random() - 0.5) * 0.8, 1, null, instId);
+      }
+
+      // Roaming Event: 2.5% chance on a normal kill to ambush-spawn a fleeing Loot Goblin (max 1 per zone/instance)
+      if (!isMiniboss && !(mob as any).isLootGoblin && (zone === 'dungeon' || (this.gs.fields && this.gs.fields.has(zone))) && Math.random() < 0.025) {
+        const mapMobs = this.gs.getMobsMap(zone);
+        let hasGoblin = false;
+        for (const m of mapMobs.values()) {
+          if ((m as any).isLootGoblin && m.state !== 'dead') { hasGoblin = true; break; }
+        }
+        if (!hasGoblin) {
+          const gid = `goblin_${this.gs.nextEntityId++}`;
+          const glvl = Math.max(1, mob.level || 1);
+          const ghp = Math.max(120, Math.round((mob.maxHp || 100) * 2.2));
+          const goblin: any = {
+            id: gid,
+            type: 'goblin',
+            name: 'Loot Goblin',
+            level: glvl,
+            x: mob.x + (Math.random() - 0.5) * 1.0,
+            y: mob.y + (Math.random() - 0.5) * 1.0,
+            spawnX: mob.x,
+            spawnY: mob.y,
+            facing: 'S',
+            hp: ghp,
+            maxHp: ghp,
+            dmg: 0,
+            def: mob.def || 0,
+            speed: 3.3,
+            exp: Math.max(20, (mob.exp || 10) * 3),
+            gold: Math.max(40, (mob.gold || 20) * 4),
+            state: 'chase',
+            element: 'neutral',
+            isLootGoblin: true,
+            goblinEscapeTimer: 25,
+            zone: zone === 'dungeon' ? 'dungeon' : mob.zone,
+            fieldZone: mob.fieldZone || zone
+          };
+          mapMobs.set(gid, goblin);
+          this.gs.emitZone(zone, 'floating_text', { x: goblin.x, y: goblin.y - 1.2, text: 'A Loot Goblin appeared!', color: '#facc15', size: 19, crit: true }, instId);
+          this.gs.broadcastSystemMessage(`💰 A Loot Goblin appeared near [${killerPlayer ? killerPlayer.name : 'a hero'}]! Catch it before it escapes!`);
+        }
       }
     }
 

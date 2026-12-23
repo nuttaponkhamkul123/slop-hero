@@ -33,17 +33,16 @@ export function killsPerLevel(level: number): number {
   return interpolate(KILLS_PER_LEVEL, level);
 }
 
-// Hard-grind pace: how many same-level field kills one BASE level really
-// takes. At ~10 kills/min that is Lv 10 in ~0.5 h, Lv 30 ~5 h, Lv 50 ~19 h,
-// Lv 75 ~60 h, Lv 100 ~150 h and the Lv 150 cap ~500 h.
+// Snappy early-to-mid pace: Lv 1-50 is ~3-4x faster so players reach their class
+// kit quickly, while Lv 75-150 still gives a meaningful long-term climb.
 export const LEVEL_KILLS: [number, number][] = [
-  [1, 15],
-  [10, 55],
-  [30, 210],
-  [50, 650],
-  [75, 1300],
-  [100, 3000],
-  [150, 5600]
+  [1, 8],
+  [10, 18],
+  [30, 65],
+  [50, 180],
+  [75, 650],
+  [100, 1800],
+  [150, 4200]
 ];
 
 // EXP needed to go from `level` to `level + 1`
@@ -106,8 +105,8 @@ function baseHpCurve(level?: number): number {
 // genuinely take longer.
 export const ENDGAME_FROM = 70;
 export const ENDGAME_FULL = 90;
-export const ENDGAME_HP_MULT = 5;
-export const ENDGAME_DEF_MULT = 2;
+export const ENDGAME_HP_MULT = 2.6;
+export const ENDGAME_DEF_MULT = 1.45;
 function endgameRamp(level: number | undefined, mult: number): number {
   const lv = level || 1;
   if (lv <= ENDGAME_FROM) return 1;

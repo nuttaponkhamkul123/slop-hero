@@ -7260,23 +7260,22 @@
           "cleared": false,
           "gold": 269,
           "items": [
-            "Masterwork Wayfarer's Treads of the Gale"
+            "Masterwork Berserker Fists"
           ],
           "lootItems": [
             {
-              "id": "wayfarer_treads",
-              "name": "Masterwork Wayfarer's Treads of the Gale",
+              "id": "berserker_fists",
+              "name": "Masterwork Berserker Fists",
               "type": "equipment",
-              "slot": "boots",
-              "iconKey": "boots",
+              "slot": "gloves",
+              "iconKey": "gloves_ember",
               "rarity": "epic",
-              "sellPrice": 237,
-              "classReq": "all",
-              "setId": "wayfarer",
-              "bonusDef": 15,
-              "bonusSpeed": 0.7,
-              "desc": "+15 DEF, +0.7 SPD, +29% Atk Spd, 🌿 Earth RES +9% (Masterwork Roll)",
-              "uniqueId": "wayfarer_treads_1700000000000_il3n8r",
+              "sellPrice": 225,
+              "bonusDmg": 38,
+              "bonusAttackSpeed": 0.15,
+              "bonusSwipe": 30,
+              "desc": "+38 DMG, +15% Atk Spd, +30% Swipe, 🌿 Earth RES +9% (Masterwork Roll)",
+              "uniqueId": "berserker_fists_1700000000000_il3n8r",
               "custom": true,
               "quality": "Masterwork",
               "itemLevel": 45,
@@ -7288,14 +7287,17 @@
               "elementResist": {
                 "earth": 0.09
               },
-              "bonusAttackSpeed": 0.29,
-              "suffix": "of the Gale",
-              "attrSlots": 1,
+              "attrSlots": 2,
               "attrs": [
                 {
-                  "k": "atkSpeed",
-                  "v": 5,
-                  "q": 0.309
+                  "k": "cdr",
+                  "v": 5.7,
+                  "q": 0.903
+                },
+                {
+                  "k": "mp",
+                  "v": 43,
+                  "q": 0.376
                 }
               ],
               "count": 1
@@ -7372,21 +7374,20 @@
           "items": [
             {
               "type": "item",
-              "itemId": "wayfarer_treads",
+              "itemId": "berserker_fists",
               "customItemData": {
-                "id": "wayfarer_treads",
-                "name": "Masterwork Wayfarer's Treads of the Gale",
+                "id": "berserker_fists",
+                "name": "Masterwork Berserker Fists",
                 "type": "equipment",
-                "slot": "boots",
-                "iconKey": "boots",
+                "slot": "gloves",
+                "iconKey": "gloves_ember",
                 "rarity": "epic",
-                "sellPrice": 237,
-                "classReq": "all",
-                "setId": "wayfarer",
-                "bonusDef": 15,
-                "bonusSpeed": 0.7,
-                "desc": "+15 DEF, +0.7 SPD, +29% Atk Spd, 🌿 Earth RES +9% (Masterwork Roll)",
-                "uniqueId": "wayfarer_treads_1700000000000_il3n8r",
+                "sellPrice": 225,
+                "bonusDmg": 38,
+                "bonusAttackSpeed": 0.15,
+                "bonusSwipe": 30,
+                "desc": "+38 DMG, +15% Atk Spd, +30% Swipe, 🌿 Earth RES +9% (Masterwork Roll)",
+                "uniqueId": "berserker_fists_1700000000000_il3n8r",
                 "custom": true,
                 "quality": "Masterwork",
                 "itemLevel": 45,
@@ -7398,14 +7399,17 @@
                 "elementResist": {
                   "earth": 0.09
                 },
-                "bonusAttackSpeed": 0.29,
-                "suffix": "of the Gale",
-                "attrSlots": 1,
+                "attrSlots": 2,
                 "attrs": [
                   {
-                    "k": "atkSpeed",
-                    "v": 5,
-                    "q": 0.309
+                    "k": "cdr",
+                    "v": 5.7,
+                    "q": 0.903
+                  },
+                  {
+                    "k": "mp",
+                    "v": 43,
+                    "q": 0.376
                   }
                 ]
               },
@@ -7486,7 +7490,7 @@
           "gold": 63,
           "items": [
             "Ancient Ruby",
-            "Honed Crimson Warcape"
+            "Masterwork Steel Sabatons of the Titan"
           ],
           "lootItems": [
             {
@@ -7500,35 +7504,33 @@
               "count": 1
             },
             {
-              "id": "crimson_warcape",
-              "name": "Honed Crimson Warcape",
+              "id": "steel_sabatons",
+              "name": "Masterwork Steel Sabatons of the Titan",
               "type": "equipment",
-              "slot": "cape",
-              "iconKey": "cape_red",
-              "rarity": "rare",
-              "sellPrice": 116,
-              "bonusDef": 14,
-              "bonusHp": 226,
-              "bonusDmg": 16,
-              "desc": "+16 DMG, +14 DEF, +226 HP, ⚡ Lightning RES +8% (Honed Roll)",
-              "uniqueId": "crimson_warcape_1700000000000_dg59c0",
+              "slot": "boots",
+              "iconKey": "boots_steel",
+              "rarity": "epic",
+              "sellPrice": 175,
+              "bonusDef": 18,
+              "bonusHp": 257,
+              "desc": "+18 DEF, +257 HP, 🔥 Fire RES +15% (Masterwork Roll)",
+              "uniqueId": "steel_sabatons_1700000000000_4wa3pn",
               "custom": true,
-              "quality": "Honed",
+              "quality": "Masterwork",
               "itemLevel": 33,
-              "maxSockets": 1,
-              "sockets": [
-                null
-              ],
+              "maxSockets": 0,
+              "sockets": [],
               "brokenSockets": 0,
               "elementResist": {
-                "lightning": 0.08
+                "fire": 0.15
               },
+              "suffix": "of the Titan",
               "attrSlots": 1,
               "attrs": [
                 {
-                  "k": "hp",
-                  "v": 71,
-                  "q": 0.804
+                  "k": "mpRegen",
+                  "v": 1.4,
+                  "q": 0.125
                 }
               ],
               "count": 1
@@ -7610,37 +7612,35 @@
             },
             {
               "type": "item",
-              "itemId": "crimson_warcape",
+              "itemId": "steel_sabatons",
               "customItemData": {
-                "id": "crimson_warcape",
-                "name": "Honed Crimson Warcape",
+                "id": "steel_sabatons",
+                "name": "Masterwork Steel Sabatons of the Titan",
                 "type": "equipment",
-                "slot": "cape",
-                "iconKey": "cape_red",
-                "rarity": "rare",
-                "sellPrice": 116,
-                "bonusDef": 14,
-                "bonusHp": 226,
-                "bonusDmg": 16,
-                "desc": "+16 DMG, +14 DEF, +226 HP, ⚡ Lightning RES +8% (Honed Roll)",
-                "uniqueId": "crimson_warcape_1700000000000_dg59c0",
+                "slot": "boots",
+                "iconKey": "boots_steel",
+                "rarity": "epic",
+                "sellPrice": 175,
+                "bonusDef": 18,
+                "bonusHp": 257,
+                "desc": "+18 DEF, +257 HP, 🔥 Fire RES +15% (Masterwork Roll)",
+                "uniqueId": "steel_sabatons_1700000000000_4wa3pn",
                 "custom": true,
-                "quality": "Honed",
+                "quality": "Masterwork",
                 "itemLevel": 33,
-                "maxSockets": 1,
-                "sockets": [
-                  null
-                ],
+                "maxSockets": 0,
+                "sockets": [],
                 "brokenSockets": 0,
                 "elementResist": {
-                  "lightning": 0.08
+                  "fire": 0.15
                 },
+                "suffix": "of the Titan",
                 "attrSlots": 1,
                 "attrs": [
                   {
-                    "k": "hp",
-                    "v": 71,
-                    "q": 0.804
+                    "k": "mpRegen",
+                    "v": 1.4,
+                    "q": 0.125
                   }
                 ]
               },

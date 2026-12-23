@@ -1456,6 +1456,10 @@ class GameServer {
     return this.itemUpgrade.handleEnhanceItem(socketId, data);
   }
 
+  handleSalvageItem(socketId: any, data: any) {
+    return this.itemUpgrade.handleSalvageItem(socketId, data);
+  }
+
   getPotionSlots(player: Player) {
     return this.potions.getPotionSlots(player);
   }

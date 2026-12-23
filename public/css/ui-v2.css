@@ -57,6 +57,35 @@
 .tip-line.reforge span, .tip-line.reforge b { color: var(--lime); }
 .tip-sub { color: var(--gold); font-size: 10px; letter-spacing: 1px; margin: 5px 0 1px; text-transform: uppercase; }
 .tip-flavour { color: var(--steel); font-style: italic; margin-top: 5px; font-size: 11px; }
+/* ---------- Killstreak / Momentum HUD ---------- */
+.killstreak-hud {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 170px;
+  max-width: 210px;
+  padding: 6px 10px;
+  margin-top: 2px;
+  border-color: #38bdf8;
+  background: rgba(15, 23, 42, 0.88);
+  pointer-events: none;
+}
+.killstreak-hud.ks-t2 { border-color: #fb923c; }
+.killstreak-hud.ks-t3 { border-color: #f43f5e; }
+.killstreak-hud.ks-t4 { border-color: #facc15; }
+.ks-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ks-label { font-family: var(--font-display); font-size: 14px; letter-spacing: 1px; color: #38bdf8; }
+.killstreak-hud.ks-t2 .ks-label { color: #fb923c; }
+.killstreak-hud.ks-t3 .ks-label { color: #f43f5e; }
+.killstreak-hud.ks-t4 .ks-label { color: #facc15; }
+.ks-count { font-family: var(--font-display); font-size: 20px; line-height: 1; color: var(--white); }
+.ks-bonus { font-size: 10px; color: var(--steel); letter-spacing: 0.4px; }
+.ks-bar { height: 5px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.3); overflow: hidden; }
+.ks-fill { height: 100%; width: 100%; background: #38bdf8; transition: width 0.08s linear; }
+.killstreak-hud.ks-t2 .ks-fill { background: #fb923c; }
+.killstreak-hud.ks-t3 .ks-fill { background: #f43f5e; }
+.killstreak-hud.ks-t4 .ks-fill { background: #facc15; }
+
 .tip-foot { margin-top: 7px; padding-top: 5px; border-top: 2px dashed var(--night); color: var(--gold); font-size: 11px; }
 .tip-shift-hint { color: var(--cyan, #38bdf8); }
 .game-tooltip.is-comparing { max-width: min(600px, 94vw); padding: 8px; }

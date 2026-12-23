@@ -7,7 +7,10 @@ export const DUNGEON_MODS: Record<string, any> = {
   swift: { id: 'swift', name: 'Swift', icon: '💨', reward: 0.15, desc: 'Monsters move 30% faster.' },
   volatile: { id: 'volatile', name: 'Volatile', icon: '💥', reward: 0.25, desc: 'Monsters burst 1.2s after dying, hitting heroes within 2 tiles for 12% of their Max HP.' },
   shielded: { id: 'shielded', name: 'Shielded Elites', icon: '🛡️', reward: 0.15, desc: 'Elites, minibosses and the boss carry a shield worth 25% of their HP.' },
-  exhausting: { id: 'exhausting', name: 'Exhausting', icon: '⏳', reward: 0.15, desc: 'Your skill cooldowns are 25% longer.' }
+  exhausting: { id: 'exhausting', name: 'Exhausting', icon: '⏳', reward: 0.15, desc: 'Your skill cooldowns are 25% longer.' },
+  glass_cannon: { id: 'glass_cannon', name: 'Glass Cannon', icon: '⚔️', reward: 0.25, desc: 'Heroes deal +40% damage, and monsters deal +40% damage.' },
+  gold_rush: { id: 'gold_rush', name: 'Gold Rush', icon: '🪙', reward: 0.15, desc: 'Monsters drop +80% more gold, but move 20% faster.' },
+  frenzy: { id: 'frenzy', name: 'Blood Frenzy', icon: '🔥', reward: 0.2, desc: 'Monsters have +20% HP and move 15% faster, with higher rewards.' }
 };
 export const MAX_DUNGEON_MODS = 4;
 export const VOLATILE = { delayMs: 1200, radius: 2, hpShare: 0.12 };
@@ -30,10 +33,17 @@ export function applyModsToMob(mob: any, mods: string[]) {
   const reward = 1 + modReward(mods);
   if (has('fortified')) { mob.maxHp = Math.round(mob.maxHp * 1.4); mob.hp = mob.maxHp; }
   if (has('bloodlust')) mob.dmg = Math.round(mob.dmg * 1.25);
+  if (has('glass_cannon')) mob.dmg = Math.round(mob.dmg * 1.4);
   if (has('swift') && mob.speed) mob.speed = Number((mob.speed * 1.3).toFixed(2));
+  if (has('gold_rush') && mob.speed) mob.speed = Number((mob.speed * 1.2).toFixed(2));
+  if (has('frenzy')) {
+    mob.maxHp = Math.round(mob.maxHp * 1.2);
+    mob.hp = mob.maxHp;
+    if (mob.speed) mob.speed = Number((mob.speed * 1.15).toFixed(2));
+  }
   if (has('shielded') && (mob.isBoss || mob.isMiniboss || mob.isCommander)) mob.shield = Math.round(mob.maxHp * 0.25);
   if (mob.exp) mob.exp = Math.round(mob.exp * reward);
-  if (mob.gold) mob.gold = Math.round(mob.gold * reward);
+  if (mob.gold) mob.gold = Math.round(mob.gold * reward * (has('gold_rush') ? 1.8 : 1));
   return mob;
 }
 

@@ -8,7 +8,7 @@ import { enhanceCost, enhanceChance, generateRandomizedGear } from '../items';
 const LEVELS = [1, 2, 5, 10, 20, 50, 99];
 
 test('progression: exp curves', () => {
-  assert.deepEqual(LEVELS.map(expToNext), [158, 317, 1274, 4899, 21296, 238785, 2179847]);
+  assert.deepEqual(LEVELS.map(expToNext), [84, 148, 484, 1603, 6670, 66125, 1304042]);
   assert.deepEqual(LEVELS.map(baseExpCurve), [126, 199, 501, 1247, 3536, 15919, 51671]);
 });
 
@@ -52,10 +52,10 @@ test('elements: resists and clamping', () => {
 
 test('items: enhance cost and chance', () => {
   const lv = [0, 1, 5, 10, 14];
-  assert.deepEqual(lv.map(l => enhanceCost({ rarity: 'common', upgradeLevel: l } as any)), [400, 620, 3579, 32017, 184801]);
-  assert.deepEqual(lv.map(l => enhanceCost({ rarity: 'epic', upgradeLevel: l } as any)), [2000, 3100, 17893, 160084, 924004]);
-  assert.deepEqual(lv.map(l => enhanceCost({ rarity: 'divine', upgradeLevel: l } as any)), [8000, 12400, 71573, 640335, 3696015]);
-  assert.deepEqual([0, 3, 7, 14, 15, 20].map(l => enhanceChance({ upgradeLevel: l } as any)), [1, 0.9, 0.5, 0.1, 0, 0]);
+  assert.deepEqual(lv.map(l => enhanceCost({ rarity: 'common', upgradeLevel: l } as any)), [650, 1040, 6816, 71468, 468374]);
+  assert.deepEqual(lv.map(l => enhanceCost({ rarity: 'epic', upgradeLevel: l } as any)), [3500, 5600, 36700, 384829, 2522016]);
+  assert.deepEqual(lv.map(l => enhanceCost({ rarity: 'divine', upgradeLevel: l } as any)), [14000, 22400, 146801, 1539316, 10088063]);
+  assert.deepEqual([0, 3, 7, 14, 15, 20].map(l => enhanceChance({ upgradeLevel: l } as any)), [1, 0.72, 0.3, 0.05, 0, 0]);
 });
 
 test('items: randomized gear has the expected shape (random values not asserted)', () => {

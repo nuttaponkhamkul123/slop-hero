@@ -1728,7 +1728,7 @@
       }
     },
     "whirlwind slot1 flame ground": {
-      "hash": "bcb5d66b322d85",
+      "hash": "67b090cebc24fc",
       "events": 17,
       "mobHp": 123552,
       "dead": 2,
@@ -2039,7 +2039,7 @@
         "mobs": {
           "m1": {
             "id": "m1",
-            "x": 11,
+            "x": 11.35,
             "y": 10,
             "hp": 4612,
             "maxHp": 5000,
@@ -2609,7 +2609,7 @@
       }
     },
     "whirlwind slot1 frost ground": {
-      "hash": "2ab9df5c32c344",
+      "hash": "738ce44c1a93a0",
       "events": 17,
       "mobHp": 123991,
       "dead": 2,
@@ -2946,8 +2946,8 @@
           },
           "m3": {
             "id": "m3",
-            "x": 9,
-            "y": 9,
+            "x": 8.752512626584709,
+            "y": 8.752512626584709,
             "hp": 4712,
             "maxHp": 5000,
             "def": 5,
@@ -3046,7 +3046,7 @@
       }
     },
     "whirlwind slot1 tempest mob": {
-      "hash": "09ec3a2766af16",
+      "hash": "4d9c019c1e5dbb",
       "events": 17,
       "mobHp": 123964,
       "dead": 2,
@@ -3357,7 +3357,7 @@
         "mobs": {
           "m1": {
             "id": "m1",
-            "x": 11,
+            "x": 11.35,
             "y": 10,
             "hp": 4757,
             "maxHp": 5000,
@@ -3476,7 +3476,7 @@
       }
     },
     "whirlwind slot1 tempest ground": {
-      "hash": "2a59c71972aff5",
+      "hash": "19605bd1fe925a",
       "events": 17,
       "mobHp": 123983,
       "dead": 2,
@@ -3492,7 +3492,7 @@
       }
     },
     "whirlwind slot1 vampiric mob": {
-      "hash": "097eb4ae1a8c50",
+      "hash": "6706a5f41212c0",
       "events": 18,
       "mobHp": 123950,
       "dead": 2,
@@ -3524,7 +3524,7 @@
       }
     },
     "whirlwind slot2 low mana": {
-      "hash": "c4eb9bf2634827",
+      "hash": "8314f4d18dd9bb",
       "events": 17,
       "mobHp": 124062,
       "dead": 2,
@@ -3572,7 +3572,7 @@
       }
     },
     "whirlwind moving, with talents and gear": {
-      "hash": "a67380ed11683e",
+      "hash": "a489c266107e90",
       "events": 18,
       "mobHp": 122840,
       "dead": 2,
@@ -3700,7 +3700,7 @@
       }
     },
     "blade_charge dash frost ground": {
-      "hash": "f9103d53675730",
+      "hash": "c7a7adda23c613",
       "events": 13,
       "mobHp": 124703,
       "dead": 2,
@@ -3812,7 +3812,7 @@
       }
     },
     "blade_charge in a party": {
-      "hash": "cb3e72149d428f",
+      "hash": "2a824fffce3a33",
       "events": 13,
       "mobHp": 124647,
       "dead": 2,
@@ -3908,7 +3908,7 @@
       }
     },
     "shield_slam slot1 flame mob": {
-      "hash": "5c280278ecbc7b",
+      "hash": "e8b48866d83db9",
       "events": 8,
       "mobHp": 124554,
       "dead": 1,
@@ -3924,7 +3924,7 @@
       }
     },
     "shield_slam slot1 flame ground": {
-      "hash": "a0a55d645e208f",
+      "hash": "69cb1408f652cc",
       "events": 8,
       "mobHp": 124575,
       "dead": 1,
@@ -3956,7 +3956,7 @@
       }
     },
     "shield_slam slot1 frost ground": {
-      "hash": "75eb0d582b798a",
+      "hash": "654da3bb697243",
       "events": 8,
       "mobHp": 124709,
       "dead": 1,
@@ -4084,7 +4084,7 @@
       }
     },
     "shield_slam moving, with talents and gear": {
-      "hash": "2ed934bde2635e",
+      "hash": "fea91c1471454d",
       "events": 9,
       "mobHp": 124407,
       "dead": 1,
@@ -4148,7 +4148,7 @@
       }
     },
     "earthshaker slot1 none ground": {
-      "hash": "53c1ca28754d46",
+      "hash": "08e32c558b10b7",
       "events": 17,
       "mobHp": 123733,
       "dead": 2,
@@ -4196,7 +4196,7 @@
       }
     },
     "earthshaker slot1 frost mob": {
-      "hash": "358db45dcdd990",
+      "hash": "a4eb03688dcd34",
       "events": 17,
       "mobHp": 123995,
       "dead": 2,
@@ -4212,7 +4212,7 @@
       }
     },
     "earthshaker slot1 frost ground": {
-      "hash": "c31e59fd96cf82",
+      "hash": "ecc935c5ff9864",
       "events": 17,
       "mobHp": 123832,
       "dead": 2,
@@ -4228,7 +4228,7 @@
       }
     },
     "earthshaker slot1 tempest mob": {
-      "hash": "05af89fa600805",
+      "hash": "10e8eac62fcc0f",
       "events": 17,
       "mobHp": 123744,
       "dead": 2,
@@ -4244,7 +4244,7 @@
       }
     },
     "earthshaker slot1 tempest ground": {
-      "hash": "a50d49d5a5ff3a",
+      "hash": "96a63240ded5c8",
       "events": 17,
       "mobHp": 123736,
       "dead": 2,
@@ -4260,7 +4260,7 @@
       }
     },
     "earthshaker slot1 vampiric mob": {
-      "hash": "5298e187e7f69c",
+      "hash": "b7c9148b5950f2",
       "events": 18,
       "mobHp": 123948,
       "dead": 2,
@@ -4276,7 +4276,7 @@
       }
     },
     "earthshaker slot1 vampiric ground": {
-      "hash": "59cd308cebbb78",
+      "hash": "29be5a8223a037",
       "events": 18,
       "mobHp": 124013,
       "dead": 2,
@@ -4292,7 +4292,7 @@
       }
     },
     "earthshaker slot2 low mana": {
-      "hash": "57220d6004c557",
+      "hash": "a7c41a16926d4d",
       "events": 17,
       "mobHp": 123763,
       "dead": 2,
@@ -4324,7 +4324,7 @@
       }
     },
     "earthshaker in a party": {
-      "hash": "c89b0631786037",
+      "hash": "5aef2a4df79fc7",
       "events": 17,
       "mobHp": 123940,
       "dead": 2,
@@ -4340,7 +4340,7 @@
       }
     },
     "earthshaker moving, with talents and gear": {
-      "hash": "d3aa0e76d70581",
+      "hash": "bb9ce7d7b986ae",
       "events": 18,
       "mobHp": 122557,
       "dead": 2,
@@ -4900,7 +4900,7 @@
       }
     },
     "war_stomp slot1 none mob": {
-      "hash": "c0d9126a5aae8f",
+      "hash": "b46a1011937a42",
       "events": 19,
       "mobHp": 123815,
       "dead": 2,
@@ -4916,7 +4916,7 @@
       }
     },
     "war_stomp slot1 none ground": {
-      "hash": "8bbedfc6aaf7f4",
+      "hash": "0c31318fb13c47",
       "events": 19,
       "mobHp": 123605,
       "dead": 2,
@@ -4948,7 +4948,7 @@
       }
     },
     "war_stomp slot1 flame ground": {
-      "hash": "ba87514b967b46",
+      "hash": "9e9becdd13c022",
       "events": 19,
       "mobHp": 123491,
       "dead": 2,
@@ -4964,7 +4964,7 @@
       }
     },
     "war_stomp slot1 frost mob": {
-      "hash": "a57df5cd82e96d",
+      "hash": "3492afa423d27b",
       "events": 19,
       "mobHp": 123695,
       "dead": 2,
@@ -4980,7 +4980,7 @@
       }
     },
     "war_stomp slot1 frost ground": {
-      "hash": "c9443b83c2e70f",
+      "hash": "f1e3d3f0667bf0",
       "events": 19,
       "mobHp": 123559,
       "dead": 2,
@@ -5012,7 +5012,7 @@
       }
     },
     "war_stomp slot1 tempest ground": {
-      "hash": "5a10c75bb2df8e",
+      "hash": "6093833bdc8166",
       "events": 19,
       "mobHp": 123492,
       "dead": 2,
@@ -5028,7 +5028,7 @@
       }
     },
     "war_stomp slot1 vampiric mob": {
-      "hash": "e5e26d5f8864df",
+      "hash": "b7cb4326f88e88",
       "events": 20,
       "mobHp": 123679,
       "dead": 2,
@@ -5044,7 +5044,7 @@
       }
     },
     "war_stomp slot1 vampiric ground": {
-      "hash": "2b4e430c1d345e",
+      "hash": "ae33a9015cf063",
       "events": 20,
       "mobHp": 123468,
       "dead": 2,
@@ -5076,7 +5076,7 @@
       }
     },
     "war_stomp alone, no ally": {
-      "hash": "5d30260919f1bf",
+      "hash": "8c7c10b8fc6f30",
       "events": 19,
       "mobHp": 123661,
       "dead": 2,
@@ -5092,7 +5092,7 @@
       }
     },
     "war_stomp in a party": {
-      "hash": "31fa57c00bf3bf",
+      "hash": "55d5e1491e0c8e",
       "events": 19,
       "mobHp": 123681,
       "dead": 2,
@@ -5108,7 +5108,7 @@
       }
     },
     "war_stomp moving, with talents and gear": {
-      "hash": "b7b304a61ff0c5",
+      "hash": "3513a4939acb22",
       "events": 20,
       "mobHp": 122722,
       "dead": 2,
@@ -5140,7 +5140,7 @@
       }
     },
     "colossus_strike slot1 none none": {
-      "hash": "75b5b3f6a8dacb",
+      "hash": "ed0f54ce3dfbb5",
       "events": 16,
       "mobHp": 122806,
       "dead": 2,
@@ -5156,7 +5156,7 @@
       }
     },
     "colossus_strike slot1 none mob": {
-      "hash": "c46e7edf704772",
+      "hash": "933dfcdddb3e4f",
       "events": 17,
       "mobHp": 123213,
       "dead": 2,
@@ -5220,7 +5220,7 @@
       }
     },
     "colossus_strike slot1 frost mob": {
-      "hash": "73d8b802b21d09",
+      "hash": "1397bc01a68231",
       "events": 17,
       "mobHp": 122792,
       "dead": 2,
@@ -5252,7 +5252,7 @@
       }
     },
     "colossus_strike slot1 tempest mob": {
-      "hash": "42af7726525860",
+      "hash": "62c9a3ad3d23cb",
       "events": 17,
       "mobHp": 122493,
       "dead": 2,
@@ -5332,7 +5332,7 @@
       }
     },
     "colossus_strike alone, no ally": {
-      "hash": "4276cad3c760c4",
+      "hash": "b873760d05a1d6",
       "events": 17,
       "mobHp": 123184,
       "dead": 2,
@@ -5348,7 +5348,7 @@
       }
     },
     "colossus_strike in a party": {
-      "hash": "e157e973847c6f",
+      "hash": "a560810ccee678",
       "events": 17,
       "mobHp": 122714,
       "dead": 2,
@@ -5364,7 +5364,7 @@
       }
     },
     "colossus_strike moving, with talents and gear": {
-      "hash": "08ca0e637ef393",
+      "hash": "3b19317b3e5e31",
       "events": 18,
       "mobHp": 120850,
       "dead": 2,
@@ -5396,7 +5396,7 @@
       }
     },
     "dragon_roar slot1 none none": {
-      "hash": "b09807901e4dd0",
+      "hash": "1cdde509969ddd",
       "events": 20,
       "mobHp": 122943,
       "dead": 2,
@@ -5444,7 +5444,7 @@
       }
     },
     "dragon_roar slot1 flame mob": {
-      "hash": "e87e08847d983e",
+      "hash": "4a76ce6a5eca11",
       "events": 21,
       "mobHp": 122463,
       "dead": 2,
@@ -5460,7 +5460,7 @@
       }
     },
     "dragon_roar slot1 flame ground": {
-      "hash": "1333932c3ec2a5",
+      "hash": "f97947656b5e16",
       "events": 21,
       "mobHp": 122516,
       "dead": 2,
@@ -5476,7 +5476,7 @@
       }
     },
     "dragon_roar slot1 frost mob": {
-      "hash": "986a0563beb7cd",
+      "hash": "f7f7311b7f0c2d",
       "events": 21,
       "mobHp": 122866,
       "dead": 2,
@@ -5492,7 +5492,7 @@
       }
     },
     "dragon_roar slot1 frost ground": {
-      "hash": "a32085a68a0260",
+      "hash": "5ac970b2c339ee",
       "events": 21,
       "mobHp": 122968,
       "dead": 2,
@@ -5508,7 +5508,7 @@
       }
     },
     "dragon_roar slot1 tempest mob": {
-      "hash": "fe5e2fe45a0649",
+      "hash": "57f72a6f7b2869",
       "events": 21,
       "mobHp": 122581,
       "dead": 2,
@@ -5588,7 +5588,7 @@
       }
     },
     "dragon_roar alone, no ally": {
-      "hash": "0b2655d9108bdd",
+      "hash": "ecf03f68c5fb3b",
       "events": 21,
       "mobHp": 123001,
       "dead": 2,
@@ -5604,7 +5604,7 @@
       }
     },
     "dragon_roar in a party": {
-      "hash": "b7211ae8b7dd0c",
+      "hash": "372fce665ac879",
       "events": 21,
       "mobHp": 123118,
       "dead": 2,
@@ -5620,7 +5620,7 @@
       }
     },
     "dragon_roar moving, with talents and gear": {
-      "hash": "394256d52ad9fc",
+      "hash": "b1abd6e95fde38",
       "events": 21,
       "mobHp": 122026,
       "dead": 2,
@@ -5668,7 +5668,7 @@
       }
     },
     "meteor_dive slot1 none mob": {
-      "hash": "87df67e9da80ec",
+      "hash": "ce349136fdcd9d",
       "events": 19,
       "mobHp": 123058,
       "dead": 2,
@@ -5716,7 +5716,7 @@
       }
     },
     "meteor_dive slot1 flame ground": {
-      "hash": "f1b88fa6d4bb2c",
+      "hash": "c7e20a41834339",
       "events": 13,
       "mobHp": 123754,
       "dead": 2,
@@ -5732,7 +5732,7 @@
       }
     },
     "meteor_dive slot1 frost mob": {
-      "hash": "e5d221dbb58994",
+      "hash": "3fe195cb041179",
       "events": 19,
       "mobHp": 122893,
       "dead": 2,
@@ -5748,7 +5748,7 @@
       }
     },
     "meteor_dive slot1 frost ground": {
-      "hash": "a46c9e73ce6442",
+      "hash": "0eda94c1333c4f",
       "events": 13,
       "mobHp": 123850,
       "dead": 2,
@@ -5780,7 +5780,7 @@
       }
     },
     "meteor_dive slot1 tempest ground": {
-      "hash": "f4fba152874539",
+      "hash": "7a53238274c5a0",
       "events": 13,
       "mobHp": 123774,
       "dead": 2,
@@ -5812,7 +5812,7 @@
       }
     },
     "meteor_dive slot1 vampiric ground": {
-      "hash": "3606c99dfa1dbc",
+      "hash": "208488c604396d",
       "events": 14,
       "mobHp": 123989,
       "dead": 2,
@@ -5844,7 +5844,7 @@
       }
     },
     "meteor_dive alone, no ally": {
-      "hash": "09fd78699ac7fd",
+      "hash": "27593b9cd8592a",
       "events": 19,
       "mobHp": 122956,
       "dead": 2,
@@ -5876,7 +5876,7 @@
       }
     },
     "meteor_dive moving, with talents and gear": {
-      "hash": "62871f2f25c380",
+      "hash": "cb5e5e6b020b7a",
       "events": 18,
       "mobHp": 121271,
       "dead": 2,
@@ -5908,7 +5908,7 @@
       }
     },
     "bladestorm_frenzy slot1 none none": {
-      "hash": "5cfce34f974b57",
+      "hash": "30f3a53ba938eb",
       "events": 18,
       "mobHp": 122784,
       "dead": 2,
@@ -5940,7 +5940,7 @@
       }
     },
     "bladestorm_frenzy slot1 none ground": {
-      "hash": "923bff0f2117b2",
+      "hash": "759b4a337f822c",
       "events": 19,
       "mobHp": 122817,
       "dead": 2,
@@ -5956,7 +5956,7 @@
       }
     },
     "bladestorm_frenzy slot1 flame mob": {
-      "hash": "556cb9993ec35b",
+      "hash": "89f8495b938bd5",
       "events": 19,
       "mobHp": 121813,
       "dead": 2,
@@ -5988,7 +5988,7 @@
       }
     },
     "bladestorm_frenzy slot1 frost mob": {
-      "hash": "447be728a0889b",
+      "hash": "02fed124ddc0af",
       "events": 19,
       "mobHp": 122665,
       "dead": 2,
@@ -6020,7 +6020,7 @@
       }
     },
     "bladestorm_frenzy slot1 tempest mob": {
-      "hash": "7f3dd2de9c55c7",
+      "hash": "2b491c94c94fae",
       "events": 19,
       "mobHp": 122505,
       "dead": 2,
@@ -6036,7 +6036,7 @@
       }
     },
     "bladestorm_frenzy slot1 tempest ground": {
-      "hash": "321a2281315932",
+      "hash": "7dde60792dcbd8",
       "events": 19,
       "mobHp": 122246,
       "dead": 2,
@@ -6052,7 +6052,7 @@
       }
     },
     "bladestorm_frenzy slot1 vampiric mob": {
-      "hash": "8f9226276d7c79",
+      "hash": "2477e232599671",
       "events": 20,
       "mobHp": 122409,
       "dead": 2,
@@ -6068,7 +6068,7 @@
       }
     },
     "bladestorm_frenzy slot1 vampiric ground": {
-      "hash": "7c62fc81e75cd9",
+      "hash": "ef95b4fa04a587",
       "events": 20,
       "mobHp": 122621,
       "dead": 2,
@@ -6116,7 +6116,7 @@
       }
     },
     "bladestorm_frenzy in a party": {
-      "hash": "cab8c9f76c3651",
+      "hash": "38269a1a699177",
       "events": 19,
       "mobHp": 122828,
       "dead": 2,
@@ -6132,7 +6132,7 @@
       }
     },
     "bladestorm_frenzy moving, with talents and gear": {
-      "hash": "728adbbdbd0c5b",
+      "hash": "3a9c993ed45510",
       "events": 20,
       "mobHp": 120648,
       "dead": 2,
@@ -6436,7 +6436,7 @@
       }
     },
     "sundering_cleave slot1 none mob": {
-      "hash": "d916347db7b1f2",
+      "hash": "e6edd5527a9953",
       "events": 17,
       "mobHp": 122931,
       "dead": 2,
@@ -6500,7 +6500,7 @@
       }
     },
     "sundering_cleave slot1 frost mob": {
-      "hash": "2938b86de9eae5",
+      "hash": "9e0b7bc685876f",
       "events": 17,
       "mobHp": 122936,
       "dead": 2,
@@ -6580,7 +6580,7 @@
       }
     },
     "sundering_cleave slot1 vampiric ground": {
-      "hash": "a5c19174bbd9a5",
+      "hash": "8a33c72ccd7fae",
       "events": 18,
       "mobHp": 122841,
       "dead": 2,
@@ -6628,7 +6628,7 @@
       }
     },
     "sundering_cleave in a party": {
-      "hash": "34ac5460f3fc39",
+      "hash": "c6e2978ac3a1fc",
       "events": 17,
       "mobHp": 122776,
       "dead": 2,
@@ -6644,7 +6644,7 @@
       }
     },
     "sundering_cleave moving, with talents and gear": {
-      "hash": "ee796406de42b6",
+      "hash": "3d0a94232b3635",
       "events": 12,
       "mobHp": 122779,
       "dead": 1,
@@ -6692,7 +6692,7 @@
       }
     },
     "ragnarok_slash slot1 none mob": {
-      "hash": "681c9f4ad2b13e",
+      "hash": "53f6c34396fddf",
       "events": 20,
       "mobHp": 121695,
       "dead": 2,
@@ -6708,7 +6708,7 @@
       }
     },
     "ragnarok_slash slot1 none ground": {
-      "hash": "cb68e18748478f",
+      "hash": "a656eaa505666f",
       "events": 20,
       "mobHp": 121756,
       "dead": 2,
@@ -6724,7 +6724,7 @@
       }
     },
     "ragnarok_slash slot1 flame mob": {
-      "hash": "0bc8b45ac92e55",
+      "hash": "1715b71b0eeaed",
       "events": 20,
       "mobHp": 120649,
       "dead": 2,
@@ -6740,7 +6740,7 @@
       }
     },
     "ragnarok_slash slot1 flame ground": {
-      "hash": "1b74b5a93ba87f",
+      "hash": "18cc4755cce631",
       "events": 20,
       "mobHp": 120632,
       "dead": 2,
@@ -6772,7 +6772,7 @@
       }
     },
     "ragnarok_slash slot1 frost ground": {
-      "hash": "f949f6669d42b6",
+      "hash": "a717ffee828559",
       "events": 20,
       "mobHp": 121319,
       "dead": 2,
@@ -6820,7 +6820,7 @@
       }
     },
     "ragnarok_slash slot1 vampiric mob": {
-      "hash": "8af699d7be542a",
+      "hash": "70025376307ae6",
       "events": 21,
       "mobHp": 121761,
       "dead": 2,
@@ -6836,7 +6836,7 @@
       }
     },
     "ragnarok_slash slot1 vampiric ground": {
-      "hash": "8411966f9d35d9",
+      "hash": "ed6fff80e277b7",
       "events": 21,
       "mobHp": 121502,
       "dead": 2,
@@ -6884,7 +6884,7 @@
       }
     },
     "ragnarok_slash in a party": {
-      "hash": "d2a08e00846769",
+      "hash": "954f19745a65ff",
       "events": 20,
       "mobHp": 121366,
       "dead": 2,
@@ -6900,7 +6900,7 @@
       }
     },
     "ragnarok_slash moving, with talents and gear": {
-      "hash": "de78faa38ba9b9",
+      "hash": "5316e96154d7aa",
       "events": 21,
       "mobHp": 118054,
       "dead": 2,
@@ -6932,7 +6932,7 @@
       }
     },
     "firestorm slot1 none none": {
-      "hash": "5f79e126ce3817",
+      "hash": "3822132edf94da",
       "events": 16,
       "mobHp": 123797,
       "dead": 2,
@@ -6948,7 +6948,7 @@
       }
     },
     "firestorm slot1 none mob": {
-      "hash": "218638b783d2b6",
+      "hash": "1198e6536758c2",
       "events": 19,
       "mobHp": 123446,
       "dead": 2,
@@ -6964,7 +6964,7 @@
       }
     },
     "firestorm slot1 none ground": {
-      "hash": "c6ecbbcbb6b168",
+      "hash": "14b476c04ba7cd",
       "events": 11,
       "mobHp": 124498,
       "dead": 2,
@@ -7044,7 +7044,7 @@
       }
     },
     "firestorm slot1 tempest mob": {
-      "hash": "5e08e33bf552f1",
+      "hash": "0e0537a00434f8",
       "events": 19,
       "mobHp": 123402,
       "dead": 2,
@@ -7092,7 +7092,7 @@
       }
     },
     "firestorm slot1 vampiric ground": {
-      "hash": "214edcc1bacebe",
+      "hash": "bff7074851aa06",
       "events": 12,
       "mobHp": 124565,
       "dead": 2,
@@ -7124,7 +7124,7 @@
       }
     },
     "firestorm alone, no ally": {
-      "hash": "90d2efec26c02f",
+      "hash": "7c8dd9742e423d",
       "events": 19,
       "mobHp": 123462,
       "dead": 2,
@@ -7140,7 +7140,7 @@
       }
     },
     "firestorm in a party": {
-      "hash": "e5255131d7c8c9",
+      "hash": "7700ef79fc13c8",
       "events": 19,
       "mobHp": 123524,
       "dead": 2,
@@ -7156,7 +7156,7 @@
       }
     },
     "firestorm moving, with talents and gear": {
-      "hash": "a41deda694e703",
+      "hash": "2b4d64fef4c5b3",
       "events": 18,
       "mobHp": 122731,
       "dead": 2,
@@ -7700,7 +7700,7 @@
       }
     },
     "chain_lightning slot1 none none": {
-      "hash": "1cfd72551d2869",
+      "hash": "ef7b1bc8be04bd",
       "events": 12,
       "mobHp": 123933,
       "dead": 1,
@@ -7716,7 +7716,7 @@
       }
     },
     "chain_lightning slot1 none mob": {
-      "hash": "8c7512ee598906",
+      "hash": "73a284123ad961",
       "events": 13,
       "mobHp": 124107,
       "dead": 1,
@@ -7780,7 +7780,7 @@
       }
     },
     "chain_lightning slot1 frost mob": {
-      "hash": "8d580566e4c224",
+      "hash": "51420e9fd10a69",
       "events": 13,
       "mobHp": 124204,
       "dead": 1,
@@ -7796,7 +7796,7 @@
       }
     },
     "chain_lightning slot1 frost ground": {
-      "hash": "b267b04238b37f",
+      "hash": "fa1155338342ce",
       "events": 13,
       "mobHp": 124080,
       "dead": 1,
@@ -7812,7 +7812,7 @@
       }
     },
     "chain_lightning slot1 tempest mob": {
-      "hash": "78fe40912df4f4",
+      "hash": "ec4cd1febf064f",
       "events": 13,
       "mobHp": 124122,
       "dead": 1,
@@ -7828,7 +7828,7 @@
       }
     },
     "chain_lightning slot1 tempest ground": {
-      "hash": "5fae1ef29ee806",
+      "hash": "d40cfb7add0ded",
       "events": 13,
       "mobHp": 124098,
       "dead": 1,
@@ -7876,7 +7876,7 @@
       }
     },
     "chain_lightning slot2 low mana": {
-      "hash": "59cfdd8ec1c3d0",
+      "hash": "b0c6ca6d12a217",
       "events": 13,
       "mobHp": 123987,
       "dead": 1,
@@ -7892,7 +7892,7 @@
       }
     },
     "chain_lightning alone, no ally": {
-      "hash": "ca8f3b232d7f0d",
+      "hash": "f9b45669e61773",
       "events": 13,
       "mobHp": 123978,
       "dead": 1,
@@ -7924,7 +7924,7 @@
       }
     },
     "chain_lightning moving, with talents and gear": {
-      "hash": "ddb9bf0c4626c4",
+      "hash": "fd4a0cda6f0be4",
       "events": 14,
       "mobHp": 122932,
       "dead": 1,
@@ -8228,7 +8228,7 @@
       }
     },
     "pyroblast slot1 none mob": {
-      "hash": "4916e2e81e2df7",
+      "hash": "fff8620f3aa3b2",
       "events": 13,
       "mobHp": 124096,
       "dead": 2,
@@ -8260,7 +8260,7 @@
       }
     },
     "pyroblast slot1 flame mob": {
-      "hash": "05c8ef2c8e9d8c",
+      "hash": "c1ffb33b5e5800",
       "events": 13,
       "mobHp": 123825,
       "dead": 2,
@@ -8372,7 +8372,7 @@
       }
     },
     "pyroblast slot1 vampiric ground": {
-      "hash": "05cd6966018a43",
+      "hash": "1e389283f5dee5",
       "events": 14,
       "mobHp": 123677,
       "dead": 2,
@@ -8724,7 +8724,7 @@
       }
     },
     "black_hole slot1 none none": {
-      "hash": "545cab44fcfc2f",
+      "hash": "67c9a401d4c531",
       "events": 18,
       "mobHp": 122970,
       "dead": 2,
@@ -8740,7 +8740,7 @@
       }
     },
     "black_hole slot1 none mob": {
-      "hash": "bbaf9ac38091a8",
+      "hash": "1dfc3fa25c1cab",
       "events": 19,
       "mobHp": 122887,
       "dead": 2,
@@ -8804,7 +8804,7 @@
       }
     },
     "black_hole slot1 frost mob": {
-      "hash": "1cf9a18303bd00",
+      "hash": "fae4018e5016d9",
       "events": 19,
       "mobHp": 122830,
       "dead": 2,
@@ -8820,7 +8820,7 @@
       }
     },
     "black_hole slot1 frost ground": {
-      "hash": "6a01d68af6ee11",
+      "hash": "f05db0c23567d8",
       "events": 17,
       "mobHp": 123255,
       "dead": 2,
@@ -8836,7 +8836,7 @@
       }
     },
     "black_hole slot1 tempest mob": {
-      "hash": "079c07ab934851",
+      "hash": "9164df428cd0e9",
       "events": 19,
       "mobHp": 122707,
       "dead": 2,
@@ -8852,7 +8852,7 @@
       }
     },
     "black_hole slot1 tempest ground": {
-      "hash": "89d56b5fc29571",
+      "hash": "800b330b82aeab",
       "events": 17,
       "mobHp": 123008,
       "dead": 2,
@@ -8868,7 +8868,7 @@
       }
     },
     "black_hole slot1 vampiric mob": {
-      "hash": "467f2856871ec1",
+      "hash": "68cfa6191056c5",
       "events": 20,
       "mobHp": 122784,
       "dead": 2,
@@ -8884,7 +8884,7 @@
       }
     },
     "black_hole slot1 vampiric ground": {
-      "hash": "b0691fee69295a",
+      "hash": "b789262a7793b2",
       "events": 18,
       "mobHp": 123143,
       "dead": 2,
@@ -8932,7 +8932,7 @@
       }
     },
     "black_hole in a party": {
-      "hash": "f3c2b389554620",
+      "hash": "88011147f73e31",
       "events": 19,
       "mobHp": 123094,
       "dead": 2,
@@ -8948,7 +8948,7 @@
       }
     },
     "black_hole moving, with talents and gear": {
-      "hash": "403321dacaeac0",
+      "hash": "a5614c1da4243a",
       "events": 20,
       "mobHp": 120902,
       "dead": 2,
@@ -8996,7 +8996,7 @@
       }
     },
     "thunder_storm slot1 none mob": {
-      "hash": "c6195d64b9ced1",
+      "hash": "359ce935928cae",
       "events": 19,
       "mobHp": 122917,
       "dead": 2,
@@ -9012,7 +9012,7 @@
       }
     },
     "thunder_storm slot1 none ground": {
-      "hash": "59abbe1a2ed8b4",
+      "hash": "c82c176e4a3417",
       "events": 17,
       "mobHp": 123333,
       "dead": 2,
@@ -9028,7 +9028,7 @@
       }
     },
     "thunder_storm slot1 flame mob": {
-      "hash": "14740aa53f1b4c",
+      "hash": "3aadd0d8dc24b3",
       "events": 19,
       "mobHp": 122430,
       "dead": 2,
@@ -9044,7 +9044,7 @@
       }
     },
     "thunder_storm slot1 flame ground": {
-      "hash": "2edb4028af2051",
+      "hash": "4ac3c6723c229b",
       "events": 17,
       "mobHp": 122759,
       "dead": 2,
@@ -9060,7 +9060,7 @@
       }
     },
     "thunder_storm slot1 frost mob": {
-      "hash": "0069c014ddbeec",
+      "hash": "4a5a2f6f3ed372",
       "events": 19,
       "mobHp": 122992,
       "dead": 2,
@@ -9092,7 +9092,7 @@
       }
     },
     "thunder_storm slot1 tempest mob": {
-      "hash": "1a1fef89b1647d",
+      "hash": "94c1f1c10bf123",
       "events": 19,
       "mobHp": 122734,
       "dead": 2,
@@ -9108,7 +9108,7 @@
       }
     },
     "thunder_storm slot1 tempest ground": {
-      "hash": "ac677ec2b330dd",
+      "hash": "9088cb4b4cbe39",
       "events": 17,
       "mobHp": 123055,
       "dead": 2,
@@ -9124,7 +9124,7 @@
       }
     },
     "thunder_storm slot1 vampiric mob": {
-      "hash": "dd2b317eff22dc",
+      "hash": "f204c09e28118c",
       "events": 20,
       "mobHp": 122920,
       "dead": 2,
@@ -9188,7 +9188,7 @@
       }
     },
     "thunder_storm in a party": {
-      "hash": "2001c7426ba8a5",
+      "hash": "2cb7b132681698",
       "events": 19,
       "mobHp": 122771,
       "dead": 2,
@@ -9204,7 +9204,7 @@
       }
     },
     "thunder_storm moving, with talents and gear": {
-      "hash": "609f76ff5f7507",
+      "hash": "b3cf1373bbb727",
       "events": 20,
       "mobHp": 120800,
       "dead": 2,
@@ -9316,7 +9316,7 @@
       }
     },
     "glacial_comet slot1 frost mob": {
-      "hash": "f7e7a51015d677",
+      "hash": "77e69b07a55996",
       "events": 19,
       "mobHp": 122830,
       "dead": 2,
@@ -9332,7 +9332,7 @@
       }
     },
     "glacial_comet slot1 frost ground": {
-      "hash": "be992d04eb62dd",
+      "hash": "5bbae5528a5259",
       "events": 15,
       "mobHp": 123197,
       "dead": 2,
@@ -9348,7 +9348,7 @@
       }
     },
     "glacial_comet slot1 tempest mob": {
-      "hash": "7c86e203564ee6",
+      "hash": "80eaac5147e22c",
       "events": 19,
       "mobHp": 122544,
       "dead": 2,
@@ -9380,7 +9380,7 @@
       }
     },
     "glacial_comet slot1 vampiric mob": {
-      "hash": "869e3957cacd9b",
+      "hash": "330c8057ce0459",
       "events": 20,
       "mobHp": 122928,
       "dead": 2,
@@ -9428,7 +9428,7 @@
       }
     },
     "glacial_comet alone, no ally": {
-      "hash": "31cfea6b287dc7",
+      "hash": "35e80cdeadede0",
       "events": 19,
       "mobHp": 122273,
       "dead": 2,
@@ -9460,7 +9460,7 @@
       }
     },
     "glacial_comet moving, with talents and gear": {
-      "hash": "611a13eae164ce",
+      "hash": "fe6ccbf66be97b",
       "events": 18,
       "mobHp": 120615,
       "dead": 2,
@@ -9492,7 +9492,7 @@
       }
     },
     "arcane_hyperbeam slot1 none none": {
-      "hash": "76ec992a603014",
+      "hash": "001d6568736c23",
       "events": 16,
       "mobHp": 122667,
       "dead": 2,
@@ -9540,7 +9540,7 @@
       }
     },
     "arcane_hyperbeam slot1 flame mob": {
-      "hash": "40040d23842c55",
+      "hash": "11b439ded8ffdd",
       "events": 17,
       "mobHp": 122369,
       "dead": 2,
@@ -9572,7 +9572,7 @@
       }
     },
     "arcane_hyperbeam slot1 frost mob": {
-      "hash": "c66d480c71e942",
+      "hash": "5d9d31dda8bb8b",
       "events": 17,
       "mobHp": 123032,
       "dead": 2,
@@ -9620,7 +9620,7 @@
       }
     },
     "arcane_hyperbeam slot1 tempest ground": {
-      "hash": "bb47ee56536091",
+      "hash": "665aa21a5173cf",
       "events": 17,
       "mobHp": 122597,
       "dead": 2,
@@ -9636,7 +9636,7 @@
       }
     },
     "arcane_hyperbeam slot1 vampiric mob": {
-      "hash": "6c2c058cafdf45",
+      "hash": "f5157f75c9117c",
       "events": 18,
       "mobHp": 123107,
       "dead": 2,
@@ -9652,7 +9652,7 @@
       }
     },
     "arcane_hyperbeam slot1 vampiric ground": {
-      "hash": "529ae7d9f1095c",
+      "hash": "066ce90330d5bb",
       "events": 18,
       "mobHp": 122979,
       "dead": 2,
@@ -9700,7 +9700,7 @@
       }
     },
     "arcane_hyperbeam in a party": {
-      "hash": "09f5af2caab3ef",
+      "hash": "13317d24ea240a",
       "events": 17,
       "mobHp": 123128,
       "dead": 2,
@@ -9716,7 +9716,7 @@
       }
     },
     "arcane_hyperbeam moving, with talents and gear": {
-      "hash": "86db18294a2330",
+      "hash": "49fec6969a0594",
       "events": 12,
       "mobHp": 122774,
       "dead": 1,
@@ -10084,7 +10084,7 @@
       }
     },
     "supernova_blast slot1 frost mob": {
-      "hash": "b4afdc55414c40",
+      "hash": "25272273f013c9",
       "events": 19,
       "mobHp": 122205,
       "dead": 2,
@@ -10116,7 +10116,7 @@
       }
     },
     "supernova_blast slot1 tempest mob": {
-      "hash": "0ab77a16643765",
+      "hash": "3c721fe3840f19",
       "events": 19,
       "mobHp": 122063,
       "dead": 2,
@@ -10164,7 +10164,7 @@
       }
     },
     "supernova_blast slot1 vampiric ground": {
-      "hash": "c6505e2a1bc091",
+      "hash": "eee222994fbcd1",
       "events": 18,
       "mobHp": 122033,
       "dead": 2,
@@ -10196,7 +10196,7 @@
       }
     },
     "supernova_blast alone, no ally": {
-      "hash": "5c9c3339b7d9b9",
+      "hash": "780de3b1ee0215",
       "events": 19,
       "mobHp": 122284,
       "dead": 2,
@@ -10212,7 +10212,7 @@
       }
     },
     "supernova_blast in a party": {
-      "hash": "b9dedd63725117",
+      "hash": "36dddaa0edf88f",
       "events": 19,
       "mobHp": 122211,
       "dead": 2,
@@ -10228,7 +10228,7 @@
       }
     },
     "supernova_blast moving, with talents and gear": {
-      "hash": "b547d5773e6086",
+      "hash": "b9dbb223bee214",
       "events": 20,
       "mobHp": 120038,
       "dead": 2,
@@ -10276,7 +10276,7 @@
       }
     },
     "genesis_cataclysm slot1 none mob": {
-      "hash": "5f9455d48cfb34",
+      "hash": "683c33f2be596d",
       "events": 20,
       "mobHp": 121486,
       "dead": 2,
@@ -10292,7 +10292,7 @@
       }
     },
     "genesis_cataclysm slot1 none ground": {
-      "hash": "f728cc5c8d37f8",
+      "hash": "bd120409899afa",
       "events": 20,
       "mobHp": 121418,
       "dead": 2,
@@ -10324,7 +10324,7 @@
       }
     },
     "genesis_cataclysm slot1 flame ground": {
-      "hash": "60e8083146b373",
+      "hash": "7ec0db4915d870",
       "events": 20,
       "mobHp": 120217,
       "dead": 2,
@@ -10340,7 +10340,7 @@
       }
     },
     "genesis_cataclysm slot1 frost mob": {
-      "hash": "04972474f0f82d",
+      "hash": "cc66b943dfd6e4",
       "events": 20,
       "mobHp": 121017,
       "dead": 2,
@@ -10356,7 +10356,7 @@
       }
     },
     "genesis_cataclysm slot1 frost ground": {
-      "hash": "1027f828fddce1",
+      "hash": "92a1150a22acfd",
       "events": 20,
       "mobHp": 121957,
       "dead": 2,
@@ -10372,7 +10372,7 @@
       }
     },
     "genesis_cataclysm slot1 tempest mob": {
-      "hash": "3c8d483fe66533",
+      "hash": "e09a30f7160586",
       "events": 20,
       "mobHp": 120884,
       "dead": 2,
@@ -10388,7 +10388,7 @@
       }
     },
     "genesis_cataclysm slot1 tempest ground": {
-      "hash": "0b47abda05c311",
+      "hash": "69e610c4047caa",
       "events": 20,
       "mobHp": 120734,
       "dead": 2,
@@ -10404,7 +10404,7 @@
       }
     },
     "genesis_cataclysm slot1 vampiric mob": {
-      "hash": "23790b1705eac7",
+      "hash": "80eb06207a7698",
       "events": 21,
       "mobHp": 121474,
       "dead": 2,
@@ -10420,7 +10420,7 @@
       }
     },
     "genesis_cataclysm slot1 vampiric ground": {
-      "hash": "2314b324e7ce1c",
+      "hash": "63747673e01355",
       "events": 21,
       "mobHp": 121514,
       "dead": 2,
@@ -10484,7 +10484,7 @@
       }
     },
     "genesis_cataclysm moving, with talents and gear": {
-      "hash": "c095143806289c",
+      "hash": "2b9272d32d878c",
       "events": 21,
       "mobHp": 116983,
       "dead": 2,
@@ -10516,7 +10516,7 @@
       }
     },
     "fan_of_knives slot1 none none": {
-      "hash": "6294db65d3c5c2",
+      "hash": "a422a0d6d50ff9",
       "events": 16,
       "mobHp": 123545,
       "dead": 2,
@@ -10532,7 +10532,7 @@
       }
     },
     "fan_of_knives slot1 none mob": {
-      "hash": "d15c3256f720f8",
+      "hash": "e425aa6232d593",
       "events": 17,
       "mobHp": 123703,
       "dead": 2,
@@ -10548,7 +10548,7 @@
       }
     },
     "fan_of_knives slot1 none ground": {
-      "hash": "79defee40c7c85",
+      "hash": "600fbf47c06da5",
       "events": 17,
       "mobHp": 123743,
       "dead": 2,
@@ -10564,7 +10564,7 @@
       }
     },
     "fan_of_knives slot1 flame mob": {
-      "hash": "f11995f8e23713",
+      "hash": "1dd5b0abbedeeb",
       "events": 17,
       "mobHp": 123364,
       "dead": 2,
@@ -10580,7 +10580,7 @@
       }
     },
     "fan_of_knives slot1 flame ground": {
-      "hash": "57af50df782a47",
+      "hash": "fab6391519cc26",
       "events": 17,
       "mobHp": 123198,
       "dead": 2,
@@ -10596,7 +10596,7 @@
       }
     },
     "fan_of_knives slot1 frost mob": {
-      "hash": "a3fa8748deac85",
+      "hash": "1e1b30a57dce63",
       "events": 17,
       "mobHp": 123579,
       "dead": 2,
@@ -10612,7 +10612,7 @@
       }
     },
     "fan_of_knives slot1 frost ground": {
-      "hash": "d719bee7ad7d06",
+      "hash": "5ab2367e90bc74",
       "events": 17,
       "mobHp": 123740,
       "dead": 2,
@@ -10628,7 +10628,7 @@
       }
     },
     "fan_of_knives slot1 tempest mob": {
-      "hash": "85d1967c46afc2",
+      "hash": "7ecbeb0c61e655",
       "events": 17,
       "mobHp": 123617,
       "dead": 2,
@@ -10660,7 +10660,7 @@
       }
     },
     "fan_of_knives slot1 vampiric mob": {
-      "hash": "ef25eddb4fd4eb",
+      "hash": "cb5f7ab0f94c79",
       "events": 18,
       "mobHp": 124006,
       "dead": 2,
@@ -10676,7 +10676,7 @@
       }
     },
     "fan_of_knives slot1 vampiric ground": {
-      "hash": "bd0566e8ce60c5",
+      "hash": "e758d9e1ba24af",
       "events": 18,
       "mobHp": 123878,
       "dead": 2,
@@ -10692,7 +10692,7 @@
       }
     },
     "fan_of_knives slot2 low mana": {
-      "hash": "cad0630bd29765",
+      "hash": "a29c57a074c140",
       "events": 17,
       "mobHp": 123744,
       "dead": 2,
@@ -10708,7 +10708,7 @@
       }
     },
     "fan_of_knives alone, no ally": {
-      "hash": "5019fad68728c7",
+      "hash": "bf9d1ecc2896c3",
       "events": 17,
       "mobHp": 123951,
       "dead": 2,
@@ -10724,7 +10724,7 @@
       }
     },
     "fan_of_knives in a party": {
-      "hash": "cf720cb7d44318",
+      "hash": "d3325b04547824",
       "events": 17,
       "mobHp": 123615,
       "dead": 2,
@@ -10740,7 +10740,7 @@
       }
     },
     "fan_of_knives moving, with talents and gear": {
-      "hash": "c283c029a35eac",
+      "hash": "21280bc840f97d",
       "events": 18,
       "mobHp": 122449,
       "dead": 2,
@@ -10772,7 +10772,7 @@
       }
     },
     "shadow_dash dash none none": {
-      "hash": "16aa4985fddd14",
+      "hash": "732b1ce15eebc9",
       "events": 14,
       "mobHp": 124277,
       "dead": 2,
@@ -10868,7 +10868,7 @@
       }
     },
     "shadow_dash dash frost ground": {
-      "hash": "5072934d4175bc",
+      "hash": "2e0c9450eb8493",
       "events": 15,
       "mobHp": 124327,
       "dead": 2,
@@ -10900,7 +10900,7 @@
       }
     },
     "shadow_dash dash tempest ground": {
-      "hash": "829a494d0002d9",
+      "hash": "f4db2bc742df30",
       "events": 15,
       "mobHp": 124019,
       "dead": 2,
@@ -10916,7 +10916,7 @@
       }
     },
     "shadow_dash dash vampiric mob": {
-      "hash": "b96f7bb6e60b1c",
+      "hash": "d68dd6aaa752c8",
       "events": 16,
       "mobHp": 124257,
       "dead": 2,
@@ -10964,7 +10964,7 @@
       }
     },
     "shadow_dash alone, no ally": {
-      "hash": "3eaaec7d80fb86",
+      "hash": "4c3bace17e85ef",
       "events": 15,
       "mobHp": 124296,
       "dead": 2,
@@ -10996,7 +10996,7 @@
       }
     },
     "shadow_dash moving, with talents and gear": {
-      "hash": "20dc5ee5ffbb6b",
+      "hash": "05519e13947e42",
       "events": 10,
       "mobHp": 124324,
       "dead": 1,
@@ -11540,7 +11540,7 @@
       }
     },
     "shadowstep slot1 none none": {
-      "hash": "e9166b40c6ad8e",
+      "hash": "be9daaada3a033",
       "events": 6,
       "mobHp": 124693,
       "dead": 1,
@@ -11572,7 +11572,7 @@
       }
     },
     "shadowstep slot1 none ground": {
-      "hash": "191ebf0193ad8e",
+      "hash": "f585c02667293f",
       "events": 7,
       "mobHp": 124649,
       "dead": 1,
@@ -11588,7 +11588,7 @@
       }
     },
     "shadowstep slot1 flame mob": {
-      "hash": "fabe177a793d28",
+      "hash": "abce878a967c2c",
       "events": 7,
       "mobHp": 124625,
       "dead": 1,
@@ -11620,7 +11620,7 @@
       }
     },
     "shadowstep slot1 frost mob": {
-      "hash": "d6cbad66a0a6c3",
+      "hash": "5bd6d456149c17",
       "events": 7,
       "mobHp": 124690,
       "dead": 1,
@@ -11636,7 +11636,7 @@
       }
     },
     "shadowstep slot1 frost ground": {
-      "hash": "2939a1ab5190d4",
+      "hash": "d14e23bde6718a",
       "events": 7,
       "mobHp": 124696,
       "dead": 1,
@@ -11668,7 +11668,7 @@
       }
     },
     "shadowstep slot1 tempest ground": {
-      "hash": "4aa823fb01da3c",
+      "hash": "4986e51375e88e",
       "events": 7,
       "mobHp": 124606,
       "dead": 1,
@@ -11684,7 +11684,7 @@
       }
     },
     "shadowstep slot1 vampiric mob": {
-      "hash": "ef7db77c90e425",
+      "hash": "7f72c908c9ce69",
       "events": 8,
       "mobHp": 124669,
       "dead": 1,
@@ -11700,7 +11700,7 @@
       }
     },
     "shadowstep slot1 vampiric ground": {
-      "hash": "10a10f13f59045",
+      "hash": "548bc9e6a32114",
       "events": 8,
       "mobHp": 124619,
       "dead": 1,
@@ -11764,7 +11764,7 @@
       }
     },
     "shadowstep moving, with talents and gear": {
-      "hash": "2f3ca5b65b0270",
+      "hash": "8bb5fbe26d47ee",
       "events": 8,
       "mobHp": 124299,
       "dead": 1,
@@ -12324,7 +12324,7 @@
       }
     },
     "death_blossom slot1 none mob": {
-      "hash": "26570b24809a4f",
+      "hash": "02e5780f183e2d",
       "events": 19,
       "mobHp": 122688,
       "dead": 2,
@@ -12356,7 +12356,7 @@
       }
     },
     "death_blossom slot1 flame mob": {
-      "hash": "2e101d9a82c18d",
+      "hash": "b572848fb12250",
       "events": 19,
       "mobHp": 122113,
       "dead": 2,
@@ -12372,7 +12372,7 @@
       }
     },
     "death_blossom slot1 flame ground": {
-      "hash": "03c2b8531b750d",
+      "hash": "cfb9011f8c5557",
       "events": 19,
       "mobHp": 121635,
       "dead": 2,
@@ -12388,7 +12388,7 @@
       }
     },
     "death_blossom slot1 frost mob": {
-      "hash": "99e7be0cc224ff",
+      "hash": "0b98016c76835f",
       "events": 19,
       "mobHp": 122507,
       "dead": 2,
@@ -12420,7 +12420,7 @@
       }
     },
     "death_blossom slot1 tempest mob": {
-      "hash": "cbf22184700683",
+      "hash": "2348c6e44bf384",
       "events": 19,
       "mobHp": 122456,
       "dead": 2,
@@ -12436,7 +12436,7 @@
       }
     },
     "death_blossom slot1 tempest ground": {
-      "hash": "bcbb180930d8a3",
+      "hash": "c61d1b17eab6b0",
       "events": 19,
       "mobHp": 122271,
       "dead": 2,
@@ -12452,7 +12452,7 @@
       }
     },
     "death_blossom slot1 vampiric mob": {
-      "hash": "054067a2ecdd27",
+      "hash": "1ce833b4d1db42",
       "events": 20,
       "mobHp": 122262,
       "dead": 2,
@@ -12516,7 +12516,7 @@
       }
     },
     "death_blossom in a party": {
-      "hash": "9b0602618b8c7c",
+      "hash": "eb7252774f87bd",
       "events": 19,
       "mobHp": 122376,
       "dead": 2,
@@ -12532,7 +12532,7 @@
       }
     },
     "death_blossom moving, with talents and gear": {
-      "hash": "6a147bc4a30fb5",
+      "hash": "6d89d4cb442487",
       "events": 20,
       "mobHp": 119713,
       "dead": 2,
@@ -12596,7 +12596,7 @@
       }
     },
     "venomous_barrage slot1 none ground": {
-      "hash": "26a3b2751f5c14",
+      "hash": "a8f2b86abc3680",
       "events": 19,
       "mobHp": 122881,
       "dead": 2,
@@ -12644,7 +12644,7 @@
       }
     },
     "venomous_barrage slot1 frost mob": {
-      "hash": "22cf7e35fc20a4",
+      "hash": "726f21fa43e802",
       "events": 19,
       "mobHp": 123262,
       "dead": 2,
@@ -12676,7 +12676,7 @@
       }
     },
     "venomous_barrage slot1 tempest mob": {
-      "hash": "6244dacec08c88",
+      "hash": "4a12d02cc4d5a5",
       "events": 19,
       "mobHp": 122844,
       "dead": 2,
@@ -12692,7 +12692,7 @@
       }
     },
     "venomous_barrage slot1 tempest ground": {
-      "hash": "f090c2d8b68131",
+      "hash": "4fe7196355efe9",
       "events": 19,
       "mobHp": 123069,
       "dead": 2,
@@ -12708,7 +12708,7 @@
       }
     },
     "venomous_barrage slot1 vampiric mob": {
-      "hash": "113ace1b866e6c",
+      "hash": "206b62af3eac6e",
       "events": 20,
       "mobHp": 123296,
       "dead": 2,
@@ -12724,7 +12724,7 @@
       }
     },
     "venomous_barrage slot1 vampiric ground": {
-      "hash": "fc7355dc13317d",
+      "hash": "e514e14dc31286",
       "events": 20,
       "mobHp": 122976,
       "dead": 2,
@@ -12756,7 +12756,7 @@
       }
     },
     "venomous_barrage alone, no ally": {
-      "hash": "70376a4418c22d",
+      "hash": "eecd0af7c09930",
       "events": 19,
       "mobHp": 123191,
       "dead": 2,
@@ -12772,7 +12772,7 @@
       }
     },
     "venomous_barrage in a party": {
-      "hash": "e57087bc622744",
+      "hash": "88463d4343700c",
       "events": 19,
       "mobHp": 123019,
       "dead": 2,
@@ -12788,7 +12788,7 @@
       }
     },
     "venomous_barrage moving, with talents and gear": {
-      "hash": "2956099d8c9c66",
+      "hash": "e8a4620d35e0b9",
       "events": 20,
       "mobHp": 121030,
       "dead": 2,
@@ -12820,7 +12820,7 @@
       }
     },
     "phantom_assassins slot1 none none": {
-      "hash": "1641a2baafe132",
+      "hash": "fdd4dd094021dd",
       "events": 18,
       "mobHp": 123171,
       "dead": 2,
@@ -12836,7 +12836,7 @@
       }
     },
     "phantom_assassins slot1 none mob": {
-      "hash": "abe56601271bea",
+      "hash": "d141dfb650fe39",
       "events": 19,
       "mobHp": 123128,
       "dead": 2,
@@ -12852,7 +12852,7 @@
       }
     },
     "phantom_assassins slot1 none ground": {
-      "hash": "1c2179460025a4",
+      "hash": "035ccf793f4773",
       "events": 19,
       "mobHp": 123106,
       "dead": 2,
@@ -12900,7 +12900,7 @@
       }
     },
     "phantom_assassins slot1 frost mob": {
-      "hash": "d46b93697606d6",
+      "hash": "873524fa715a5f",
       "events": 19,
       "mobHp": 123116,
       "dead": 2,
@@ -12932,7 +12932,7 @@
       }
     },
     "phantom_assassins slot1 tempest mob": {
-      "hash": "d2ab0470c11ba5",
+      "hash": "c1ae155d58c56e",
       "events": 19,
       "mobHp": 122889,
       "dead": 2,
@@ -12964,7 +12964,7 @@
       }
     },
     "phantom_assassins slot1 vampiric mob": {
-      "hash": "865617c5496557",
+      "hash": "e87bc7db3315cc",
       "events": 20,
       "mobHp": 123322,
       "dead": 2,
@@ -13028,7 +13028,7 @@
       }
     },
     "phantom_assassins in a party": {
-      "hash": "44acba82056e09",
+      "hash": "313752810468d6",
       "events": 19,
       "mobHp": 123185,
       "dead": 2,
@@ -13044,7 +13044,7 @@
       }
     },
     "phantom_assassins moving, with talents and gear": {
-      "hash": "fa2ef74b4bf17a",
+      "hash": "e56b2d8276c232",
       "events": 20,
       "mobHp": 121202,
       "dead": 2,
@@ -13268,7 +13268,7 @@
       }
     },
     "assassins_cull alone, no ally": {
-      "hash": "6075520959c81a",
+      "hash": "1563bf820ebaa5",
       "events": 8,
       "mobHp": 124551,
       "dead": 1,
@@ -13588,7 +13588,7 @@
       }
     },
     "blade_dance slot1 none none": {
-      "hash": "00da8673f5da51",
+      "hash": "cbb1efca32a335",
       "events": 18,
       "mobHp": 122459,
       "dead": 2,
@@ -13668,7 +13668,7 @@
       }
     },
     "blade_dance slot1 frost mob": {
-      "hash": "06a6bc889fa8a5",
+      "hash": "41ec7217e2e9e5",
       "events": 19,
       "mobHp": 122173,
       "dead": 2,
@@ -13684,7 +13684,7 @@
       }
     },
     "blade_dance slot1 frost ground": {
-      "hash": "c66c6681708390",
+      "hash": "e5daf9a054b770",
       "events": 19,
       "mobHp": 122643,
       "dead": 2,
@@ -13732,7 +13732,7 @@
       }
     },
     "blade_dance slot1 vampiric mob": {
-      "hash": "01099a8a556e1a",
+      "hash": "8d883d1d76023b",
       "events": 20,
       "mobHp": 122352,
       "dead": 2,
@@ -13748,7 +13748,7 @@
       }
     },
     "blade_dance slot1 vampiric ground": {
-      "hash": "824ea58974c09b",
+      "hash": "dfc6e990bfddba",
       "events": 20,
       "mobHp": 122425,
       "dead": 2,
@@ -13780,7 +13780,7 @@
       }
     },
     "blade_dance alone, no ally": {
-      "hash": "1e29163176ce1e",
+      "hash": "3f5605f760f666",
       "events": 19,
       "mobHp": 122316,
       "dead": 2,
@@ -13796,7 +13796,7 @@
       }
     },
     "blade_dance in a party": {
-      "hash": "d7531b12e4248a",
+      "hash": "2685f0861f8786",
       "events": 19,
       "mobHp": 122182,
       "dead": 2,
@@ -13812,7 +13812,7 @@
       }
     },
     "blade_dance moving, with talents and gear": {
-      "hash": "41861ba1047f1a",
+      "hash": "d2a41c199375b2",
       "events": 20,
       "mobHp": 119463,
       "dead": 2,
@@ -13844,7 +13844,7 @@
       }
     },
     "eclipse_execution slot1 none none": {
-      "hash": "010ad9c099b07a",
+      "hash": "dd12e651d5daf3",
       "events": 19,
       "mobHp": 121048,
       "dead": 2,
@@ -13860,7 +13860,7 @@
       }
     },
     "eclipse_execution slot1 none mob": {
-      "hash": "f30e4ba99bed7d",
+      "hash": "0100254742b7d4",
       "events": 20,
       "mobHp": 121263,
       "dead": 2,
@@ -13876,7 +13876,7 @@
       }
     },
     "eclipse_execution slot1 none ground": {
-      "hash": "548cc40a062f54",
+      "hash": "1f31f30d1b205e",
       "events": 20,
       "mobHp": 120939,
       "dead": 2,
@@ -13892,7 +13892,7 @@
       }
     },
     "eclipse_execution slot1 flame mob": {
-      "hash": "cdde637a0c9eca",
+      "hash": "e3138b4252bdee",
       "events": 20,
       "mobHp": 119975,
       "dead": 2,
@@ -13956,7 +13956,7 @@
       }
     },
     "eclipse_execution slot1 tempest mob": {
-      "hash": "be9a3c2867c366",
+      "hash": "b5b10439ef50be",
       "events": 20,
       "mobHp": 121073,
       "dead": 2,
@@ -13972,7 +13972,7 @@
       }
     },
     "eclipse_execution slot1 tempest ground": {
-      "hash": "d30d91d84684fc",
+      "hash": "7446843d66ef58",
       "events": 20,
       "mobHp": 121055,
       "dead": 2,
@@ -13988,7 +13988,7 @@
       }
     },
     "eclipse_execution slot1 vampiric mob": {
-      "hash": "e256ace26e960c",
+      "hash": "53b68a3704d717",
       "events": 21,
       "mobHp": 121500,
       "dead": 2,
@@ -14004,7 +14004,7 @@
       }
     },
     "eclipse_execution slot1 vampiric ground": {
-      "hash": "5156fe01fe531e",
+      "hash": "4651164ef8af5e",
       "events": 21,
       "mobHp": 120977,
       "dead": 2,
@@ -14068,7 +14068,7 @@
       }
     },
     "eclipse_execution moving, with talents and gear": {
-      "hash": "2c593107881d23",
+      "hash": "148b1fca3bdcea",
       "events": 21,
       "mobHp": 117803,
       "dead": 2,
@@ -18155,7 +18155,7 @@
       "m4": {
         "id": "m4",
         "x": 10,
-        "y": 13,
+        "y": 13.35,
         "hp": 4717,
         "maxHp": 5000,
         "def": 5,
@@ -18566,7 +18566,7 @@
       "m4": {
         "id": "m4",
         "x": 10,
-        "y": 13,
+        "y": 13.35,
         "hp": 4736,
         "maxHp": 5000,
         "def": 5,
@@ -19443,7 +19443,7 @@
       "m4": {
         "id": "m4",
         "x": 10,
-        "y": 13,
+        "y": 13.35,
         "hp": 4783,
         "maxHp": 5000,
         "def": 5,
@@ -20618,8 +20618,8 @@
       },
       "m3": {
         "id": "m3",
-        "x": 9,
-        "y": 9,
+        "x": 8.752512626584709,
+        "y": 8.752512626584709,
         "hp": 4764,
         "maxHp": 5000,
         "def": 5,
@@ -21597,8 +21597,8 @@
       },
       "m2": {
         "id": "m2",
-        "x": 12,
-        "y": 11,
+        "x": 12.31304951684997,
+        "y": 11.156524758424986,
         "hp": 4684,
         "maxHp": 5000,
         "def": 5,
@@ -22817,7 +22817,7 @@
     "mobs": {
       "m1": {
         "id": "m1",
-        "x": 11,
+        "x": 11.35,
         "y": 10,
         "hp": 4744,
         "maxHp": 5000,
@@ -24499,7 +24499,7 @@
       "m4": {
         "id": "m4",
         "x": 10,
-        "y": 13,
+        "y": 13.35,
         "hp": 4753,
         "maxHp": 5000,
         "def": 5,
@@ -25809,7 +25809,7 @@
     "mobs": {
       "m1": {
         "id": "m1",
-        "x": 11,
+        "x": 11.35,
         "y": 10,
         "hp": 4660,
         "maxHp": 5000,
@@ -25821,8 +25821,8 @@
       },
       "m2": {
         "id": "m2",
-        "x": 12,
-        "y": 11,
+        "x": 12.31304951684997,
+        "y": 11.156524758424986,
         "hp": 4760,
         "maxHp": 5000,
         "def": 5,
@@ -25846,7 +25846,7 @@
       "m4": {
         "id": "m4",
         "x": 10,
-        "y": 13,
+        "y": 13.35,
         "hp": 4678,
         "maxHp": 5000,
         "def": 5,
@@ -27823,7 +27823,7 @@
       "spShape": "pull",
       "mpCost": 0,
       "cooldown": 1,
-      "dmgMult": 1.7920000000000003,
+      "dmgMult": 2.5600000000000005,
       "critBonus": 0,
       "isDash": false,
       "desc": "Drag enemies within 4.5 to the target and crush them, 1.6x damage.",
@@ -27844,7 +27844,7 @@
           "spShape": "pull",
           "mpCost": 0,
           "cooldown": 0.1,
-          "dmgMult": 1.7920000000000003,
+          "dmgMult": 2.5600000000000005,
           "critBonus": 0,
           "isDash": false,
           "desc": "Drag enemies within 4.5 to the target and crush them, 1.6x damage.",
@@ -27870,7 +27870,7 @@
           "spShape": "rain",
           "mpCost": 0,
           "cooldown": 0.1,
-          "dmgMult": 2.4640000000000004,
+          "dmgMult": 3.5200000000000005,
           "critBonus": 0,
           "isDash": false,
           "desc": "6 strikes rain on the target area, 2.2x damage each, stuns 0.8s.",
@@ -27892,7 +27892,7 @@
           "spShape": "nova",
           "mpCost": 0,
           "cooldown": 0.1,
-          "dmgMult": 2.688,
+          "dmgMult": 3.84,
           "critBonus": 0,
           "isDash": false,
           "desc": "Burst around you (radius 3.8), 2.4x damage, shield 20% max HP, heals 25% max HP.",
@@ -27916,7 +27916,7 @@
       "spShape": "strike",
       "mpCost": 14,
       "cooldown": 1.4,
-      "dmgMult": 3.5839999999999996,
+      "dmgMult": 6.720000000000001,
       "critBonus": 0,
       "isDash": false,
       "desc": "Single-target strike, 2.8x damage, knocks back, shield 6% max HP.",

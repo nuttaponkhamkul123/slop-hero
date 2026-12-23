@@ -2048,11 +2048,78 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  socket.on('salvage_result', (res) => {
+    if (!res) return;
+    if (!res.ok) {
+      if (renderer && localPlayer) renderer.addFloatingText(localPlayer.x, localPlayer.y - 0.8, res.message || 'Cannot salvage', '#ef4444', 14);
+      return;
+    }
+    if (window.soundEngine && window.soundEngine.playRareDropChime) window.soundEngine.playRareDropChime('rare');
+    if (inventoryModal && inventoryModal.style.display === 'flex') renderInventoryGrid();
+  });
+
   socket.on('item_dropped', (item) => {
     if (localPlayer && item.zone === localPlayer.zone && gameState.groundItems) {
       if (!gameState.groundItems.some(i => i.id === item.id)) {
         gameState.groundItems.push(item);
       }
+      const rarity = (item.customItemData && item.customItemData.rarity) || item.rarity || '';
+      if (window.soundEngine && window.soundEngine.playRareDropChime &&
+          (rarity === 'rare' || rarity === 'epic' || rarity === 'legendary' || rarity === 'mythic' || rarity === 'divine')) {
+        window.soundEngine.playRareDropChime(rarity);
+      }
+    }
+  });
+
+  // Killstreak HUD state (updated by 'killstreak' socket event, ticked in gameLoop)
+  const _ksHud = document.getElementById('killstreakHud');
+  const _ksLabel = document.getElementById('killstreakLabel');
+  const _ksCount = document.getElementById('killstreakCount');
+  const _ksBonus = document.getElementById('killstreakBonus');
+  const _ksFill = document.getElementById('killstreakFill');
+  let _ksActive = 0;
+  let _ksUntil = 0;
+  let _ksDuration = 8000;
+  let _ksVisible = false;
+
+  socket.on('killstreak', (data) => {
+    if (!data || !data.count) return;
+    _ksActive = data.count;
+    _ksDuration = data.durationMs || 8000;
+    _ksUntil = performance.now() + _ksDuration;
+    if (_ksHud) {
+      const t4 = _ksActive >= 35, t3 = _ksActive >= 20, t2 = _ksActive >= 10;
+      _ksHud.classList.toggle('ks-t2', t2 && !t3);
+      _ksHud.classList.toggle('ks-t3', t3 && !t4);
+      _ksHud.classList.toggle('ks-t4', t4);
+      if (_ksLabel) _ksLabel.textContent = t4 ? 'GODLIKE' : t3 ? 'UNSTOPPABLE' : t2 ? 'RAMPAGE' : _ksActive >= 5 ? 'STREAK' : 'COMBO';
+      if (_ksCount) _ksCount.textContent = `x${_ksActive}`;
+      if (_ksBonus) {
+        const dmg = t4 ? 22 : t3 ? 15 : t2 ? 10 : _ksActive >= 5 ? 5 : 0;
+        const exp = t4 ? 20 : t3 ? 15 : t2 ? 10 : _ksActive >= 5 ? 5 : 0;
+        _ksBonus.textContent = dmg ? `+${dmg}% DMG · +${exp}% EXP` : 'Keep killing to build bonus';
+      }
+      if (!_ksVisible) {
+        _ksHud.style.display = 'flex';
+        _ksVisible = true;
+      }
+    }
+  });
+
+  socket.on('combo_burst', (data) => {
+    if (!data || !renderer) return;
+    const part = data.kind === 'shatter' ? 'ice' : data.kind === 'overload' ? 'fire' : 'spark';
+    renderer.addParticles(data.x, data.y, part, data.kind === 'melt' ? 10 : 18, { speed: 2.6 });
+    renderer.addParticles(data.x, data.y, 'spark', 8, { speed: 2.0 });
+    if (renderer.aoeRings) {
+      renderer.aoeRings.push({ x: data.x, y: data.y, r: data.r || 2.4, life: 0.36, max: 0.36, color: data.color || '#67e8f9' });
+    }
+    if (data.kind !== 'melt') {
+      renderer.triggerScreenShake(data.kind === 'overload' ? 6 : 5, 0.16);
+      if (renderer.triggerHitstop) renderer.triggerHitstop(0.03);
+    }
+    if (window.soundEngine && window.soundEngine.playComboBurst) {
+      window.soundEngine.playComboBurst(data.kind);
     }
   });
 
@@ -2235,10 +2302,14 @@ document.addEventListener('DOMContentLoaded', () => {
   // The server batches zone-wide texts (damage numbers) once per tick
   socket.on('floating_texts', (list) => {
     if (!Array.isArray(list)) return;
-    for (const d of list) renderer.addFloatingText(d.x, d.y, d.text, d.color, d.size || 16);
+    for (const d of list) {
+      renderer.addFloatingText(d.x, d.y, d.text, d.color, d.size || 16, !!d.crit);
+      if (d.crit && renderer.triggerHitstop) renderer.triggerHitstop(0.026);
+    }
   });
   socket.on('floating_text', (data) => {
-    renderer.addFloatingText(data.x, data.y, data.text, data.color, data.size || 16);
+    renderer.addFloatingText(data.x, data.y, data.text, data.color, data.size || 16, !!data.crit);
+    if (data.crit && renderer.triggerHitstop) renderer.triggerHitstop(0.026);
   });
 
   // Lobby counters on the login screen: heroes in town and running dungeons
@@ -5898,8 +5969,15 @@ document.addEventListener('DOMContentLoaded', () => {
         ${favBadge(item)}
         ${item.upgradeLevel ? `<span class="upgrade-badge">+${item.upgradeLevel}</span>` : ''}
         ${item.count > 1 ? `<div class="inv-badge">x${item.count}</div>` : ''}`;
-      GameTooltip.item(cell, item, { compare: item.slot ? eq[item.slot] : null, hint: `${bagHint(item)}${item.favorite ? ' - Favorite (right-click to unfavorite)' : ' - right-click to favorite'}` });
-      cell.addEventListener('contextmenu', (e) => { e.preventDefault(); toggleFavorite(index); });
+      GameTooltip.item(cell, item, { compare: item.slot ? eq[item.slot] : null, hint: `${bagHint(item)}${item.favorite ? ' - Favorite (right-click to unfavorite)' : item.type === 'equipment' ? ' - right-click favorite, Shift+right-click salvage' : ' - right-click to favorite'}` });
+      cell.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        if (e.shiftKey && item.type === 'equipment' && !item.favorite) {
+          socket.emit('salvage_item', { itemIndex: index });
+          return;
+        }
+        toggleFavorite(index);
+      });
       cell.addEventListener('click', () => {
         if (item.type === 'equipment' || item.type === 'sp_card') {
           socket.emit('equip_item', { itemIndex: index });
@@ -6353,7 +6431,7 @@ document.addEventListener('DOMContentLoaded', () => {
         { v: info.chance, label: 'success', cls: 'is-ok' },
         { v: 1 - info.chance, label: risky ? `fail · drops to +${info.lvl - 1}` : 'fail · only the cost is lost', cls: risky ? 'is-bad' : 'is-warn' }
       ], risky ? `Risky zone: from +${info.safe} a failure costs a level.` : `Safe until +${info.safe}.`, risky ? 'is-bad' : 'is-ok')}
-        <div class="fg-note">Each level: +0.8% card stats and +0.4% skill power. The aura grows at +40, +70 and +100.</div>`,
+        <div class="fg-note">Each level: +4% card stats and +2% skill power. The aura grows at +8, +14 and +20.</div>`,
         maxed ? `<button class="fg-btn" disabled>Max level</button>${fgResult()}`
           : `${fgCosts([{ icon: 'coin', need: info.gold, have: localPlayer.gold || 0, label: 'Gold' }, { icon: 'fragment', need: info.fragments, have: fragmentCount(), label: 'Fragments' }])}
           <button class="fg-btn" id="enchAction" ${enough ? '' : 'disabled'}>Empower to +${info.lvl + 1}</button>${fgResult()}`);
@@ -8467,6 +8545,16 @@ document.addEventListener('DOMContentLoaded', () => {
     trackFrameRate(currentTime);
     updateAimFacing(currentTime);
     updateAutoPotion(currentTime);
+    if (_ksVisible && _ksHud) {
+      const rem = _ksUntil - currentTime;
+      if (rem <= 0) {
+        _ksHud.style.display = 'none';
+        _ksVisible = false;
+        _ksActive = 0;
+      } else if (_ksFill) {
+        _ksFill.style.width = `${Math.max(0, Math.min(100, (rem / _ksDuration) * 100)).toFixed(1)}%`;
+      }
+    }
 
     if (skill1CooldownTimer > 0) {
       skill1CooldownTimer = Math.max(0, skill1CooldownTimer - dt);
