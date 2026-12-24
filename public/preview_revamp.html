@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Slop Hero — PixelHeroes V2 Revamp Preview (Sandbox)</title>
+<style>
+  :root {
+    --bg: #0f1320;
+    --panel: #171c2e;
+    --border: #2a3350;
+    --text: #e6ecf8;
+    --muted: #93a1be;
+    --accent: #38bdf8;
+    --gold: #f5c451;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 20px;
+  }
+  h1 { margin: 0 0 6px; font-size: 20px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    background: var(--panel); border: 1px solid var(--border);
+    padding: 12px 14px; border-radius: 10px; margin-bottom: 18px;
+  }
+  .group { display: flex; gap: 6px; align-items: center; }
+  .label { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-right: 4px; }
+  button, select {
+    background: #222a42; color: var(--text); border: 1px solid var(--border);
+    padding: 6px 11px; border-radius: 7px; font-size: 13px; cursor: pointer;
+  }
+  button.active { background: var(--accent); color: #071222; border-color: var(--accent); font-weight: 700; }
+  .grid-title { font-size: 14px; font-weight: 700; margin: 14px 0 8px; display: flex; align-items: center; gap: 8px; }
+  .badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #263150; color: var(--gold); }
+  .row-grid {
+    display: grid; grid-template-columns: repeat(8, minmax(110px, 1fr)); gap: 10px;
+    margin-bottom: 18px;
+  }
+  .cell {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px; text-align: center;
+  }
+  .cell .dir { font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+  canvas.sprite {
+    width: 112px; height: 112px;
+    image-rendering: pixelated;
+    background: radial-gradient(circle at 50% 72%, rgba(56,189,248,0.14), rgba(10,13,22,0.5) 70%);
+    border-radius: 8px;
+  }
+  .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+  <h1>⚔️ Slop Hero — PixelHeroes V2 Revamp Preview (Sandbox Only)</h1>
+  <div class="sub">Live game is untouched. Compare <strong>Current PixelHeroes</strong> vs <strong>Revamped PixelHeroes V2</strong> (NB3 studio_64 craft + 100% dynamic gear &amp; sword swings) vs <strong>NB3 Warrior Reference</strong> across all 8 directions.</div>
+
+  <div class="controls">
+    <div class="group">
+      <span class="label">Class</span>
+      <button class="cls-btn active" data-cls="warrior">Warrior</button>
+      <button class="cls-btn" data-cls="mage">Mage</button>
+      <button class="cls-btn" data-cls="rogue">Rogue</button>
+    </div>
+    <div class="group">
+      <span class="label">Action</span>
+      <button class="act-btn active" data-act="run">Walk / Run</button>
+      <button class="act-btn" data-act="idle">Idle</button>
+      <button class="act-btn" data-act="attack">Attack</button>
+      <button class="act-btn" data-act="attack2">Attack 2</button>
+      <button class="act-btn" data-act="dash">Dash</button>
+      <button class="act-btn" data-act="cast">Cast</button>
+    </div>
+    <div class="group">
+      <span class="label">Dynamic Gear</span>
+      <select id="gearSelect">
+        <option value="base">Base (Default Starter Look)</option>
+        <option value="excalibur">Excalibur + Greathelm + Crimson Cape</option>
+        <option value="horned">Horned Helm + Thunder Maul + Shadow Cape</option>
+      </select>
+    </div>
+    <div class="group">
+      <span class="label">Zoom</span>
+      <select id="zoomSelect">
+        <option value="1.5">1.5x</option>
+        <option value="2" selected>2x (Crisp)</option>
+        <option value="2.5">2.5x</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="grid-title">✨ Revamped PixelHeroes V2 <span class="badge">Sandbox (Not in live game yet)</span></div>
+  <div class="row-grid" id="gridV2"></div>
+
+  <div class="grid-title">🧱 Current PixelHeroes <span class="badge">Live game</span></div>
+  <div class="row-grid" id="gridV1"></div>
+
+  <div class="grid-title">🎨 NB3 studio_64 Warrior Reference <span class="badge">Walk 8-dir target style</span></div>
+  <div class="row-grid" id="gridNb3"></div>
+
+  <div class="note">Tip: Switch <strong>Action → Attack</strong> and <strong>Dynamic Gear → Excalibur / Horned Helm</strong> to verify that all dynamic gear swaps and sword swings work on every side!</div>
+
+  <script src="js/pixelHeroes.js"></script>
+  <script src="js/pixelHeroes_v2.js"></script>
+  <script>
+    const DIRS = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];
+    const VIEW_MAP = { S: 'S', SE: 'SE', E: 'E', NE: 'NE', N: 'N', NW: 'NE', W: 'E', SW: 'SE' };
+    const FLIP_SET = new Set(['W', 'SW', 'NW']);
+
+    let currentCls = 'warrior';
+    let currentAct = 'run';
+    let currentGear = 'base';
+    let zoom = 2;
+
+    const nb3Img = new Image();
+    nb3Img.src = 'sprites/warrior_walk_iso8.png';
+
+    function makeGrid(id) {
+      const el = document.getElementById(id);
+      el.innerHTML = '';
+      return DIRS.map(d => {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.innerHTML = `<div class="dir">${d}</div><canvas class="sprite" width="160" height="160"></canvas>`;
+        el.appendChild(cell);
+        return { dir: d, canvas: cell.querySelector('canvas') };
+      });
+    }
+
+    const cellsV2 = makeGrid('gridV2');
+    const cellsV1 = makeGrid('gridV1');
+    const cellsNb3 = makeGrid('gridNb3');
+
+    function gearEquip() {
+      if (currentGear === 'excalibur') {
+        return {
+          weapon: { id: 'excalibur', element: 'holy' },
+          helmet: { id: 'iron_helm' },
+          cape: { id: 'crimson_cape' }
+        };
+      }
+      if (currentGear === 'horned') {
+        return {
+          weapon: { id: 'thunder_maul', element: 'lightning' },
+          helmet: { id: 'horned_helm' },
+          cape: { id: 'shadow_cloak' }
+        };
+      }
+      return null;
+    }
+
+    function drawEngineRow(PH, cells, t) {
+      if (!PH) return;
+      if (!PH.ready) PH.init();
+      const eq = gearEquip();
+      const meta = PH.meta(currentCls, currentAct);
+      const n = meta ? meta.frames : 4;
+      const fps = currentAct === 'idle' ? 3 : currentAct === 'run' ? 9 : (currentAct === 'attack' || currentAct === 'attack2') ? 12 : 10;
+      const idx = Math.floor(t * fps) % n;
+
+      for (const { dir, canvas } of cells) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingEnabled = false;
+        const view = VIEW_MAP[dir];
+        const flip = FLIP_SET.has(dir);
+        const frame = eq && PH.variantFrame
+          ? PH.variantFrame(currentCls, 'gear:' + currentGear + ':' + currentCls, eq, view, currentAct, idx)
+          : PH.frame(currentCls, view, currentAct, idx);
+        const s = zoom * 0.92;
+        ctx.save();
+        ctx.translate(canvas.width / 2, canvas.height * 0.86);
+        if (flip) ctx.scale(-1, 1);
+        ctx.drawImage(frame, -PH.AX * s, -PH.AY * s, PH.W * s, PH.H * s);
+        ctx.restore();
+      }
+    }
+
+    function drawNb3Row(t) {
+      const col = Math.floor(t * 10) % 8;
+      cellsNb3.forEach(({ canvas }, row) => {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingEnabled = false;
+        if (!nb3Img.complete || !nb3Img.naturalWidth) return;
+        const s = zoom * 0.92;
+        ctx.drawImage(
+          nb3Img,
+          col * 64, row * 64, 64, 64,
+          Math.round(canvas.width / 2 - 32 * s),
+          Math.round(canvas.height * 0.86 - 59 * s),
+          Math.round(64 * s),
+          Math.round(64 * s)
+        );
+      });
+    }
+
+    document.querySelectorAll('.cls-btn').forEach(b => b.onclick = () => {
+      document.querySelectorAll('.cls-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      currentCls = b.dataset.cls;
+    });
+    document.querySelectorAll('.act-btn').forEach(b => b.onclick = () => {
+      document.querySelectorAll('.act-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      currentAct = b.dataset.act;
+    });
+    document.getElementById('gearSelect').onchange = e => { currentGear = e.target.value; };
+    document.getElementById('zoomSelect').onchange = e => { zoom = parseFloat(e.target.value) || 2; };
+
+    function loop(ms) {
+      const t = ms / 1000;
+      drawEngineRow(window.PixelHeroesV2, cellsV2, t);
+      drawEngineRow(window.PixelHeroes, cellsV1, t);
+      drawNb3Row(t);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

@@ -29,31 +29,31 @@
     return { o: hexRgb(o), d: hexRgb(d), m: hexRgb(m), l: hexRgb(l), h: hexRgb(h || l) };
   }
   const M = {
-    steel: mat('#121324', '#434a6b', '#7c87a6', '#bac4d6', '#fff8e6'),
-    darkSteel: mat('#0c0d1a', '#292c47', '#4b5375', '#7783a4', '#c9cfdc'),
-    platemail: mat('#141824', '#5a6485', '#8a97b9', '#c5cee6', '#f7f9ff'),
-    goldTrim: mat('#2a2005', '#b8941f', '#e6b63d', '#f5d16e', '#fff3c4'),
-    tabard: mat('#1c0a12', '#6b1d2c', '#a8301f', '#dc5626', '#f2864a'),
-    cape: mat('#1a0612', '#5a0f2e', '#a01b27', '#d83a2c', '#f2704a'),
-    leather: mat('#1a0e0c', '#4f2b1f', '#7a4a2a', '#a8743f', '#cf9f5e'),
-    skin: mat('#3a1d12', '#b86f4c', '#e5a47a', '#f6c9a2'),
-    gold: mat('#382403', '#9f6a10', '#dca528', '#fde58a', '#fffbe0'),
-    navy: mat('#0b111f', '#1d2741', '#303f61', '#4a5d88'),
-    robe: mat('#140828', '#33186a', '#5a2a9e', '#8550d0', '#b388ee'),
-    robeTrim: mat('#2e1d03', '#9a6b12', '#d9a62a', '#fbe08a'),
-    beard: mat('#2a2a2e', '#86868f', '#c2c2ca', '#ececf2'),
-    mageArmor: mat('#0b0c18', '#252a40', '#3d4561', '#626e92', '#b8c2e0'),
-    mageHair: mat('#140a0a', '#3a2018', '#613b24', '#8c5a34', '#b58450'),
-    wood: mat('#1d1107', '#472a12', '#6b421f', '#936238'),
-    orb: mat('#04394a', '#0aa0c4', '#43e0f4', '#c9fbff', '#ffffff'),
-    rogue: mat('#0b0c16', '#2a2f45', '#434c66', '#68758f', '#93a0b8'),
-    hood: mat('#08080f', '#1e2131', '#323848', '#525b70', '#77819a'),
-    strap: mat('#1a0e0c', '#46271a', '#6b4322', '#9a6a3c', '#c49559'),
-    scarf: mat('#04120f', '#0b3530', '#15583e', '#2a8250', '#5ab06a'),
+    steel: mat('#1d2438', '#566987', '#90a6c4', '#c9d8eb', '#f5f9ff'),
+    darkSteel: mat('#141926', '#2c3547', '#46536b', '#6c7c99', '#a6b6cf'),
+    platemail: mat('#1d2438', '#5b6f8f', '#96acc9', '#d0def0', '#ffffff'),
+    goldTrim: mat('#332106', '#b8861c', '#e6b23a', '#f7d56e', '#fff6cc'),
+    tabard: mat('#14203d', '#243c73', '#365aa6', '#5680d4', '#86acf0'),
+    cape: mat('#360b16', '#7d1526', '#bd2635', '#e34b4b', '#ff8070'),
+    leather: mat('#2b150c', '#5e3219', '#8c5127', '#ba793f', '#dea160'),
+    skin: mat('#4a2417', '#c77d56', '#f0b084', '#ffd3ad', '#ffe6cf'),
+    gold: mat('#362105', '#a87114', '#e0a92b', '#fae17d', '#fff9d6'),
+    navy: mat('#0f1629', '#222f4d', '#354870', '#546b99'),
+    robe: mat('#181136', '#382678', '#5842a8', '#7c66cc', '#a894eb'),
+    robeTrim: mat('#332106', '#a87616', '#e0ad2e', '#fce283'),
+    beard: mat('#2a2a33', '#8c90a0', '#c7cbd9', '#f0f3fa'),
+    mageArmor: mat('#121629', '#2d3654', '#49567d', '#7182ad', '#c2cde6'),
+    mageHair: mat('#242736', '#7a8299', '#b8c0d4', '#e6ebf5', '#ffffff'),
+    wood: mat('#241409', '#543216', '#7d4d24', '#a86e3b'),
+    orb: mat('#04394a', '#0aa6cc', '#38e4fa', '#c9fbff', '#ffffff'),
+    rogue: mat('#101521', '#283245', '#425069', '#657694', '#8fa2bf'),
+    hood: mat('#0d111c', '#232c3d', '#3a465c', '#5a6a85', '#8294b0'),
+    strap: mat('#24140c', '#54301c', '#7d4c29', '#ab723f', '#d49d62'),
+    scarf: mat('#061c16', '#114736', '#1f704e', '#369e68', '#68cc8b'),
     venom: mat('#05290f', '#15a046', '#49dd7e', '#d6ffe3', '#ffffff'),
     smear: mat('#ffffff', '#cfe8ff', '#e8f4ff', '#ffffff'),
-    // base warrior: blackened gunmetal plate, ember glow, horn
-    gunmetal: mat('#0e1220', '#3d4a6e', '#6779a3', '#a7b6d8', '#f0f4ff'),
+    // NB3 studio_64 base warrior: bright silver-blue knight plate, royal blue tunic, crimson cape, warm leather boots
+    gunmetal: mat('#1d2438', '#566987', '#90a6c4', '#c9d8eb', '#f5f9ff'),
     ember: mat('#3a0a02', '#c2410c', '#fb923c', '#fed7aa', '#fffbeb'),
     horn: mat('#1a150d', '#6e6047', '#b3a37c', '#e6dcbc', '#fffaf0')
   };
@@ -158,21 +158,20 @@
     const alpha = o.alpha;
     const inside = (x, y) => s.test(x + 0.5, y + 0.5);
     if (o.rim !== false) {
-      const soft = o.selout ? mixRgb(m.o, m.d, 0.55) : null;
+      // NB3 studio_64 style: crisp closed dark colored 1px outlines (minimal selout softening)
+      const soft = o.selout ? mixRgb(m.o, m.d, 0.22) : null;
       for (let y = y0 - 1; y <= y1 + 1; y++) {
         for (let x = x0 - 1; x <= x1 + 1; x++) {
           if (inside(x, y)) continue;
           const r = inside(x + 1, y), l = inside(x - 1, y), dn = inside(x, y + 1), u = inside(x, y - 1);
           if (!(r || l || dn || u)) continue;
           const ox = (l ? 1 : 0) - (r ? 1 : 0), oy = (u ? 1 : 0) - (dn ? 1 : 0);
-          put(f, x, y, soft && ox * LIGHT[0] + oy * LIGHT[1] > 0.5 ? soft : m.o, alpha);
+          put(f, x, y, soft && ox * LIGHT[0] + oy * LIGHT[1] > 0.65 ? soft : m.o, alpha);
         }
       }
     }
-    // Seven-step ramp: the material's four tones with a blended tone between each
-    // pair, so round forms turn gradually instead of in three hard bands.
-    // index: 0 dark, 1 dark/mid, 2 mid, 3 mid/light, 4 light, 5 light/high, 6 high
-    const ramp = m._ramp7 || (m._ramp7 = [m.d, mixRgb(m.d, m.m, 0.5), m.m, mixRgb(m.m, m.l, 0.5), m.l, mixRgb(m.l, m.h, 0.5), m.h]);
+    // Crisp 4-tone studio pixel ramp (d, m, l, h) so armor & cloth read like hand-pixeled NB3 studio_64 craft
+    const ramp4 = m._ramp4 || (m._ramp4 = [m.d, m.m, m.l, m.h]);
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {
         const n = inside(x, y);
@@ -181,50 +180,55 @@
         if (o.tone) c = m[o.tone];
         else {
           const s2 = n[0] * LIGHT[0] + n[1] * LIGHT[1];
-          // how close to the silhouette edge (1 = on the rim): edges turn away from the viewer
           const edge = Math.min(1, n[0] * n[0] + n[1] * n[1]);
           let i;
           if (o.metal) {
-            // polished plate: dark core, bright band, hot glint, bounce light on the far rim
-            i = s2 > 0.86 ? 6 : s2 > 0.62 ? 5 : s2 > 0.38 ? 4 : s2 > 0.1 ? 3 : s2 > -0.2 ? 2 : s2 > -0.5 ? 1 : s2 > -0.82 ? 0 : 1;
+            // Crisp specular studio plate: deep shadow, clean mid, bright upper-left light, hot specular glint
+            i = s2 > 0.72 ? 3 : s2 > 0.20 ? 2 : s2 > -0.32 ? 1 : 0;
+            if (s2 < -0.78 && edge > 0.65) i = 1; // subtle bounce rim on shadow edge
           } else {
-            i = (o.spec && s2 > 0.8) ? 6 : s2 > 0.55 ? 4 : s2 > 0.22 ? 3 : s2 > -0.14 ? 2 : s2 > -0.48 ? 1 : 0;
-            if (o.dither) {
-              // cloth: blend across each band edge through the Bayer pattern
-              const edges = [0.55, 0.22, -0.14, -0.48];
-              for (let k = 0; k < edges.length; k++) {
-                if (Math.abs(s2 - edges[k]) < 0.09) { i = (s2 - edges[k] + 0.09) / 0.18 > bayer(x, y) ? 4 - k : 3 - k; break; }
-              }
-            }
-            // soft occlusion: the shadow side of the silhouette rolls off one more step
-            if (s2 < 0 && edge > 0.72) i = Math.max(0, i - 1);
+            i = (o.spec && s2 > 0.72) ? 3 : s2 > 0.30 ? 2 : s2 > -0.25 ? 1 : 0;
+            if (s2 < -0.15 && edge > 0.78) i = Math.max(0, i - 1);
           }
-          if (o.mail && !(y & 1) && ((x + (y >> 1)) & 1)) i = Math.max(0, i - 2);
-          c = ramp[i];
+          if (o.mail && !(y & 1) && ((x + (y >> 1)) & 1)) i = Math.max(0, i - 1);
+          c = ramp4[i];
         }
         put(f, x, y, c, alpha);
       }
     }
   }
 
-  // Motion smear: a crescent swept by a weapon between two angles
+  // Tapered razor-sharp pixel-art slash crescent swept between two weapon angles
   function smear(f, pivot, a0, a1, r0, r1, m, alpha) {
     const lo = Math.min(a0, a1), hi = Math.max(a0, a1);
+    const span = Math.abs(a1 - a0);
+    if (span < 0.08) return;
     const cx = AX + pivot[0], cy = AY + pivot[1];
+    const hot = [255, 255, 255];
+    const mid = hexRgb('#bae6fd');
+    const edge = hexRgb('#38bdf8');
+    const tail = hexRgb('#1d4ed8');
     for (let y = Math.floor(cy - r1 - 1); y <= cy + r1 + 1; y++) {
       for (let x = Math.floor(cx - r1 - 1); x <= cx + r1 + 1; x++) {
         const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
         const d = Math.hypot(dx, dy);
-        if (d < r0 || d > r1) continue;
+        if (d > r1) continue;
         let a = Math.atan2(dx, dy);
         while (a < lo) a += Math.PI * 2;
         while (a > hi + 1e-9) a -= Math.PI * 2;
         if (a < lo) continue;
-        // newest part of the swing (a1 side) is the most opaque
-        const k = (a - a0) / (a1 - a0 || 1);
-        const radial = (d - r0) / (r1 - r0);
-        const tone = radial > 0.62 ? m.l : m.m;
-        put(f, x, y, tone, Math.round(alpha * (0.25 + 0.75 * k)));
+        // k = 0 at trailing tail, 1 at leading blade edge
+        const k = Math.max(0, Math.min(1, (a - a0) / (a1 - a0 || 1)));
+        // Taper inner radius so the crescent is wide at the leading edge and razor-sharp at the tail
+        const inner = r0 + (r1 - r0) * (1 - Math.pow(k, 0.72)) * 0.82;
+        if (d < inner) continue;
+        const radial = (d - inner) / Math.max(0.5, r1 - inner);
+        let tone = tail;
+        if (radial > 0.76 && k > 0.35) tone = hot;
+        else if (radial > 0.45 && k > 0.2) tone = mid;
+        else if (radial > 0.2) tone = edge;
+        const aPx = Math.round(alpha * (0.28 + 0.72 * Math.pow(k, 0.65)));
+        put(f, x, y, tone, aPx);
       }
     }
   }
@@ -308,10 +312,8 @@
   const FRONTAL_PHI = 1.2;
   const HEAD_TURN_SQUASH = 0.55;
   const isFrontal = sk => Math.abs(sk.phi || 0) > FRONTAL_PHI;
-  // Knees and feet take less of the depth squash than the body: a stride
-  // toward the camera otherwise pushes the near boot below the ground shadow
-  // (and off the bottom of the frame) while the far one floats
-  const LEG_DEPTH_K = 0.22;
+  // Balanced frontal leg depth: crisp alternating stride on S/N without pushing boots off-ground
+  const LEG_DEPTH_K = 0.28;
   // a weapon pointing into the screen is drawn shorter, never below this
   const MIN_FORESHORTEN = 0.5;
   function projectSkeleton(sk, p, phi) {
@@ -322,27 +324,31 @@
     const wTilt = (phi < -1.2 && !twoHand && p.wpnZ !== undefined) ? Math.min(rawTilt, 0.22) : rawTilt;
     const sway = p.sway || 0;
     const fr = Math.abs(phi) > FRONTAL_PHI;
-    const shW = fr ? 5.0 : 3.6;
-    // legs a little wider than the hips so they read as two legs, not one column
+    const shW = fr ? 5.8 : 3.6;
+    // Heroic broad-shouldered stance on S/N (wider front-on than side profile, matching NB3 studio_64)
+    const hFZ = hasHandZ ? p.handZ : (twoHand ? 1.4 : (fr ? 6.1 : 4.2));
+    const eFZ = hasHandZ ? ((shW + hFZ) * 0.5 + (fr ? 1.0 : 1.6)) : (fr ? 6.6 : 4.4);
     const Z = {
       hip: sway, shC: sway * 0.8, neck: sway * 0.7, head: sway * 0.6,
       shF: shW + sway * 0.8, shB: -shW + sway * 0.8,
-      elbowF: hasHandZ ? p.handZ + (fr ? 1.4 : 2.5) : (fr ? 5.8 : 4.4),
-      elbowB: twoHand ? (hasHandZ ? p.handZ - 1.5 : 2.4) : (fr ? -5.8 : -4.4),
-      handF: hasHandZ ? p.handZ : (twoHand ? 1.2 : (fr ? 5.4 : 4.2)),
-      handB: twoHand ? (hasHandZ ? p.handZ - wTilt * 1.5 : 0.6) : (fr ? -5.4 : -4.2),
+      elbowF: eFZ,
+      elbowB: twoHand ? (hasHandZ ? p.handZ - 1.5 : 2.4) : (fr ? -6.4 : -4.4),
+      handF: hFZ,
+      handB: twoHand ? (hasHandZ ? p.handZ - wTilt * 1.5 : 0.6) : (fr ? -6.0 : -4.2),
       hipF: (fr ? 3.2 : 2.9) + sway * 0.7, hipB: -(fr ? 3.2 : 2.9) + sway * 0.7,
-      kneeF: (fr ? 3.6 : 3.3) + sway * 0.4, kneeB: -(fr ? 3.6 : 3.3) + sway * 0.4,
-      ankleF: fr ? 3.8 : 3.5, ankleB: -(fr ? 3.8 : 3.5)
+      kneeF: (fr ? 3.4 : 3.3) + sway * 0.4, kneeB: -(fr ? 3.4 : 3.3) + sway * 0.4,
+      ankleF: fr ? 3.5 : 3.5, ankleB: -(fr ? 3.5 : 3.5)
     };
     const LEG = { kneeF: 1, ankleF: 1, kneeB: 1, ankleB: 1 };
+    const UPPER = { shC: 1, neck: 1, head: 1, shF: 1, shB: 1 };
     const hx = sk.hip[0], shx = sk.shC[0];
     const P = (v, z) => [v[0] * c - z * s, v[1] + v[0] * s * DEPTH_K];
-    const PL = (v, z) => [v[0] * c - z * s, v[1] + (hx * DEPTH_K + (v[0] - hx) * LEG_DEPTH_K) * s];
-    const PS = (v, z) => [v[0] * c - z * s, v[1] + (fr ? shx : v[0]) * s * DEPTH_K];
+    const PL = (v, z) => [v[0] * c - z * s, v[1] + (hx * DEPTH_K * (fr ? 0.45 : 1) + (v[0] - hx) * LEG_DEPTH_K) * s];
+    // On frontal views (S/N), dampen upper-body depth shift so forward lean doesn't squash S into a hunchback or stretch N
+    const PU = (v, z) => [v[0] * c - z * s, v[1] + (fr ? (hx * 0.35 + (v[0] - hx) * 0.14) : (v[0])) * s * DEPTH_K];
     const D = (v, z) => norm(P(v, z));
     for (const k of ['hip', 'shC', 'neck', 'head', 'shF', 'shB', 'hipF', 'hipB', 'kneeF', 'ankleF', 'kneeB', 'ankleB', 'elbowF', 'handF', 'elbowB', 'handB']) {
-      sk[k] = (LEG[k] ? PL : (k === 'shF' || k === 'shB') ? PS : P)(sk[k], Z[k] || 0);
+      sk[k] = (LEG[k] ? PL : UPPER[k] ? PU : P)(sk[k], Z[k] || 0);
     }
     // how long a unit weapon still looks after the turn (1 = side-on)
     const fore = (v, z) => Math.max(MIN_FORESHORTEN, Math.min(1, Math.hypot(...P(v, z))));
@@ -366,20 +372,22 @@
     return Math.atan2(d[0] * c - tilt * s, d[1] + d[0] * s * DEPTH_K);
   }
 
-  // A swept arc a0 -> a1 after projection, unwrapped so it turns the same way
-  function projectArc(a0, a1, phi, tilt) {
+  // A swept arc a0 -> a1 after projection (interpolating tilt0 -> tilt1 so S/N horizontal sweeps stay true 3D)
+  function projectArc(a0, a1, phi, tilt0, tilt1) {
     if (!phi) return [a0, a1];
-    const n = 8;
-    let prev = projectAngle(a0, phi, tilt), acc = prev;
+    if (tilt1 === undefined) tilt1 = tilt0;
+    const n = 10;
+    let prev = projectAngle(a0, phi, tilt0), acc = prev;
     for (let i = 1; i <= n; i++) {
-      const cur = projectAngle(a0 + (a1 - a0) * i / n, phi, tilt);
+      const k = i / n;
+      const cur = projectAngle(a0 + (a1 - a0) * k, phi, tilt0 + (tilt1 - tilt0) * k);
       let d = cur - prev;
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
       acc += d;
       prev = cur;
     }
-    return [projectAngle(a0, phi, tilt), acc];
+    return [projectAngle(a0, phi, tilt0), acc];
   }
 
   // Draw a weapon foreshortened: drawn full size on a scratch frame, then
@@ -442,34 +450,30 @@
     try { fn(); } finally { HEAD_SCALE = 1; }
   }
 
-  // ---- chibi faces: big two-pixel eyes (pupil over a coloured iris, a white catch-light
-  // on the outer edge), a one-pixel mouth and a touch of blush, placed in head space
+  // ---- NB3 studio_64 jewel 2x3 anime pixel eyes (dark top lash, saturated iris, crisp 1px white catchlight, ZERO cartoon mouth)
   const EYE_WHITE = [255, 255, 255];
   const BLUSH = hexRgb('#f08a8a');
   const pixAt = (p) => [Math.floor(AX + p[0]), Math.floor(AY + p[1])];
   function eyePix(f, p, iris, glintSide) {
     const [x, y] = pixAt(p);
+    // 2x3 jewel eye: dark top lash + bright iris + crisp 1px specular catchlight
     put(f, x, y - 1, EYE);
-    put(f, x, y, EYE);
-    put(f, x, y + 1, mixRgb(EYE, iris, 0.6));
-    put(f, x + glintSide, y - 1, EYE_WHITE);
+    put(f, x + glintSide, y - 1, EYE);
+    put(f, x, y, mixRgb(EYE, iris, 0.78));
+    put(f, x + glintSide, y, EYE_WHITE);
+    put(f, x, y + 1, iris);
+    put(f, x + glintSide, y + 1, mixRgb(iris, EYE_WHITE, 0.35));
   }
-  // facing the camera: eyes either side of the nose, mouth below, blush on the cheeks
+  // facing the camera: crisp jewel eyes, zero mouth line (studio_64 face budget)
   function faceFront(f, sk, o) {
-    const y = o.eyeY === undefined ? 1 : o.eyeY, s = o.spread || 1.7;
+    const y = o.eyeY === undefined ? 1 : o.eyeY, s = o.spread || 1.9;
     eyePix(f, Hf(sk, -s, y), o.iris, -1);
     eyePix(f, Hf(sk, s, y), o.iris, 1);
-    const [mx, my] = pixAt(Hf(sk, 0, y + (o.mouthDrop || 2)));
-    put(f, mx, my, o.mouth || M.skin.d);
-    if (o.blush !== false) for (const k of [-1, 1]) { const [bx, by] = pixAt(Hf(sk, k * (s + 1.1), y + 1.3)); put(f, bx, by, BLUSH, 150); }
   }
-  // side-on: one eye toward the front of the face, the mouth under it
+  // side-on: jewel eye toward the front of the face, zero mouth line
   function faceSide(f, sk, o) {
-    const ex = o.eyeX === undefined ? 3.6 : o.eyeX, y = o.eyeY === undefined ? 1 : o.eyeY;
+    const ex = o.eyeX === undefined ? 3.5 : o.eyeX, y = o.eyeY === undefined ? 1 : o.eyeY;
     eyePix(f, Hd(sk, ex, y), o.iris, 1);
-    const [mx, my] = pixAt(Hd(sk, ex + 0.9, y + (o.mouthDrop || 2)));
-    put(f, mx, my, o.mouth || M.skin.d);
-    if (o.blush !== false) { const [bx, by] = pixAt(Hd(sk, ex - 0.9, y + 1.4)); put(f, bx, by, BLUSH, 150); }
   }
 
   // ---------------------------------------------------------------- body parts
@@ -481,17 +485,31 @@
     const fx = mats.fx;
     paint(f, capsule(hip, knee, r[0], r[1]), mats.thigh, fx);
     paint(f, capsule(knee, ankle, r[1], r[2]), mats.shin, fx);
-    const sd = [ankle[0] - knee[0], ankle[1] - knee[1]];
-    const sl = Math.hypot(sd[0], sd[1]) || 1;
-    let fwd = [sd[1] / sl, -sd[0] / sl];
-    if (grounded) fwd = sk.fwd || [1, 0];
-    const down = [-fwd[1], fwd[0]];
     const bs = Math.max(1, r[2] / 1.8);   // heavier boots on thicker legs
-    paint(f, capsule(add(add(ankle, fwd, -0.6), down, 0.8 * bs), add(add(ankle, fwd, 3.2 * bs), down, 1.1 * bs), 1.55 * bs, 1.25 * bs), mats.boot, fx);
+    // Tall cuffed leather boot shaft covering the lower shin (matches NB3 studio_64 boots)
+    const cuffPt = [lerp(knee[0], ankle[0], 0.32), lerp(knee[1], ankle[1], 0.32)];
+    paint(f, capsule(cuffPt, ankle, r[1] * 1.05, r[2] * 1.05), mats.boot, fx);
+    if (isFrontal(sk)) {
+      // S/N frontal boot: toe points cleanly toward/away from camera (never snaps sideways!)
+      const toeDir = (sk.phi || 0) > 0 ? 1 : -1;
+      const toeEnd = [ankle[0], ankle[1] + (toeDir > 0 ? 2.4 : 1.4) * bs];
+      paint(f, capsule([ankle[0], ankle[1] - 0.3 * bs], toeEnd, 1.65 * bs, 1.45 * bs), mats.boot, fx);
+    } else {
+      const sd = [ankle[0] - knee[0], ankle[1] - knee[1]];
+      const sl = Math.hypot(sd[0], sd[1]) || 1;
+      let fwd = [sd[1] / sl, -sd[0] / sl];
+      if (grounded) fwd = sk.fwd || [1, 0];
+      const down = [-fwd[1], fwd[0]];
+      paint(f, capsule(add(add(ankle, fwd, -0.6), down, 0.8 * bs), add(add(ankle, fwd, 3.2 * bs), down, 1.1 * bs), 1.55 * bs, 1.25 * bs), mats.boot, fx);
+    }
     // cloth wraps binding the shin
     if (mats.wraps) wraps(f, knee, ankle, r[1] + 0.2, mats.wraps);
-    // plate harness: a knee cop over the joint
-    if (mats.cop) paint(f, disc(add(knee, [sd[0] / sl, sd[1] / sl], 0.3), r[1] + 0.35), mats.cop, fx);
+    // plate harness: a crisp silver knee cop over the joint
+    if (mats.cop) {
+      const sd = [ankle[0] - knee[0], ankle[1] - knee[1]];
+      const sl = Math.hypot(sd[0], sd[1]) || 1;
+      paint(f, disc(add(knee, [sd[0] / sl, sd[1] / sl], 0.3), r[1] + 0.4), mats.cop, fx);
+    }
   }
 
   // Three bands across a limb segment, a shade darker than the cloth they bind
@@ -625,24 +643,25 @@
     // sabatons and gauntlets; cloth is dithered, everything sel-outlined
     const MET = { metal: true, selout: true };
     const CLOTH = { dither: true, selout: true };
-    // the base warrior (no SP costume) wears the blackened horned plate; costumes keep the classic look
+    // NB3 studio_64 base warrior: charcoal trousers, silver knee cops, warm cuffed leather boots, gleaming silver plate & royal blue tunic
     const cool = !COSTUME || !!COSTUME.gear;
-    const legMats = cool ? { thigh: M.gunmetal, shin: M.gunmetal, boot: C.gearBoot || M.darkSteel, cop: M.steel, fx: MET }
+    const legMats = cool ? { thigh: M.darkSteel, shin: M.darkSteel, boot: C.gearBoot || M.leather, cop: M.steel, fx: MET }
       : { thigh: M.plate || M.steel, shin: M.steel, boot: M.darkSteel, cop: M.steel, fx: MET };
-    const armMatsF = C.armMatsF ? C.armMatsF() : cool ? { upper: M.gunmetal, fore: M.gunmetal, hand: M.darkSteel, cop: M.steel, cuff: M.gold, fx: MET }
+    const armMatsF = C.armMatsF ? C.armMatsF() : cool ? { upper: M.steel, fore: M.steel, hand: M.leather, cop: M.steel, cuff: M.steel, fx: MET }
       : { upper: M.plate || M.steel, fore: M.steel, hand: M.darkSteel, cop: M.steel, cuff: M.steel, fx: MET };
-    const armMatsB = C.armMatsB ? C.armMatsB() : { upper: M.darkPlate || M.darkSteel, fore: M.darkSteel, hand: M.darkSteel, cop: M.darkSteel, cuff: M.darkSteel, fx: MET };
+    const armMatsB = C.armMatsB ? C.armMatsB() : { upper: M.darkPlate || M.darkSteel, fore: M.steel, hand: M.leather, cop: M.darkSteel, cuff: M.darkSteel, fx: MET };
     const tr = p.cape || 0;
     const fl = Math.sin(ph * Math.PI * 2) * (0.7 + tr * 1.5);
     const fl2 = Math.sin(ph * Math.PI * 2 + 1.9) * (0.7 + tr * 1.7);
     const frontal = isFrontal(sk);
     const turn = sk.turn !== undefined ? sk.turn : 1;
     // Cape outline: [shoulder back, shoulder front, hem front, hem middle, hem back].
+    // Broader, lush draped crimson cape on S/N to frame the knight's silhouette heroically
     const capePts = frontal ? [
-      L(sk, sk.shC, -4.6, 1), L(sk, sk.shC, 4.6, 1),
-      L(sk, sk.hip, 6.0 + fl * 0.35, -13.5 + tr * 5.5),
-      L(sk, sk.hip, 0.4 + fl * 0.7, -15 + tr * 5.5 + fl * 0.6),
-      L(sk, sk.hip, -6.0 + fl2 * 0.35, -13.5 + tr * 5.5)
+      L(sk, sk.shC, -5.8, 1.2), L(sk, sk.shC, 5.8, 1.2),
+      L(sk, sk.hip, 7.6 + fl * 0.4, -14.2 + tr * 5.0),
+      L(sk, sk.hip, 0.3 + fl * 0.7, -15.8 + tr * 5.0 + fl * 0.6),
+      L(sk, sk.hip, -7.6 + fl2 * 0.4, -14.2 + tr * 5.0)
     ] : [
       L(sk, sk.shC, -4.6, 1.3), L(sk, sk.shC, 3.8 - 1.2 * turn, 1.3),
       add(L(sk, sk.hip, 4.0 - 1.4 * turn, -13.5), [-tr * 8 * turn, -tr * 6], 1),
@@ -650,12 +669,12 @@
       [sk.hip[0] - (5.6 + 2.5 * turn) - tr * 14 * turn, sk.hip[1] + (12.0 - tr * 8 + fl2) * BODY_K]
     ];
     const X = { f, p, sk, view, ph, tr, fl, fl2, capePts };
-    // only SP costumes bring their own cape; otherwise the hero wears the equipped cape item (if any)
+    // Base warrior always wears the iconic NB3 studio_64 crimson cape (unless overridden by an equipped cape or SP costume)
     const spLook = !!COSTUME && !COSTUME.gear;
-    const capePoly = !spLook || C.cape === null ? null : poly(C.cape ? C.cape(X) : capePts);
+    const capePoly = C.cape === null ? null : poly(C.cape ? C.cape(X) : capePts);
     const drawCape = () => {
-      if (!spLook) {
-        if (C.gearCape) drawGearCape(f, sk, p, view, ph, C.gearCape, 4.6);
+      if (!spLook && C.gearCape) {
+        drawGearCape(f, sk, p, view, ph, C.gearCape, 4.6);
         return;
       }
       if (capePoly) {
@@ -685,32 +704,27 @@
       armX(f, sk, 'B', armMatsB, r);
     };
     const torso = () => {
-      // hauberk skirt of riveted mail under the plate
-      paint(f, poly([L(sk, sk.hip, -4.6, 1.8), L(sk, sk.hip, 4.8, 1.8), L(sk, sk.hip, 5.2, -3.6), L(sk, sk.hip, -4.8, -3.6)]), M.plate || M.darkSteel, { mail: true, selout: true });
-      paint(f, poly([L(sk, sk.shC, -4.5, 1.1), L(sk, sk.shC, 4.9, 1.1), L(sk, sk.hip, 4.3, 1.4), L(sk, sk.hip, -4.1, 1.4)]), cool ? M.gunmetal : M.steel, MET);
-      // fauld lames: the belly plates overlap in bands above the belt
-      for (const b of [3.2, 5.0]) paint(f, capsule(L(sk, sk.hip, -3.8, b), L(sk, sk.hip, 4.2, b), 0.32), cool ? M.gunmetal : M.steel, { tone: 'd', rim: false });
-      paint(f, capsule(L(sk, sk.shC, -4.2, 1.0), L(sk, sk.shC, 4.6, 1.0), 0.5), M.gold || M.robeTrim, { rim: false, spec: true });
+      const tw = frontal ? 1.25 : 1.0; // broader heroic chest, tunic & belt when viewed front/back (S/N)
+      // Royal blue knight tunic skirt peeking beneath the silver breastplate
+      paint(f, poly([L(sk, sk.hip, -4.7 * tw, 1.8), L(sk, sk.hip, 4.9 * tw, 1.8), L(sk, sk.hip, 5.3 * tw, -4.2), L(sk, sk.hip, -5.0 * tw, -4.2)]), M.tabard, CLOTH);
+      // Gleaming silver-steel breastplate
+      paint(f, poly([L(sk, sk.shC, -4.8 * tw, 1.2), L(sk, sk.shC, 5.1 * tw, 1.2), L(sk, sk.hip, 4.4 * tw, 1.4), L(sk, sk.hip, -4.2 * tw, 1.4)]), cool ? M.gunmetal : M.steel, MET);
+      // Breastplate rib bands
+      for (const b of [3.2, 5.0]) paint(f, capsule(L(sk, sk.hip, -3.9 * tw, b), L(sk, sk.hip, 4.3 * tw, b), 0.35), cool ? M.gunmetal : M.steel, { tone: 'd', rim: false });
+      // Signature NB3 crimson neck scarf draped across the collar
+      paint(f, capsule(L(sk, sk.shC, -4.2 * tw, 0.8), L(sk, sk.shC, 4.4 * tw, 0.8), 1.45), M.cape, CLOTH);
       if (view === 'front') {
-        const t0 = frontal ? -1.2 : (-1.2 + 1.6 * turn);
-        paint(f, poly([L(sk, sk.shC, t0, -1.4), L(sk, sk.shC, t0 + 2.6, -1.4), L(sk, sk.hip, t0 + 2.6, -4.8), L(sk, sk.hip, t0, -4.8)]), M.tabard, CLOTH);
-        paint(f, capsule(L(sk, sk.shC, t0 + 1.3, -1.2), L(sk, sk.hip, t0 + 1.3, -4.6), 0.4), M.gold || M.robeTrim, { rim: false, spec: true });
+        const scX = frontal ? 0.1 : 1.2 * turn;
+        paint(f, disc(L(sk, sk.shC, scX, -0.5), frontal ? 3.2 : 2.5, 1.6), M.cape, CLOTH);
       }
-      paint(f, capsule(L(sk, sk.hip, -4.2, 1.5), L(sk, sk.hip, 4.6, 1.5), 1.0), M.leather, { rim: false });
-      paint(f, capsule(L(sk, sk.hip, -4.2, 1.4), L(sk, sk.hip, 4.6, 1.4), 0.55), M.gold || M.robeTrim, { rim: false, spec: true });
-      // belt pouch on the off hip
+      // Warm brown leather belt with silver/gold buckle
+      paint(f, capsule(L(sk, sk.hip, -4.5 * tw, 1.5), L(sk, sk.hip, 4.8 * tw, 1.5), 1.2), M.leather, CLOTH);
       if (!frontal) {
         paint(f, poly([L(sk, sk.hip, -4.4, 1.0), L(sk, sk.hip, -2.0, 1.0), L(sk, sk.hip, -2.2, -2.2), L(sk, sk.hip, -4.2, -2.2)]), M.leather, CLOTH);
         paint(f, capsule(L(sk, sk.hip, -4.1, 0.6), L(sk, sk.hip, -2.3, 0.6), 0.35), M.leather, { tone: 'l', rim: false });
       }
-      if (view === 'front') paint(f, disc(L(sk, sk.hip, frontal ? 0.2 : 1.6 * turn, 1.5), 1.1), M.gold || M.robeTrim, { rim: false, spec: true });
+      if (view === 'front') paint(f, disc(L(sk, sk.hip, frontal ? 0.2 : 1.6 * turn, 1.5), 1.15), M.gold || M.robeTrim, { rim: false, spec: true });
       if (C.torso) C.torso(X);
-      // ember core set in the breastplate
-      if (cool && view === 'front') {
-        const c = L(sk, sk.shC, frontal ? 0.2 : 1.4 * turn, -3.2);
-        paint(f, disc(c, 2.6), M.ember, { tone: 'm', rim: false, alpha: 60 });
-        paint(f, disc(c, 1.25), M.ember, { spec: true });
-      }
     };
     // Facing the camera / away: helmet seen straight on
     const frontalHead = () => {
@@ -735,40 +749,44 @@
         paint(f, capsule(Hf(sk, -4.2, 1.1), Hf(sk, 4.2, 1.1), 0.5), M.gold || M.robeTrim, { rim: false, spec: true });
       }
     };
-    // Horned open-faced helm (base warrior): a domed cap with a gold brow band, a nose guard
-    // and cheek plates framing a chibi face
-    const WIRIS = hexRgb('#3d7fd6');
+    // NB3 studio_64 open-faced silver-steel knight helm (domed crown, center ridge, cheek guards, sapphire jewel eyes)
+    const WIRIS = hexRgb('#2b7fff');
     const coolHeadSide = () => {
-      paint(f, disc(Hd(sk, -0.4, -0.6), 5.6, 5.2), M.gunmetal, MET);
+      paint(f, disc(Hd(sk, -0.3, -0.5), 5.6, 5.4), M.steel, MET);
+      // Sculpted silver center helm crest
+      paint(f, capsule(Hd(sk, 1.6, -5.5), Hd(sk, -4.2, -3.2), 0.7), M.steel, { tone: 'l', rim: false });
       if (view === 'front') {
-        paint(f, poly([Hd(sk, 0.6, -0.9), Hd(sk, 5.0, -0.9), Hd(sk, 5.4, 1.4), Hd(sk, 4.8, 3.8), Hd(sk, 1.6, 4.4), Hd(sk, 0.4, 2.2)]), M.skin);
-        // cheek plate down the back of the face, the brow band over it
-        paint(f, poly([Hd(sk, 0.0, -0.9), Hd(sk, 2.0, -0.9), Hd(sk, 2.2, 3.6), Hd(sk, 0.6, 4.4), Hd(sk, -0.4, 3.0)]), M.gunmetal, MET);
-        paint(f, capsule(Hd(sk, -1.2, -1.3), Hd(sk, 5.8, -1.3), 0.95), M.gunmetal, { tone: 'l', rim: false });
-        paint(f, capsule(Hd(sk, -1.2, -1.4), Hd(sk, 5.8, -1.4), 0.5), M.gold, { rim: false, spec: true });
-        faceSide(f, sk, { eyeX: 3.8, eyeY: 1.0, iris: WIRIS });
+        paint(f, poly([Hd(sk, 0.6, -0.9), Hd(sk, 5.1, -0.9), Hd(sk, 5.3, 1.4), Hd(sk, 4.7, 3.8), Hd(sk, 1.6, 4.3), Hd(sk, 0.4, 2.2)]), M.skin);
+        // Sculpted cheek guard & brow band
+        paint(f, poly([Hd(sk, -0.2, -0.9), Hd(sk, 2.0, -0.9), Hd(sk, 2.2, 3.8), Hd(sk, 0.5, 4.4), Hd(sk, -0.6, 3.0)]), M.steel, MET);
+        paint(f, capsule(Hd(sk, -1.2, -1.3), Hd(sk, 5.6, -1.3), 0.9), M.steel, { tone: 'l', rim: false });
+        faceSide(f, sk, { eyeX: 3.6, eyeY: 1.0, iris: WIRIS });
       } else {
-        paint(f, poly([Hd(sk, -4.8, 1.2), Hd(sk, 3.2, 1.2), Hd(sk, 2.8, 4.8), Hd(sk, -4.4, 4.4)]), M.darkSteel);
-        paint(f, capsule(Hd(sk, -4.8, 1.1), Hd(sk, 3.2, 1.1), 0.5), M.gold, { rim: false, spec: true });
+        // Back/NE view: clean domed steel neck-guard, ZERO face/eyes
+        paint(f, poly([Hd(sk, -4.8, 1.0), Hd(sk, 3.4, 1.0), Hd(sk, 3.0, 4.7), Hd(sk, -4.5, 4.3)]), M.steel, MET);
+        paint(f, capsule(Hd(sk, -4.6, 1.0), Hd(sk, 3.2, 1.0), 0.5), M.darkSteel, { tone: 'd', rim: false });
       }
-      paint(f, capsule(Hd(sk, 2.2, -5.4), Hd(sk, -4.4, -3.4), 0.6), M.gold, { rim: false, spec: true });
-      horn(f, [Hd(sk, 0.4, -3.6), Hd(sk, -3.4, -6.2), Hd(sk, -6.8, -6.8), Hd(sk, -9.0, -9.6)], 1.8, 0.4, M.horn);
     };
     const coolHeadFrontal = () => {
-      for (const k of [-1, 1]) horn(f, [Hf(sk, 3.4 * k, -2.6), Hf(sk, 6.6 * k, -4.6), Hf(sk, 8.2 * k, -8), Hf(sk, 7.2 * k, -11.4)], 1.5, 0.35, M.horn);
-      paint(f, disc(Hf(sk, 0, -0.6), 5.6, 5.2), M.gunmetal, MET);
-      paint(f, capsule(Hf(sk, 0, -5.6), Hf(sk, 0, -1.8), 0.6), M.gold, { rim: false, spec: true });
+      // Sculpted NB3 studio_64 domed knight helm with brow peak & snug cheek guards
+      paint(f, disc(Hf(sk, 0, -0.7), 5.8, 5.5), M.steel, MET);
+      // Center steel crest running down the crown
+      paint(f, capsule(Hf(sk, 0, -5.8), Hf(sk, 0, -1.3), 0.75), M.steel, { tone: 'h', rim: false });
       if (view === 'front') {
-        paint(f, disc(Hf(sk, 0, 1.3), 3.9, 3.4), M.skin);
-        for (const k of [-1, 1]) paint(f, poly([Hf(sk, 4.8 * k, -1.0), Hf(sk, 3.0 * k, -1.0), Hf(sk, 3.1 * k, 3.4), Hf(sk, 4.3 * k, 3.0)]), M.gunmetal, MET);
-        paint(f, capsule(Hf(sk, -4.6, -1.2), Hf(sk, 4.6, -1.2), 0.95), M.gunmetal, { tone: 'l', rim: false });
-        paint(f, capsule(Hf(sk, -4.6, -1.3), Hf(sk, 4.6, -1.3), 0.5), M.gold, { rim: false, spec: true });
-        // nose guard
-        paint(f, capsule(Hf(sk, 0, -0.8), Hf(sk, 0, 1.4), 0.42), M.gunmetal, { tone: 'l', rim: false });
-        faceFront(f, sk, { eyeY: 1.1, spread: 1.6, iris: WIRIS });
+        // Warm studio face framed snugly inside the open helm
+        paint(f, poly([Hf(sk, -3.4, -0.8), Hf(sk, 3.4, -0.8), Hf(sk, 3.0, 3.6), Hf(sk, 0, 4.3), Hf(sk, -3.0, 3.6)]), M.skin);
+        // Sculpted cheek guards curving down both sides
+        for (const k of [-1, 1]) {
+          paint(f, poly([Hf(sk, 5.0 * k, -1.2), Hf(sk, 3.1 * k, -1.2), Hf(sk, 3.2 * k, 3.8), Hf(sk, 4.5 * k, 3.2)]), M.steel, MET);
+          paint(f, capsule(Hf(sk, 4.3 * k, -1.0), Hf(sk, 3.7 * k, 2.8), 0.38), M.steel, { tone: 'l', rim: false });
+        }
+        // Bright silver brow rim + sculpted nasal peak
+        paint(f, capsule(Hf(sk, -4.6, -1.3), Hf(sk, 4.6, -1.3), 0.95), M.steel, { tone: 'l', rim: false });
+        paint(f, capsule(Hf(sk, 0, -1.4), Hf(sk, 0, 0.8), 0.5), M.steel, { tone: 'h', rim: false });
+        faceFront(f, sk, { eyeY: 1.2, spread: 1.9, iris: WIRIS });
       } else {
-        paint(f, poly([Hf(sk, -4.2, 1.2), Hf(sk, 4.2, 1.2), Hf(sk, 3.8, 4.8), Hf(sk, -3.8, 4.8)]), M.darkSteel);
-        paint(f, capsule(Hf(sk, -4.2, 1.1), Hf(sk, 4.2, 1.1), 0.5), M.gold, { rim: false, spec: true });
+        // Back view (N): clean smooth domed steel helmet nape matching NE, ZERO eyes
+        paint(f, poly([Hf(sk, -4.6, 0.9), Hf(sk, 4.6, 0.9), Hf(sk, 4.1, 4.7), Hf(sk, -4.1, 4.7)]), M.steel, MET);
       }
     };
     const head = C.head ? () => C.head(X) : cool ? (frontal ? coolHeadFrontal : coolHeadSide) : frontal ? frontalHead : () => {
@@ -791,25 +809,34 @@
         paint(f, capsule(Hd(sk, -4.8, 1.1), Hd(sk, 3.2, 1.1), 0.5), M.gold || M.robeTrim, { rim: false, spec: true });
       }
     };
-    // layered spiked pauldron (base warrior)
+    // Clean layered rounded silver-steel pauldron (full bold shoulders on S/N, matching NB3 studio_64 knight)
     const coolPauldron = (pt, m) => {
-      const pm = m === M.darkSteel ? M.darkSteel : M.gunmetal;
-      const w1 = frontal ? 2.8 : 3.4, w2 = frontal ? 3.2 : 4.0;
-      spike(f, add(pt, sk.up, 1.8), norm([sk.up[0] - sk.side[0] * 0.45, sk.up[1] - sk.side[1] * 0.45]), 4.2, 1.2, M.steel, MET);
-      paint(f, disc(add(pt, sk.up, -1.8), w1, 2.2), pm, MET);
-      paint(f, disc(add(pt, sk.up, 0.6), w2, 2.8), pm, MET);
-      paint(f, capsule(add(add(pt, sk.up, 0.4), sk.side, -w1 * 0.7), add(add(pt, sk.up, 0.4), sk.side, w1 * 0.7), 0.45), M.gold, { rim: false, spec: true });
+      const pm = m === M.darkSteel ? M.darkSteel : M.steel;
+      const w1 = frontal ? 3.5 : 3.3, w2 = frontal ? 4.2 : 3.9;
+      paint(f, disc(add(pt, sk.up, -1.6), w1, 2.3), pm, MET);
+      paint(f, disc(add(pt, sk.up, 0.7), w2, 2.9), pm, MET);
+      paint(f, capsule(add(add(pt, sk.up, 0.6), sk.side, -w1 * 0.65), add(add(pt, sk.up, 0.6), sk.side, w1 * 0.65), 0.45), M.steel, { tone: 'h', rim: false });
     };
     const pauldron = C.pauldron ? (pt, m) => C.pauldron(X, pt, m)
       : cool ? coolPauldron : (pt, m) => { const w1 = frontal ? 2.5 : 3.0, w2 = frontal ? 2.9 : 3.4; paint(f, disc(add(pt, sk.up, -1.6), w1, 2.0), m, MET); paint(f, disc(add(pt, sk.up, 0.5), w2, 2.5), m, MET); paint(f, capsule(add(add(pt, sk.up, 0.5), sk.side, -1.6), add(add(pt, sk.up, 0.5), sk.side, 1.6), 0.4), M.gold || M.robeTrim, { rim: false, spec: true }); };
 
     if (C.behind) C.behind(X);
+    // On frontal views (S/N), sort legs by projected ankle Y & use fuller armored leg thickness so stance feels solid
+    const drawLegsFrontal = () => {
+      const fNear = sk.ankleF[1] >= sk.ankleB[1];
+      if (fNear) {
+        legX(f, sk, 'B', legMats, [2.7, 2.3, 2.0]);
+        legX(f, sk, 'F', legMats, [2.8, 2.4, 2.0]);
+      } else {
+        legX(f, sk, 'F', legMats, [2.8, 2.4, 2.0]);
+        legX(f, sk, 'B', legMats, [2.7, 2.3, 2.0]);
+      }
+    };
     if (frontal && view === 'front') {
       // Facing the camera: cape behind, both arms at the sides in front
       drawCape();
       if (swordBehind) drawSword();
-      legX(f, sk, 'B', legMats, [2.3, 2.0, 1.7]);
-      legX(f, sk, 'F', legMats, [2.5, 2.1, 1.8]);
+      drawLegsFrontal();
       torso();
       armB([1.9, 1.7, 1.5]);
       pauldron(sk.shB, M.steel);
@@ -818,12 +845,10 @@
       armX(f, sk, 'F', armMatsF, [2, 1.8, 1.6]);
       pauldron(sk.shF, M.steel);
     } else if (frontal) {
-      // Facing away: the blade held in front is hidden by the body unless raised.
-      // Arms go under the cape (it hangs over the back between them), so a swinging
-      // arm passes behind it and only shows where it reaches past the cape's edge.
-      if (!wRaised) drawSword();
-      legX(f, sk, 'F', legMats, [2.5, 2.1, 1.8]);
-      legX(f, sk, 'B', legMats, [2.3, 2.0, 1.7]);
+      // Facing away (N): the sword is held in front of the hero (far side from camera),
+      // so it always draws behind the body, head, and cape, poking cleanly past the silhouette.
+      drawSword();
+      drawLegsFrontal();
       torso();
       armX(f, sk, 'F', armMatsF, [2, 1.8, 1.6]);
       armB([1.9, 1.7, 1.5]);
@@ -831,7 +856,6 @@
       drawCape();
       pauldron(sk.shF, M.steel);
       pauldron(sk.shB, M.steel);
-      if (wRaised) drawSword();
     } else if (view === 'front') {
       drawCape();
       if (swordBehind) drawSword();
@@ -845,20 +869,17 @@
       armX(f, sk, 'F', armMatsF, [2, 1.8, 1.6]);
       pauldron(sk.shF, M.steel);
     } else {
-      // Seen from behind the blade sits over the body at the side, and over
-      // the cape only once it is raised above the shoulders
+      // 3/4 back view (NE/NW): sword stays on the far side of the cape & head so it never overlaps the back
       armX(f, sk, 'F', armMatsF, [2, 1.8, 1.6]);
+      drawSword();
       legX(f, sk, 'F', legMats, [2.5, 2.1, 1.8]);
       legX(f, sk, 'B', legMats, [2.3, 2.0, 1.7]);
       torso();
       inHead(head);
-      if (!wTipUp) drawSword();
-      // the near arm also passes under the cape (see the facing-away case)
       armB([1.9, 1.7, 1.5]);
       drawCape();
       pauldron(sk.shF, M.steel);
       pauldron(sk.shB, M.steel);
-      if (wTipUp) drawSword();
     }
     if (!spLook && C.gearCape) drawGearCapeFront(f, sk, p, view, ph, C.gearCape, 4.6);
     if (C.front) C.front(X);
@@ -3938,31 +3959,36 @@
         idle: { frames: 12, loop: true, pose: ph => idleBreath(P, base, ph, (w, br) => ({ wpn: base.wpn + 0.025 * br, handZ: 2.6, wpnZ: 0.45, cape: 0.15 + 0.05 * Math.sin(w + 1) })) },
         // hip drops on each footfall and rises in flight; the free arm pumps hard
         run: { frames: 12, loop: true, pose: ph => { const s = Math.sin(ph * Math.PI * 2); return P(Object.assign(runFeet(ph, 8.5, 9.5), { hip: [1, -17.6 + 1.3 * Math.cos(ph * Math.PI * 4)], sway: -s * 0.85, lean: 0.26 + 0.04 * Math.cos(ph * Math.PI * 4), head: -0.08 - 0.04 * Math.cos(ph * Math.PI * 4 - 0.8), twoHand: false, handF: [2 + s * 3.5, -19.0 - s], wpn: 0.75 + s * 0.2, handZ: 4.8, wpnZ: 0.68, handB: [4 - s * 7.5, -21.5 + Math.abs(s) * 2 - Math.max(0, -s) * 2], cape: 1 })); } },
-        // Overhead diagonal cleave: coil onto the back foot with the greatsword
-        // cocked behind the shoulder, then drive off the back leg, drop the hips
-        // through the cut and let the blade carry past the target into a low
-        // follow-through before the guard comes back up.
-        attack: {
-          frames: 12, smear: [0.28, 0.72], keys: [
-            { t: 0, pose: P({ handZ: 2.6, wpnZ: 0.45 }) },
-            { t: 0.22, ease: 'out', pose: P({ hip: [-1.5, -19.2], lean: -0.14, head: -0.08, footF: [4, 0], footB: [-6, 0], handF: [-2, -33], wpn: 3.45, handZ: -4.0, wpnZ: -0.55, wBack: true, cape: 0.3 }) },
-            { t: 0.42, ease: 'in', pose: P({ hip: [2.5, -17.4], lean: 0.34, head: 0.08, footF: [9.5, 0], footB: [-5.5, 0], handF: [12, -21], wpn: 1.5, handZ: 2.0, wpnZ: 0.85, cape: 0.85 }) },
-            { t: 0.60, ease: 'out', pose: P({ hip: [3.0, -17.0], lean: 0.42, head: 0.12, footF: [9.5, 0], footB: [-5.5, 0], handF: [8, -14], wpn: 0.55, handZ: 5.5, wpnZ: 0.7, cape: 0.65 }) },
-            { t: 0.78, ease: 'in', pose: P({ hip: [1.5, -18.0], lean: 0.2, head: 0.04, footF: [7, 0], footB: [-4.5, 0], handF: [6, -16], wpn: 0.6, handZ: 3.8, wpnZ: 0.6, cape: 0.4 }) },
-            { t: 1, pose: P({ handZ: 2.6, wpnZ: 0.45 }) }
-          ]
-        },
-        // Return swing for combos: compact low coil, then a crisp rising cross-slash
-        attack2: {
-          frames: 12, smear: [0.28, 0.72], keys: [
-            { t: 0, pose: P({ handZ: 2.6, wpnZ: 0.45 }) },
-            { t: 0.22, ease: 'out', pose: P({ hip: [-1.5, -17.8], lean: 0.22, head: 0.06, footF: [4.5, 0], footB: [-6, 0], handF: [-4, -16], wpn: -0.55, handZ: 5.5, wpnZ: 0.7, wBack: true, cape: 0.45 }) },
-            { t: 0.46, ease: 'in', pose: P({ hip: [2.5, -18.0], lean: 0.14, head: -0.06, footF: [9.5, 0], footB: [-5.5, 0], handF: [12, -24], wpn: 1.85, handZ: -2.8, wpnZ: -0.85, cape: 0.85 }) },
-            { t: 0.64, ease: 'out', pose: P({ hip: [2.0, -18.6], lean: -0.08, head: -0.1, footF: [9.0, 0], footB: [-5, 0], handF: [9, -30], wpn: 2.35, handZ: -4.8, wpnZ: -0.55, cape: 0.65 }) },
-            { t: 0.82, ease: 'in', pose: P({ hip: [1.0, -18.6], lean: 0.04, head: -0.02, footF: [6.5, 0], footB: [-4.5, 0], handF: [7, -22], wpn: 1.45, handZ: -0.4, wpnZ: 0.3, cape: 0.35 }) },
-            { t: 1, pose: P({ handZ: 2.6, wpnZ: 0.45 }) }
-          ]
-        },
+        // Attack 1 (8 hand-authored discrete frames — zero spline mushiness!):
+        // F0 Guard -> F1-F2 Deep Anticipation -> F3 Single Explosive Smear Frame -> F4 Impact Hold -> F5 Overshoot -> F6-F7 Recovery
+        attack: (() => {
+          const seq = [
+            P({ twoHand: false, hip: [0, -19.0], lean: 0.06, head: 0, footF: [5.0, 0], footB: [-4.0, 0], handF: [6.0, -19.0], handB: [-1.0, -19.5], wpn: 1.05, handZ: 4.8, wpnZ: 0.40, cape: 0.15 }),
+            P({ twoHand: false, hip: [-1.0, -19.2], lean: -0.02, head: -0.03, footF: [4.5, 0], footB: [-5.2, 0], handF: [2.5, -28.0], handB: [3.5, -21.0], wpn: 2.45, handZ: 5.2, wpnZ: 0.35, cape: 0.25 }),
+            P({ twoHand: false, hip: [-1.8, -19.5], lean: -0.10, head: -0.06, footF: [4.0, 0], footB: [-6.0, 0], handF: [-1.5, -33.0], handB: [6.0, -22.5], wpn: 3.10, handZ: 5.5, wpnZ: 0.35, cape: 0.40 }),
+            P({ twoHand: false, hip: [3.2, -17.2], lean: 0.24, head: 0.05, footF: [10.2, 0], footB: [-5.2, 0], handF: [11.4, -23.5], handB: [-4.8, -21.0], wpn: 1.32, handZ: 1.0, wpnZ: -0.25, cape: 1.0, smearFrom: { wpn: 3.10, wpnZ: 0.35 } }),
+            P({ twoHand: false, hip: [3.5, -16.8], lean: 0.28, head: 0.06, footF: [10.2, 0], footB: [-5.2, 0], handF: [10.2, -18.2], handB: [-5.6, -20.0], wpn: 0.72, handZ: -1.0, wpnZ: -0.45, cape: 0.90 }),
+            P({ twoHand: false, hip: [3.4, -16.4], lean: 0.30, head: 0.08, footF: [10.0, 0], footB: [-5.2, 0], handF: [8.2, -15.6], handB: [-5.8, -19.8], wpn: 0.48, handZ: -1.6, wpnZ: -0.50, cape: 0.75 }),
+            P({ twoHand: false, hip: [1.8, -17.8], lean: 0.16, head: 0.03, footF: [7.5, 0], footB: [-4.6, 0], handF: [7.2, -17.2], handB: [-3.0, -19.8], wpn: 0.78, handZ: 2.0, wpnZ: 0.10, cape: 0.45 }),
+            P({ twoHand: false, hip: [0.6, -18.6], lean: 0.09, head: 0.01, footF: [5.8, 0], footB: [-4.2, 0], handF: [6.4, -18.4], handB: [-1.5, -19.5], wpn: 0.98, handZ: 4.0, wpnZ: 0.32, cape: 0.22 })
+          ];
+          return { frames: seq.length, pose: ph => seq[Math.min(seq.length - 1, Math.floor(ph * seq.length))] };
+        })(),
+        // Attack 2 (8 hand-authored discrete frames — crisp low-to-high rising cross-slash):
+        // F0 Guard -> F1-F2 Low Coil -> F3 Single Explosive Smear Frame -> F4 Impact Hold -> F5 High Overshoot -> F6-F7 Recovery
+        attack2: (() => {
+          const seq = [
+            P({ twoHand: false, hip: [0, -19.0], lean: 0.06, head: 0, footF: [5.0, 0], footB: [-4.0, 0], handF: [6.0, -19.0], handB: [-1.0, -19.5], wpn: 1.05, handZ: 4.8, wpnZ: 0.40, cape: 0.15 }),
+            P({ twoHand: false, hip: [-0.8, -18.2], lean: 0.10, head: 0.02, footF: [4.8, 0], footB: [-5.0, 0], handF: [5.2, -16.5], handB: [-3.0, -20.5], wpn: 0.55, handZ: 0.8, wpnZ: -0.20, cape: 0.28 }),
+            P({ twoHand: false, hip: [-1.5, -17.4], lean: 0.16, head: 0.04, footF: [4.2, 0], footB: [-5.8, 0], handF: [3.8, -15.0], handB: [-4.8, -21.2], wpn: 0.25, handZ: -1.4, wpnZ: -0.50, cape: 0.42 }),
+            P({ twoHand: false, hip: [3.0, -18.5], lean: 0.08, head: -0.04, footF: [10.2, 0], footB: [-5.2, 0], handF: [11.4, -25.2], handB: [3.5, -19.5], wpn: 2.02, handZ: 3.4, wpnZ: 0.45, cape: 1.0, smearFrom: { wpn: 0.25, wpnZ: -0.50 } }),
+            P({ twoHand: false, hip: [2.6, -19.1], lean: -0.04, head: -0.06, footF: [9.8, 0], footB: [-5.0, 0], handF: [8.8, -30.5], handB: [4.8, -20.5], wpn: 2.52, handZ: 5.2, wpnZ: 0.48, cape: 0.90 }),
+            P({ twoHand: false, hip: [2.3, -19.3], lean: -0.08, head: -0.08, footF: [9.4, 0], footB: [-5.0, 0], handF: [7.0, -32.2], handB: [5.0, -20.8], wpn: 2.72, handZ: 5.6, wpnZ: 0.48, cape: 0.72 }),
+            P({ twoHand: false, hip: [1.4, -19.0], lean: 0.01, head: -0.02, footF: [7.2, 0], footB: [-4.6, 0], handF: [7.0, -24.5], handB: [1.5, -20.0], wpn: 1.78, handZ: 5.0, wpnZ: 0.42, cape: 0.42 }),
+            P({ twoHand: false, hip: [0.5, -19.0], lean: 0.05, head: 0, footF: [5.6, 0], footB: [-4.2, 0], handF: [6.4, -20.2], handB: [-0.4, -19.6], wpn: 1.22, handZ: 4.8, wpnZ: 0.40, cape: 0.20 })
+          ];
+          return { frames: seq.length, pose: ph => seq[Math.min(seq.length - 1, Math.floor(ph * seq.length))] };
+        })(),
         dash: {
           frames: 9, keys: [
             { t: 0, pose: P({ hip: [-1, -15.5], lean: 0.45, footF: [5, 0], footB: [-6, 0], twoHand: false, handF: [1, -17], wpn: -1.2, handB: [-4, -20], cape: 0.3 }) },
@@ -4155,9 +4181,33 @@
     const f = newFrame();
     const vd = VIEW_DEF[view] || VIEW_DEF.E;
     const sk = skeleton(pose, (COSTUME && COSTUME.rig) || RIGS[cls], vd.phi);
-    // Motion smear disabled: removed small swing arc near character
-    // if (def.smear && t >= def.smear[0] && t <= def.smear[1] && i > 0 && !pose.drop) { ... }
+    const drawSlashSmear = () => {
+      if (pose.drop) return;
+      if (pose.smearFrom) {
+        // Explicit 1-frame explosive pixel-art smear spanning full windup -> strike arc!
+        const t0 = pose.smearFrom.wpnZ !== undefined ? pose.smearFrom.wpnZ : WEAPON_TILT;
+        const t1 = pose.wpnZ !== undefined ? pose.wpnZ : WEAPON_TILT;
+        const [pa0, pa1] = projectArc(pose.smearFrom.wpn, pose.wpn, vd.phi, t0, t1);
+        const r1 = (cls === 'warrior' ? 26 : 18) * Math.max(0.75, sk.wlen);
+        const r0 = Math.max(4, r1 * 0.36);
+        smear(f, sk.handF, pa0, pa1, r0, r1, M.smear, 245);
+        return;
+      }
+      if (!(def.smear && t >= def.smear[0] && t <= def.smear[1] && i > 0)) return;
+      const prev = poseAt(def, Math.max(0, i - 1)).pose;
+      const prev2 = poseAt(def, Math.max(0, i - 2)).pose;
+      const usePrev2 = prev2 && Math.abs(pose.wpn - prev2.wpn) > Math.abs(pose.wpn - prev.wpn);
+      const startPose = usePrev2 ? prev2 : prev;
+      const t0 = startPose.wpnZ !== undefined ? startPose.wpnZ : WEAPON_TILT;
+      const t1 = pose.wpnZ !== undefined ? pose.wpnZ : WEAPON_TILT;
+      const [pa0, pa1] = projectArc(startPose.wpn, pose.wpn, vd.phi, t0, t1);
+      const r1 = (cls === 'warrior' ? 23 : 17) * sk.wlen;
+      const r0 = Math.max(4, r1 * 0.42);
+      smear(f, sk.handF, pa0, pa1, r0, r1, M.smear, 235);
+    };
+    if (vd.order === 'back') drawSlashSmear();
     DRAW[cls](f, pose, sk, vd.order, t);
+    if (vd.order !== 'back') drawSlashSmear();
     return f;
   }
 
