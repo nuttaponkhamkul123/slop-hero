@@ -1046,9 +1046,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Avatar portrait: head-and-shoulders crop of the hero's pixel sprite
   function heroPortraitHtml(cls) {
     const nb3Portraits = {
-      warrior: { src: 'sprites/warrior_walk_iso8.png', size: '800% 800%', pos: '0% 14.2857%' },
-      mage: { src: 'sprites/mage_preview_se.png', size: '800% 100%', pos: '0% 0%' },
-      rogue: { src: 'sprites/rogue_preview_se.png', size: '800% 100%', pos: '0% 0%' }
+      warrior: { src: 'sprites/warrior_walk_iso8.png?v=2', size: '800% 800%', pos: '0% 14.2857%' },
+      mage: { src: 'sprites/mage_preview_se.png?v=2', size: '800% 100%', pos: '0% 0%' },
+      rogue: { src: 'sprites/rogue_preview_se.png?v=2', size: '800% 100%', pos: '0% 0%' }
     };
     const p = nb3Portraits[cls || 'warrior'];
     if (p) {
@@ -5875,7 +5875,8 @@ document.addEventListener('DOMContentLoaded', () => {
       g.clearRect(0, 0, cv.width, cv.height);
       g.imageSmoothingEnabled = false;
       // feet on the preview's floor line (y 66), whatever the sprite frame's height
-      g.drawImage(renderer.heroFrameFor(localPlayer, 'S', 'idle', PixelHeroes.loopIndex(localPlayer.characterClass, 'idle', ts / 1000)), 0, 66 - PixelHeroes.AY);
+      const frame = renderer.heroFrameFor(localPlayer, 'S', 'idle', PixelHeroes.loopIndex(localPlayer.characterClass, 'idle', ts / 1000));
+      g.drawImage(frame, PixelHeroes.AX - (frame.ax || PixelHeroes.AX), 66 - (frame.ay || PixelHeroes.AY));
       invPreviewRaf = requestAnimationFrame(step);
     };
     invPreviewRaf = requestAnimationFrame(step);
