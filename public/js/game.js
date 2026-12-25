@@ -1045,6 +1045,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Avatar portrait: head-and-shoulders crop of the hero's pixel sprite
   function heroPortraitHtml(cls) {
+    const nb3Portraits = {
+      warrior: { src: 'sprites/warrior_walk_iso8.png', size: '800% 800%', pos: '0% 14.2857%' },
+      mage: { src: 'sprites/mage_preview_se.png', size: '800% 100%', pos: '0% 0%' },
+      rogue: { src: 'sprites/rogue_preview_se.png', size: '800% 100%', pos: '0% 0%' }
+    };
+    const p = nb3Portraits[cls || 'warrior'];
+    if (p) {
+      return `<div class="portrait-sprite" style="background-image:url('${p.src}'); background-size: ${p.size}; background-position: ${p.pos}; image-rendering: pixelated; inset: 0;"></div>`;
+    }
     if (window.PixelHeroes) {
       const url = window.PixelHeroes.portrait(cls || 'warrior', 64);
       return `<div class="portrait-sprite" style="background-image:url('${url}'); background-size: cover; background-position: center; inset: 0;"></div>`;
