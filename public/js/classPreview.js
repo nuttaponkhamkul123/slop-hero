@@ -82,9 +82,9 @@
         mage: { img: new Image(), row: 0, frames: 8 },
         rogue: { img: new Image(), row: 0, frames: 8 }
       };
-      this.nb3Previews.warrior.img.src = 'sprites/warrior_walk_iso8.png';
-      this.nb3Previews.mage.img.src = 'sprites/mage_preview_se.png';
-      this.nb3Previews.rogue.img.src = 'sprites/rogue_preview_se.png';
+      this.nb3Previews.warrior.img.src = 'sprites/warrior_walk_iso8.png?v=2';
+      this.nb3Previews.mage.img.src = 'sprites/mage_preview_se.png?v=2';
+      this.nb3Previews.rogue.img.src = 'sprites/rogue_preview_se.png?v=2';
 
       // Preload sprite images
       this.images = {};
@@ -265,7 +265,7 @@
         const frame = PH.frame(cls, 'S', 'idle', PH.loopIndex(cls, 'idle', this.animTime));
         const s = 3.4;
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(frame, Math.round(centerX - PH.AX * s), Math.round(centerY - 4 - PH.AY * s), PH.W * s, PH.H * s);
+        ctx.drawImage(frame, Math.round(centerX - (frame.ax || PH.AX) * s), Math.round(centerY - 4 - (frame.ay || PH.AY) * s), frame.width * s, frame.height * s);
       } else if (img && img.complete && img.naturalWidth > 0 && cfg) {
         // 4-frame idle animation loop (~5.2 fps)
         const frameIndex = Math.floor((this.animTime * 5.2) % cfg.frameCount);

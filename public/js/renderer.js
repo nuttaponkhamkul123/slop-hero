@@ -15876,17 +15876,19 @@ class IsometricRenderer {
     if (tint) {
       if (!this._pixelTintCanvas) {
         this._pixelTintCanvas = document.createElement('canvas');
-        this._pixelTintCanvas.width = PH.W;
-        this._pixelTintCanvas.height = PH.H;
+      }
+      if (this._pixelTintCanvas.width !== frame.width || this._pixelTintCanvas.height !== frame.height) {
+        this._pixelTintCanvas.width = frame.width;
+        this._pixelTintCanvas.height = frame.height;
       }
       const g = this._pixelTintCanvas.getContext('2d');
       g.globalCompositeOperation = 'source-over';
-      g.clearRect(0, 0, PH.W, PH.H);
+      g.clearRect(0, 0, frame.width, frame.height);
       g.drawImage(frame, 0, 0);
       g.globalCompositeOperation = 'source-atop';
       g.globalAlpha = tintAlpha;
       g.fillStyle = tint;
-      g.fillRect(0, 0, PH.W, PH.H);
+      g.fillRect(0, 0, frame.width, frame.height);
       g.globalAlpha = 1;
       src = this._pixelTintCanvas;
     }
@@ -15895,7 +15897,9 @@ class IsometricRenderer {
     ctx.globalAlpha = alpha;
     ctx.translate(x, y);
     if (flip) ctx.scale(-1, 1);
-    ctx.drawImage(src, -PH.AX * s, -PH.AY * s, PH.W * s, PH.H * s);
+    // a frame may be larger than the standard cell and carry its own feet anchor
+    const ax = frame.ax === undefined ? PH.AX : frame.ax, ay = frame.ay === undefined ? PH.AY : frame.ay;
+    ctx.drawImage(src, -ax * s, -ay * s, frame.width * s, frame.height * s);
     ctx.restore();
   }
 
@@ -16347,8 +16351,7 @@ class IsometricRenderer {
       // Attacking while walking: the run blend layers the swing's upper body
       // over the run cycle's legs, so the legs keep moving under the swing.
       if (player.isMoving && !isDashing && PH.runAttackFrame) {
-        action = 'runBlend';
-        idx = PH.loopIndex(cls, 'run', t);
+        action = 'runBlend';   // idx stays the swing's frame: the cut keeps its own timing
       }
     }
     else if (isCasting) { action = 'cast'; idx = progIdx('cast', cast.time, cast.duration); }
@@ -16491,18 +16494,18 @@ class IsometricRenderer {
       ctx.fillRect(gx - radius, gy - radius, radius * 2, radius * 2);
       ctx.restore();
     };
-    // (tinted with the SP card colour while transformed)
+    // (tinted with the SP card colour while transformed, else with the weapon's own light)
     const spCard = this.spCardFor(player);
     if (!player.isDead) {
       const pulse = 0.8 + 0.2 * Math.sin(t * 5);
-      const strong = action === 'attack' || action === 'cast' || action === 'dash';
+      const strong = action === 'attack' || action === 'cast' || action === 'dash', tint = spCard ? spCard.color : frame.meta.glow;
       if (cls === 'mage') {
         const a = strong ? 0.75 : 0.45 * pulse;
-        glowAt(frame.meta.orb, spCard ? hexAlpha(spCard.color, a) : `rgba(103, 232, 249, ${a})`, (strong ? 16 : 10) * z);
+        glowAt(frame.meta.orb, tint ? hexAlpha(tint, a) : `rgba(103, 232, 249, ${a})`, (strong ? 16 : 10) * z);
       }
       if (cls === 'rogue') {
         const a = strong ? 0.6 : 0.3 * pulse;
-        const c = spCard ? hexAlpha(spCard.color, a) : `rgba(45, 212, 191, ${a})`;
+        const c = tint ? hexAlpha(tint, a) : `rgba(45, 212, 191, ${a})`;
         glowAt(frame.meta.tipF, c, 6 * z);
         glowAt(frame.meta.tipB, c, 6 * z);
       }

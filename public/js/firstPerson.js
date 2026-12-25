@@ -612,7 +612,7 @@
       // out as the camera reaches the eyes), so a walking hero simply runs
       const seen = facingSeenFrom(p.facing || 'S', camYaw);
       const img = this.r2d.heroFrameFor(p, HERO_VIEW[seen] || 'S', action, idx);
-      return { img, ax: PH.AX || 40, ay: PH.AY || 66, flip: FLIPPED.has(seen), top: ((PH.AY || 66) - 16) * TEXEL };
+      return { img, ax: img.ax || PH.AX || 40, ay: img.ay || PH.AY || 66, flip: FLIPPED.has(seen), top: ((PH.AY || 66) - 16) * TEXEL };
     }
 
     mobFrame(mob, camYaw, now) {
