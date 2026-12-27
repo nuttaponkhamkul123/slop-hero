@@ -731,8 +731,483 @@ body:not(.pre-login) #loginBackdrop { display: none; }
   .login-form-pane { padding: 22px 20px 20px; }
   .login-form-title { font-size: 34px; }
 }
-@media (max-width: 420px) {
-  .login-form-pane { padding: 18px 14px 16px; }
-  .login-form-title { font-size: 28px; }
-  .auth-nav-tab { padding: 7px 9px 8px; font-size: 13px; }
+/* ---------------------------------------------------------------- simple Slop Hero dungeon login */
+.lb-dungeon-img {
+  position: absolute;
+  inset: -12px;
+  background: url('../assets/login_dungeon_bg.jpg') center center / cover no-repeat;
+  filter: brightness(0.72) contrast(1.06);
+  transform: scale(1.02);
 }
+.lb-dungeon-tint {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, rgba(11, 13, 26, 0.25) 0%, rgba(11, 13, 26, 0.78) 80%);
+}
+
+#joinModal {
+  background: transparent !important;
+  backdrop-filter: none !important;
+}
+#joinModal .login-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px 16px;
+}
+
+/* Simple centered column in Slop Hero's own pixel-RPG palette — no heavy card box */
+#joinModal .auth-character-modal.login-shell:not(.is-select):not(:has(#viewAuthRegister:not([style*="none"]))) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  width: min(340px, 90vw) !important;
+  max-width: 340px !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+#joinModal .auth-character-modal.login-shell:not(.is-select):not(:has(#viewAuthRegister:not([style*="none"]))) .login-brand {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  padding: 0 0 22px !important;
+  box-shadow: none !important;
+  width: 100%;
+}
+#joinModal .auth-character-modal.login-shell:not(.is-select):not(:has(#viewAuthRegister:not([style*="none"]))) .login-brand::before,
+#joinModal .auth-character-modal.login-shell:not(.is-select):not(:has(#viewAuthRegister:not([style*="none"]))) .login-brand::after,
+#joinModal .auth-character-modal.login-shell:not(.is-select):not(:has(#viewAuthRegister:not([style*="none"]))) .login-card-header,
+#joinModal .auth-character-modal.login-shell:not(.is-select):not(:has(#viewAuthRegister:not([style*="none"]))) .login-brand-foot {
+  display: none !important;
+}
+#joinModal .login-crest {
+  width: 58px;
+  height: 58px;
+  margin-bottom: 10px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.55));
+}
+#joinModal .login-wordmark {
+  font-family: var(--font-title-px) !important;
+  font-size: clamp(42px, 6vw, 56px) !important;
+  line-height: 0.9 !important;
+  letter-spacing: 3px !important;
+  color: var(--gold) !important;
+  text-align: center !important;
+  text-shadow: 0 3px 0 var(--orange), 0 6px 0 var(--ink) !important;
+}
+#joinModal .login-wordmark span {
+  color: var(--white) !important;
+  text-shadow: 0 3px 0 var(--slate), 0 6px 0 var(--ink) !important;
+}
+#joinModal .auth-character-modal.login-shell:not(.is-select):not(:has(#viewAuthRegister:not([style*="none"]))) .login-form-pane {
+  width: 100% !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+#joinModal #viewAuthLogin .form-group {
+  margin-bottom: 10px !important;
+}
+#joinModal #viewAuthLogin .login-field {
+  position: relative;
+  background: rgba(15, 19, 34, 0.84) !important;
+  border: 2px solid rgba(148, 176, 194, 0.4) !important;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35) !important;
+  padding: 0 !important;
+}
+#joinModal #viewAuthLogin .login-field:focus-within {
+  border-color: var(--gold) !important;
+}
+#joinModal #viewAuthLogin .input-field {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--white) !important;
+  font-family: var(--font-px) !important;
+  font-size: 14px !important;
+  padding: 12px 14px !important;
+  height: auto !important;
+  width: 100% !important;
+}
+#joinModal #viewAuthLogin .input-field::placeholder {
+  color: var(--steel) !important;
+}
+#joinModal #viewAuthLogin .login-field-action {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--steel) !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-family: var(--font-px) !important;
+  font-size: 10px !important;
+  cursor: pointer;
+}
+#joinModal #viewAuthLogin .login-submit {
+  display: block !important;
+  width: 100% !important;
+  margin-top: 12px !important;
+  padding: 12px 16px !important;
+  font-family: var(--font-display) !important;
+  font-size: 18px !important;
+  letter-spacing: 2px !important;
+  color: var(--ink) !important;
+  background: var(--gold) !important;
+  border: 2px solid var(--ink) !important;
+  box-shadow: 0 4px 0 var(--orange), 0 6px 0 var(--ink) !important;
+  cursor: pointer;
+}
+#joinModal #viewAuthLogin .login-submit:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+#joinModal #viewAuthLogin .login-submit:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--orange), 0 3px 0 var(--ink) !important;
+}
+#joinModal #viewAuthLogin .login-switch {
+  margin-top: 14px !important;
+  text-align: center !important;
+  font-family: var(--font-px) !important;
+  font-size: 12px !important;
+  color: rgba(244, 244, 244, 0.78) !important;
+}
+#joinModal #viewAuthLogin .login-link {
+  background: none !important;
+  border: 0 !important;
+  padding: 0 0 1px !important;
+  color: var(--gold) !important;
+  font-family: var(--font-px) !important;
+  font-size: 12px !important;
+  box-shadow: inset 0 -2px 0 rgba(255, 205, 117, 0.45) !important;
+  cursor: pointer;
+}
+#joinModal #viewAuthLogin .login-link:hover {
+  color: var(--white) !important;
+}
+@media (max-width: 480px) {
+  #joinModal .login-wordmark { font-size: 38px !important; }
+}
+
+/* ---------------------------------------------------------------- upgraded Character Select & fixed Character Creation */
+/* Fix specificity bug: #regStepClass ALWAYS gets wide 2-column layout (never crushed to 580px!) */
+#joinModal .auth-character-modal.login-shell:has(#viewAuthRegister:not([style*="none"])) {
+  display: block !important;
+  width: min(460px, 94vw) !important;
+  max-width: 94vw !important;
+  background: rgba(14, 17, 30, 0.9) !important;
+  background-image: none !important;
+  border: 2px solid rgba(148, 176, 194, 0.35) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65), inset 0 0 0 2px rgba(255, 205, 117, 0.08) !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+#joinModal .auth-character-modal.login-shell:has(#viewAuthRegister:not([style*="none"])):has(#regStepClass:not([style*="none"])) {
+  width: min(880px, 95vw) !important;
+  max-width: 95vw !important;
+}
+#joinModal .auth-character-modal.login-shell:has(#viewAuthRegister:not([style*="none"])) .login-brand,
+#joinModal .auth-character-modal.login-shell:has(#viewAuthRegister:not([style*="none"])) .login-card-header {
+  display: none !important;
+}
+#joinModal .auth-character-modal.login-shell:has(#viewAuthRegister:not([style*="none"])) .login-form-pane {
+  padding: 24px 26px !important;
+  width: 100% !important;
+}
+#regStepClass .class-select-layout {
+  display: grid !important;
+  grid-template-columns: minmax(290px, 340px) minmax(0, 1fr) !important;
+  gap: 24px !important;
+  align-items: stretch !important;
+  margin-top: 12px !important;
+}
+#regStepClass .class-select-layout > * { min-width: 0 !important; }
+#regStepClass .class-preview-pane {
+  height: 390px !important;
+  background:
+    radial-gradient(ellipse at 50% 62%, rgba(255, 205, 117, 0.16) 0%, rgba(44, 52, 86, 0.35) 38%, rgba(8, 10, 18, 0.92) 78%) !important;
+  border: 2px solid rgba(148, 176, 194, 0.35) !important;
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.65) !important;
+  border-radius: 4px !important;
+}
+#regStepClass .class-roster-pane {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+}
+#regStepClass .class-roster {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+#regStepClass .class-card {
+  background: rgba(20, 24, 42, 0.85) !important;
+  border: 2px solid rgba(148, 176, 194, 0.25) !important;
+  border-left: 4px solid rgba(148, 176, 194, 0.4) !important;
+  border-radius: 4px !important;
+  padding: 11px 14px !important;
+}
+#regStepClass .class-card[data-class="warrior"].selected { border-color: #ef7d57 !important; background: linear-gradient(90deg, rgba(239, 125, 87, 0.22), rgba(20, 24, 42, 0.92)) !important; }
+#regStepClass .class-card[data-class="mage"].selected    { border-color: #a855f7 !important; background: linear-gradient(90deg, rgba(168, 85, 247, 0.22), rgba(20, 24, 42, 0.92)) !important; }
+#regStepClass .class-card[data-class="rogue"].selected   { border-color: #38b764 !important; background: linear-gradient(90deg, rgba(56, 183, 100, 0.22), rgba(20, 24, 42, 0.92)) !important; }
+#regStepClass .class-title {
+  font-family: var(--font-display) !important;
+  font-size: 18px !important;
+  letter-spacing: 1px !important;
+}
+#regStepClass .class-lore {
+  background: rgba(10, 12, 22, 0.72) !important;
+  border-left: 3px solid var(--gold) !important;
+  font-size: 12px !important;
+  line-height: 1.55 !important;
+  margin-top: 12px !important;
+  padding: 10px 12px !important;
+}
+#regStepClass .class-action-row {
+  display: grid !important;
+  grid-template-columns: 120px 1fr !important;
+  gap: 12px !important;
+  margin-top: 14px !important;
+}
+#regStepClass .class-action-row .btn-primary {
+  background: var(--gold) !important;
+  color: var(--ink) !important;
+  border: 2px solid var(--ink) !important;
+  box-shadow: 0 3px 0 var(--orange) !important;
+  font-family: var(--font-display) !important;
+  font-size: 17px !important;
+}
+#csFullNameRow {
+  margin: 4px 0 10px !important;
+}
+#csFullNameRow .input-field {
+  background: rgba(10, 13, 24, 0.9) !important;
+  border: 2px solid rgba(255, 205, 117, 0.4) !important;
+  color: var(--white) !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Upgraded Character Select: atmospheric Slop Hero hero roster over dungeon backdrop */
+#joinModal .auth-character-modal.login-shell.is-select {
+  display: block !important;
+  width: min(920px, 95vw) !important;
+  max-width: 95vw !important;
+  background: rgba(11, 14, 24, 0.82) !important;
+  background-image: none !important;
+  border: 2px solid rgba(148, 176, 194, 0.3) !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 205, 117, 0.14) !important;
+  padding: 0 !important;
+}
+#joinModal .auth-character-modal.login-shell.is-select .login-brand,
+#joinModal .auth-character-modal.login-shell.is-select .login-card-header {
+  display: none !important;
+}
+#joinModal .auth-character-modal.login-shell.is-select .login-form-pane {
+  padding: 24px 28px 26px !important;
+}
+#viewCharSelect .cs-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  border-bottom: 2px solid rgba(255, 205, 117, 0.2) !important;
+  padding-bottom: 12px !important;
+  margin-bottom: 18px !important;
+}
+.cs-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cs-title {
+  font-family: var(--font-title-px);
+  font-size: clamp(26px, 3.6vw, 34px);
+  letter-spacing: 2px;
+  color: var(--gold);
+  text-shadow: 0 2px 0 var(--orange), 0 4px 0 var(--ink);
+  line-height: 1;
+}
+#viewCharSelect .cs-count {
+  font-family: var(--font-px);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--steel);
+  background: rgba(20, 24, 42, 0.9);
+  border: 1px solid rgba(148, 176, 194, 0.3);
+  padding: 3px 9px;
+}
+.cs-switch-btn {
+  width: auto !important;
+  padding: 7px 14px !important;
+  font-size: 11px !important;
+  letter-spacing: 1px !important;
+  margin: 0 !important;
+}
+#viewCharSelect .cs-list {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)) !important;
+  gap: 14px !important;
+  max-height: min(440px, 52vh) !important;
+  overflow-y: auto !important;
+  padding: 6px 4px 10px !important;
+}
+#viewCharSelect .cs-row {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  text-align: center !important;
+  gap: 8px !important;
+  padding: 18px 12px 14px !important;
+  min-height: 210px !important;
+  margin: 0 !important;
+  background:
+    radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--cls, #3b5dc9) 26%, transparent) 0%, transparent 62%),
+    linear-gradient(180deg, rgba(24, 28, 48, 0.92), rgba(12, 14, 26, 0.96)) !important;
+  border: 2px solid rgba(148, 176, 194, 0.28) !important;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.38) !important;
+  cursor: pointer !important;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease !important;
+}
+#viewCharSelect .cs-row:hover:not(.selected) {
+  transform: translateY(-3px) !important;
+  border-color: color-mix(in srgb, var(--cls, #94b0c2) 70%, #fff) !important;
+}
+#viewCharSelect .cs-row.selected {
+  transform: translateY(-4px) !important;
+  border-color: var(--gold) !important;
+  background:
+    radial-gradient(ellipse at 50% 36%, color-mix(in srgb, var(--cls, #ffcd75) 38%, transparent) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(36, 40, 68, 0.96), rgba(16, 18, 34, 0.98)) !important;
+  box-shadow: 0 0 0 2px var(--ink), 0 0 20px rgba(255, 205, 117, 0.32), 0 8px 0 rgba(0, 0, 0, 0.45) !important;
+}
+#viewCharSelect .cs-portrait {
+  width: 96px !important;
+  height: 96px !important;
+  flex: 0 0 96px !important;
+  image-rendering: pixelated !important;
+  border-radius: 50% !important;
+  background:
+    radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--cls, #3b5dc9) 42%, transparent) 0 42%, rgba(10, 12, 22, 0.95) 78%) !important;
+  border: 2px solid color-mix(in srgb, var(--cls, #94b0c2) 55%, rgba(0,0,0,0.6)) !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55) !important;
+}
+#viewCharSelect .cs-row.selected .cs-portrait {
+  border-color: var(--gold) !important;
+  animation: csHeroBob 2.4s ease-in-out infinite !important;
+}
+@keyframes csHeroBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+#viewCharSelect .cs-row-name {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 5px !important;
+  font-family: var(--font-display) !important;
+  font-size: 20px !important;
+  color: var(--white) !important;
+}
+#viewCharSelect .cs-class-tag {
+  font-family: var(--font-px) !important;
+  font-size: 10px !important;
+  letter-spacing: 1.5px !important;
+  padding: 2px 8px !important;
+  color: var(--ink) !important;
+  background: var(--cls, #94b0c2) !important;
+  font-weight: 700 !important;
+}
+#viewCharSelect .cs-row-meta {
+  font-family: var(--font-px) !important;
+  font-size: 11px !important;
+  color: var(--steel) !important;
+  margin-top: 2px !important;
+}
+#viewCharSelect .cs-row-lv {
+  position: absolute !important;
+  top: 8px !important;
+  right: 8px !important;
+  font-family: var(--font-title-px) !important;
+  font-size: 22px !important;
+  line-height: 0.9 !important;
+  color: var(--gold) !important;
+  padding: 3px 7px !important;
+  background: rgba(11, 13, 24, 0.9) !important;
+  border: 1px solid rgba(255, 205, 117, 0.35) !important;
+}
+#viewCharSelect .cs-row-lv small {
+  font-size: 8px !important;
+  display: block !important;
+  color: var(--steel) !important;
+}
+#viewCharSelect .cs-row.cs-new {
+  justify-content: center !important;
+  background: rgba(16, 20, 36, 0.45) !important;
+  border: 2px dashed rgba(148, 176, 194, 0.42) !important;
+  box-shadow: none !important;
+  color: var(--steel) !important;
+  font-family: var(--font-px) !important;
+  font-size: 12px !important;
+  letter-spacing: 1.5px !important;
+}
+#viewCharSelect .cs-row.cs-new:hover {
+  border-color: var(--gold) !important;
+  color: var(--gold) !important;
+  background: rgba(255, 205, 117, 0.08) !important;
+}
+#viewCharSelect .cs-actions {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+  margin-top: 18px !important;
+  padding-top: 14px !important;
+  border-top: 2px solid rgba(148, 176, 194, 0.18) !important;
+}
+#viewCharSelect .cs-delete {
+  width: auto !important;
+  padding: 12px 20px !important;
+  margin: 0 !important;
+  opacity: 0.8;
+}
+#viewCharSelect .cs-delete:hover { opacity: 1; }
+#viewCharSelect .cs-enter-btn {
+  flex: 1 !important;
+  max-width: 340px !important;
+  height: 50px !important;
+  margin: 0 0 0 auto !important;
+  font-family: var(--font-display) !important;
+  font-size: 20px !important;
+  letter-spacing: 2px !important;
+  background: var(--gold) !important;
+  color: var(--ink) !important;
+  border: 2px solid var(--ink) !important;
+  box-shadow: 0 4px 0 var(--orange), 0 6px 0 var(--ink) !important;
+}
+#viewCharSelect .cs-enter-btn:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+#viewCharSelect .cs-enter-btn:disabled {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+}
+@media (max-width: 720px) {
+  #regStepClass .class-select-layout { grid-template-columns: 1fr !important; }
+  #regStepClass .class-preview-pane { height: 280px !important; }
+  #viewCharSelect .cs-list { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
