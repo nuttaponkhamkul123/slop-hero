@@ -14,7 +14,10 @@ export class LootSystem {
 
   getGroundItemsMap(zone: any, playerOrInstId: any = null) {
     if (zone === 'town') return this.gs.townGroundItems;
-    if (this.gs.fields && this.gs.fields.has(zone)) return this.gs.fields.get(zone).groundItems;
+    if (this.gs.fields && this.gs.fields.has(zone)) {
+      const st = this.gs.getFieldState ? this.gs.getFieldState(zone, playerOrInstId) : this.gs.fields.get(zone);
+      return st ? st.groundItems : this.gs.fields.get(zone).groundItems;
+    }
     if (zone === 'dungeon') {
       let instId = null;
       if (typeof playerOrInstId === 'string') instId = playerOrInstId;

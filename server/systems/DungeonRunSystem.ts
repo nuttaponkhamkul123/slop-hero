@@ -143,6 +143,7 @@ export class DungeonRunSystem {
 
   cleanupDungeonInstanceIfEmpty(instanceId: any) {
     if (!instanceId || !this.gs.dungeonInstances.has(instanceId)) return;
+    if (this.gs.hasActivePortalToInstance && this.gs.hasActivePortalToInstance(instanceId)) return;
     const hasPlayers = Array.from(this.gs.players.values()).some(p => p.zone === 'dungeon' && p.dungeonInstanceId === instanceId);
     if (!hasPlayers) {
       this.gs.dungeonInstances.delete(instanceId);

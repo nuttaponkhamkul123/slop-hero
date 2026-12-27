@@ -356,6 +356,22 @@ io.on('connection', (socket: Socket) => {
   socket.on('set_wing_style', (data: any) => WINGS.handleSetWingStyle(gameServer, socket.id, data));
   socket.on('use_wing_skin', (data: any) => WINGS.handleUseWingSkin(gameServer, socket.id, data));
 
+  socket.on('open_town_portal', () => {
+    gameServer.handleOpenTownPortal(socket.id);
+  });
+
+  socket.on('use_player_portal', () => {
+    gameServer.handleUsePlayerPortal(socket.id);
+  });
+
+  socket.on('open_field_waypoints', () => {
+    gameServer.handleOpenFieldWaypoints(socket.id);
+  });
+
+  socket.on('teleport_field_zone', (data: any) => {
+    gameServer.handleTeleportFieldZone(socket.id, data && data.zoneId);
+  });
+
   socket.on('enter_dungeon', (options: any) => {
     gameServer.handleEnterDungeon(socket.id, options);
   });

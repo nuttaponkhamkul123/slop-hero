@@ -18,6 +18,7 @@ import { createProjectile } from '../entities/world';
 import type { Mob, Player } from '../entities/types';
 
 export class CombatSystem {
+  private comboMap = new Map<string, { n: number; until: number }>();
   constructor(private readonly gs: GameServer) {}
 
   handlePlayerAttack(socketId: any, targetInfo: any) {
@@ -91,6 +92,23 @@ export class CombatSystem {
     }
     // (Dread Lord's low-HP bonus is its card passive: passiveDamageMult)
     if (player.bloodlust) attackDmg = Math.round(attackDmg * this.gs.bloodRage(player));
+
+    // Built-in 3-Hit Basic Attack Combo Finisher + Perfect Dodge Counter-Surge!
+    const atkNow = Date.now();
+    const prevCombo = this.comboMap.get(player.id);
+    const nextComboN = (prevCombo && prevCombo.until > atkNow) ? ((prevCombo.n % 3) + 1) : 1;
+    this.comboMap.set(player.id, { n: nextComboN, until: atkNow + 2400 });
+    const isComboFinisher = nextComboN === 3;
+    const hasCounterSurge = !!(this.gs.counterSurgeMap && (this.gs.counterSurgeMap.get(player.id) || 0) > atkNow);
+    if (hasCounterSurge) {
+      this.gs.counterSurgeMap.delete(player.id);
+      isCrit = true;
+      attackDmg = Math.round(attackDmg * 1.75);
+      this.gs.emitZone(player.zone, 'floating_text', { x: player.x, y: player.y - 1.15, text: '⚡ COUNTER CRIT!', color: '#fde047', size: 19, crit: true });
+      this.gs.emitZone(player.zone, 'combo_burst', { x: player.x, y: player.y, kind: 'overload', color: '#fde047', r: 2.3 });
+    } else if (isComboFinisher) {
+      attackDmg = Math.round(attackDmg * 1.45);
+    }
     // melee hits below add up what they took, for the SP card passive leech
     let meleeDealt = 0;
     // where each blow landed, so the client can burst particles on what was hit
@@ -278,7 +296,7 @@ export class CombatSystem {
     // a transformed mage throws its card's own bolt (drawn per card on the client)
     const cardId = caster.spTransformed && caster.equipment && caster.equipment.sp ? caster.equipment.sp.cardId : null;
 
-    this.gs.projectiles.set(id, createProjectile({
+    const projObj: any = createProjectile({
       cardId,
       instanceId: caster.zone === 'dungeon' ? (caster.dungeonInstanceId || null) : null,
       id,
@@ -298,7 +316,11 @@ export class CombatSystem {
       element,
       life: 2.0,
       color: '#f97316'
-    }));
+    });
+    if (caster.fieldInstanceId && this.gs.fields && this.gs.fields.has(caster.zone)) {
+      projObj.fieldInstanceId = caster.fieldInstanceId;
+    }
+    this.gs.projectiles.set(id, projObj);
 
     this.gs.emitZone(caster.zone, 'projectile_spawned', {
       id,
@@ -651,6 +673,38 @@ export class CombatSystem {
         }
       }
 
+      // PoE-style Elemental Death Shatter Chains (Herald of Ice / Volatile Cinder Detonation!)
+      if (!isBoss && !(mob as any)._shattered) {
+        const wasFrozenOrChilled = (mob.frozenTimer > 0 || mob.chillTimer > 0);
+        const wasBurning = (mob.burnTimer > 0);
+        if (wasFrozenOrChilled || wasBurning) {
+          const mobsMap = this.gs.getMobsMap(zone);
+          const blastR = 2.9;
+          const blastDmg = Math.max(8, Math.round((killerPlayer.dmg || 24) * (wasFrozenOrChilled ? 0.55 : 0.62)));
+          let chainHits = 0;
+          for (const nearby of mobsMap.values()) {
+            if (nearby === mob || nearby.state === 'dead') continue;
+            if (Math.hypot(nearby.x - mob.x, nearby.y - mob.y) <= blastR) {
+              (nearby as any)._shattered = true;
+              if (wasFrozenOrChilled) nearby.chillTimer = Math.max(nearby.chillTimer || 0, 2.5);
+              if (wasBurning) {
+                nearby.burnTimer = Math.max(nearby.burnTimer || 0, 3.0);
+                nearby.burnDmg = Math.max(nearby.burnDmg || 0, Math.round((killerPlayer.dmg || 20) * 0.14));
+              }
+              this.gs.applyDamageToMob(killerPlayer, nearby, blastDmg, false, true);
+              chainHits++;
+            }
+          }
+          if (chainHits > 0) {
+            const kind = wasFrozenOrChilled ? 'shatter' : 'overload';
+            const col = wasFrozenOrChilled ? '#67e8f9' : '#fb923c';
+            const label = wasFrozenOrChilled ? `❄️ ICE SHATTER! (${chainHits})` : `🔥 CINDER BLAST! (${chainHits})`;
+            this.gs.emitZone(zone, 'floating_text', { x: mob.x, y: mob.y - 1.15, text: label, color: col, size: 17, crit: true }, instId);
+            this.gs.emitZone(zone, 'combo_burst', { x: mob.x, y: mob.y, kind, color: col, r: blastR }, instId);
+          }
+        }
+      }
+
       // Nightblade Shadow Mark Dash Reset on Kill
       if (mob.shadowMarkTimer > 0) {
         if (killerPlayer.skillCooldowns && killerPlayer.skillCooldowns.dash > 0) {
@@ -840,8 +894,8 @@ export class CombatSystem {
         this.gs.spawnGroundItem(zone, 'item', r, mob.x + (Math.random() - 0.5) * 0.8, mob.y + (Math.random() - 0.5) * 0.8, 1, null, instId);
       }
 
-      // Roaming Event: 2.5% chance on a normal kill to ambush-spawn a fleeing Loot Goblin (max 1 per zone/instance)
-      if (!isMiniboss && !(mob as any).isLootGoblin && (zone === 'dungeon' || (this.gs.fields && this.gs.fields.has(zone))) && Math.random() < 0.025) {
+      // Roaming Event: 6% chance on a normal kill to ambush-spawn a fleeing Loot Goblin (max 1 per zone/instance)
+      if (!isMiniboss && !(mob as any).isLootGoblin && (zone === 'dungeon' || (this.gs.fields && this.gs.fields.has(zone))) && Math.random() < 0.06) {
         const mapMobs = this.gs.getMobsMap(zone);
         let hasGoblin = false;
         for (const m of mapMobs.values()) {

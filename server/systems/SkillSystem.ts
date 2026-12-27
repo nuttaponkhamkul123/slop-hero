@@ -204,6 +204,8 @@ export class SkillSystem {
       if (dInst && dInst.mods && dInst.mods.includes('exhausting')) cooldown = Number((cooldown * 1.25).toFixed(2));
     }
     if (slot === 'dash') {
+      // PoE2/Hades Perfect Dodge i-frame window: dashing through danger triggers Counter-Surge!
+      if (this.gs.dodgeUntilMap) this.gs.dodgeUntilMap.set(player.id, Date.now() + 450);
       if (playerTalents.sundering_dash) cooldown = Math.max(0.4, cooldown - playerTalents.sundering_dash * 0.4);
       if (playerTalents.arcane_haste) cooldown = Math.max(0.4, cooldown - playerTalents.arcane_haste * 0.5);
       if (playerTalents.shadow_sprint) cooldown = Math.max(0.4, cooldown - playerTalents.shadow_sprint * 0.4);

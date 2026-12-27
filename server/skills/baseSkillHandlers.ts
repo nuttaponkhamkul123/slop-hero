@@ -608,26 +608,51 @@ export const BASE_SKILL_HANDLERS: Record<string, SkillHandler> = {
       const hitOnce = new Set<string>();
       const startedAt = Date.now();
       let prevU = 0;
+      const MAX_CULL_R = REACH + 1.1 + HIT_R + 0.8 + 1.0;
+      const MAX_CULL_R_SQ = MAX_CULL_R * MAX_CULL_R;
       const tick = setInterval(() => {
         const p = gs.players.get(player.id);
         if (!p || p !== player || p.isDead || p.zone !== zone0 || (p.dungeonInstanceId || null) !== inst0) { clearInterval(tick); return; }
         const u = Math.min(1, (Date.now() - startedAt) / DURATION_MS);
-        gs.runAs(player.id, () => {
-          for (let i = 0; i < N; i++) {
-            for (let s = 1; s <= 3; s++) {                       // sample the stretch since the last tick so none slip through
-              const pos = shurikenAt(i, prevU + ((u - prevU) * s) / 3);
-              const phase = u < 0.5 ? 0 : 1;
-              for (const mob of mobsMap.values()) {
-                if (mob.state === 'dead' || mob.hp <= 0) continue;
-                const key = `${i}|${phase}|${mob.id}`;
-                if (hitOnce.has(key)) continue;
-                if (Math.hypot(mob.x - pos.x, mob.y - pos.y) > HIT_R + (mob.isBoss ? 0.8 : 0)) continue;
-                hitOnce.add(key);
-                applySkillDamage(mob, perHit, false);
+        const phase = u < 0.5 ? 0 : 1;
+        // Pre-filter living mobs within max shuriken envelope once per tick instead of scanning the full map 24x
+        const candidates: any[] = [];
+        for (const mob of mobsMap.values()) {
+          if (mob.state === 'dead' || mob.hp <= 0) continue;
+          const dx0 = mob.x - ox0, dy0 = mob.y - oy0;
+          if (dx0 * dx0 + dy0 * dy0 <= MAX_CULL_R_SQ) {
+            candidates.push(mob);
+            continue;
+          }
+          if (phase === 1) {
+            const dxp = mob.x - player.x, dyp = mob.y - player.y;
+            if (dxp * dxp + dyp * dyp <= MAX_CULL_R_SQ) candidates.push(mob);
+          }
+        }
+        if (candidates.length > 0) {
+          gs.runAs(player.id, () => {
+            for (let i = 0; i < N; i++) {
+              for (let s = 1; s <= 3; s++) {                       // sample the stretch since the last tick so none slip through
+                const pos = shurikenAt(i, prevU + ((u - prevU) * s) / 3);
+                const px = pos.x, py = pos.y;
+                for (let cIdx = 0; cIdx < candidates.length; cIdx++) {
+                  const mob = candidates[cIdx];
+                  if (mob.state === 'dead' || mob.hp <= 0) continue;
+                  const hitR = HIT_R + (mob.isBoss ? 0.8 : 0);
+                  const dx = mob.x - px;
+                  if (dx > hitR || dx < -hitR) continue;
+                  const dy = mob.y - py;
+                  if (dy > hitR || dy < -hitR) continue;
+                  if (dx * dx + dy * dy > hitR * hitR) continue;
+                  const key = `${i}|${phase}|${mob.id}`;
+                  if (hitOnce.has(key)) continue;
+                  hitOnce.add(key);
+                  applySkillDamage(mob, perHit, false);
+                }
               }
             }
-          }
-        });
+          });
+        }
         prevU = u;
         if (u >= 1) clearInterval(tick);
       }, TICK_MS);

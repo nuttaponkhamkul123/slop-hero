@@ -220,7 +220,12 @@ class GameServer {
   parties: Map<string, any>;
   nextPartyId: number;
   dungeonInstances: Map<string, DungeonInstance>;
+  fieldInstances: Map<string, any>;
+  playerPortals: Map<string, any>;
+  dodgeUntilMap: Map<string, number>;
+  counterSurgeMap: Map<string, number>;
   ctxInstanceId: any;
+  ctxFieldInstanceId: any;
   projectiles: Map<string, any>;
   smokeClouds: any[];
   nextEntityId: number;
@@ -255,9 +260,14 @@ class GameServer {
     this.parties = new Map<any, any>(); // partyId -> { id, leaderId, memberIds: Set }
     this.nextPartyId = 1;
     this.dungeonInstances = new Map<any, any>(); // instanceId -> { id, partyId, floor, difficulty, dungeon, mobs, groundItems, chests, cleared }
-    // Dungeon instance the current handler / tick step is acting in. Lookups and
-    // emits that only know the zone name 'dungeon' resolve against it.
+    this.fieldInstances = new Map<string, any>(); // fieldInstanceId -> { id, zoneId, zone, map, mobs, groundItems, ... }
+    this.playerPortals = new Map<string, any>();  // playerId -> PoE2-style two-way town return portal
+    this.dodgeUntilMap = new Map<string, number>();   // playerId -> Perfect Dodge i-frame expiry (ms)
+    this.counterSurgeMap = new Map<string, number>(); // playerId -> Counter-Surge crit buff expiry (ms)
+    // Dungeon / field instance the current handler / tick step is acting in. Lookups and
+    // emits that only know the zone name resolve against it.
     this.ctxInstanceId = null;
+    this.ctxFieldInstanceId = null;
 
     this.projectiles = new Map<any, any>();
     this.smokeClouds = []; // Nightblade Smoke Bomb: { zone, instanceId, x, y, r, miss, until }
@@ -369,11 +379,97 @@ class GameServer {
     socket.emit('account_login_response', res);
   }
 
-  // --- zone rooms: every socket sits in the room of the zone / dungeon instance it is in ---
+  // --- zone rooms: every socket sits in the room of the zone / dungeon instance / field instance it is in ---
+  getFieldInstanceKey(player: Player, zoneId: string) {
+    return player.partyId ? `party_${player.partyId}:${zoneId}` : `solo_${player.id}:${zoneId}`;
+  }
+
+  getFieldState(zoneId: any, playerOrInstId: any = null) {
+    if (!this.fields || !this.fields.has(zoneId)) return null;
+    let fInstId = null;
+    if (typeof playerOrInstId === 'string') fInstId = playerOrInstId;
+    else if (playerOrInstId && playerOrInstId.fieldInstanceId) fInstId = playerOrInstId.fieldInstanceId;
+    if (!fInstId) fInstId = this.ctxFieldInstanceId;
+    if (fInstId && this.fieldInstances && this.fieldInstances.has(fInstId)) {
+      const fi = this.fieldInstances.get(fInstId);
+      if (fi && fi.zoneId === zoneId) return fi;
+    }
+    return this.fields.get(zoneId);
+  }
+
+  getOrCreateFieldInstance(player: Player, zoneId: string, forcedInstId: string | null = null) {
+    const base = this.fields.get(zoneId);
+    if (!base || !base.zone || !Array.isArray(base.zone.mobs) || !base.map || !base.map.tiles) return null;
+    if (!this.fieldInstances) this.fieldInstances = new Map();
+    const id = forcedInstId || this.getFieldInstanceKey(player, zoneId);
+    if (this.fieldInstances.has(id)) return this.fieldInstances.get(id);
+    // Share immutable terrain grid/layout; clone obstacles so destructible props, chests, and shrines are per-instance
+    const mapCopy = {
+      ...base.map,
+      obstacles: (base.map.obstacles || []).map((o: any) => ({ ...o, destroyed: false, opened: false, used: false }))
+    };
+    const mobs = new Map<any, any>();
+    const defs = buildFieldMobs(base.zone, mapCopy);
+    if (defs) {
+      defs.forEach((def: any) => {
+        const mobId = `${zoneId}_mob_${this.nextEntityId++}`;
+        mobs.set(mobId, MobFactory.field(def, zoneId, mobId));
+      });
+    }
+    const inst = {
+      id,
+      zoneId,
+      zone: base.zone,
+      map: mapCopy,
+      mobs,
+      groundItems: new Map<any, any>(),
+      propState: new Map<any, any>(),
+      destroyedProps: [] as any[],
+      featureRespawns: [] as any[],
+      _sentMobs: null as any,
+      _lastPlayersKey: ''
+    };
+    this.fieldInstances.set(id, inst);
+    return inst;
+  }
+
+  hasActivePortalToInstance(instId: string | null) {
+    if (!instId || !this.playerPortals) return false;
+    for (const portal of this.playerPortals.values()) {
+      if (portal.originFieldInstId === instId || portal.originDungeonInstId === instId) return true;
+    }
+    return false;
+  }
+
+  clearPlayerPortal(playerId: string, notify = true) {
+    if (!this.playerPortals || !this.playerPortals.has(playerId)) return;
+    const old = this.playerPortals.get(playerId);
+    this.playerPortals.delete(playerId);
+    if (old.originFieldInstId) this.cleanupFieldInstanceIfEmpty(old.originFieldInstId);
+    if (old.originDungeonInstId) this.cleanupDungeonInstanceIfEmpty(old.originDungeonInstId);
+    if (notify) {
+      const sock = this.io && this.io.sockets && this.io.sockets.sockets && this.io.sockets.sockets.get(playerId);
+      if (sock) sock.emit('player_portal_update', { portal: null });
+    }
+  }
+
+  cleanupFieldInstanceIfEmpty(instId: string | null) {
+    if (!instId || !this.fieldInstances || !this.fieldInstances.has(instId)) return;
+    if (this.hasActivePortalToInstance(instId)) return;
+    for (const p of this.players.values()) {
+      if (p.fieldInstanceId === instId) return;
+    }
+    this.fieldInstances.delete(instId);
+  }
+
   emitZone(zone: any, event: any, data: any, instanceId: any = null) {
     if (!zone) return this.io.emit(event, data);
     if (zone === 'dungeon' && !instanceId) instanceId = this.ctxInstanceId;
-    const room = (zone === 'dungeon' && instanceId) ? `dungeon:${instanceId}` : `zone:${zone}`;
+    const isField = this.fields && this.fields.has(zone);
+    const fInstId = isField ? (instanceId || this.ctxFieldInstanceId) : null;
+    const room = (zone === 'dungeon' && instanceId) ? `dungeon:${instanceId}`
+      : (isField && fInstId && this.fieldInstances && this.fieldInstances.has(fInstId)) ? `field:${fInstId}`
+      : `zone:${zone}`;
     // Damage numbers come by the hundred in big fights: queue them and send
     // one batch per room per tick (flushFloatingTexts) instead of a message each
     if (event === 'floating_text') {
@@ -394,15 +490,18 @@ class GameServer {
     this._ftQueue.clear();
   }
 
-  // Run fn with the given player's dungeon instance as the active context.
+  // Run fn with the given player's dungeon/field instance as the active context.
   runAs(socketId: any, fn: any) {
     const prev = this.ctxInstanceId;
+    const prevField = this.ctxFieldInstanceId;
     const player = this.players.get(socketId);
     this.ctxInstanceId = player ? (player.dungeonInstanceId || null) : null;
+    this.ctxFieldInstanceId = player ? (player.fieldInstanceId || null) : null;
     try {
       return fn();
     } finally {
       this.ctxInstanceId = prev;
+      this.ctxFieldInstanceId = prevField;
     }
   }
 
@@ -410,7 +509,9 @@ class GameServer {
     for (const player of this.players.values()) {
       const roomKey = (player.zone === 'dungeon' && player.dungeonInstanceId)
         ? `dungeon:${player.dungeonInstanceId}`
-        : `zone:${player.zone}`;
+        : (this.fields && this.fields.has(player.zone) && player.fieldInstanceId && this.fieldInstances && this.fieldInstances.has(player.fieldInstanceId))
+          ? `field:${player.fieldInstanceId}`
+          : `zone:${player.zone}`;
       if (player._room === roomKey) continue;
       const socket = this.io.sockets.sockets.get(player.id);
       if (!socket) continue;
@@ -556,7 +657,10 @@ class GameServer {
   // --- zone lookups (town / field zones / per-instance dungeon) ---
   getMobsMap(zone: any, playerOrInstId: any = null) {
     if (zone === 'town') return this.townMobs;
-    if (this.fields && this.fields.has(zone)) return this.fields.get(zone).mobs;
+    if (this.fields && this.fields.has(zone)) {
+      const st = this.getFieldState ? this.getFieldState(zone, playerOrInstId) : this.fields.get(zone);
+      return st ? st.mobs : this.fields.get(zone).mobs;
+    }
     if (zone === 'dungeon') {
       let instId = null;
       if (typeof playerOrInstId === 'string') instId = playerOrInstId;
@@ -637,7 +741,7 @@ class GameServer {
   // skills near it) and grows back PROP_RESPAWN_S seconds later. A broken prop is flagged `destroyed`
   // on the map obstacle itself, so it stops blocking movement and rides zone_change to late joiners.
   damageFieldProps(player: Player, cx: any, cy: any, radius: any, cone: { dx: number; dy: number; cos: number } | null = null) {
-    const field = this.fields.get(player.zone);
+    const field = this.getFieldState(player.zone, player);
     if (!field) return;
     const grid = fieldObstacleGrid(field.map);
     const st: Map<string, any> = field.propState || (field.propState = new Map());
@@ -741,7 +845,8 @@ class GameServer {
     const player = this.players.get(socketId);
     const socket = this.io.sockets.sockets.get(socketId);
     if (!player || !socket || player.isDead || !this.fields.has(player.zone)) return;
-    const field = this.fields.get(player.zone);
+    const field = this.getFieldState(player.zone, player);
+    if (!field) return;
     const obs = (field.map.obstacles || []).find((o: any) => o.id === featureId && (o.type === 'field_chest' || o.type === 'field_shrine'));
     if (!obs) return;
     if (Math.hypot(player.x - obs.x, player.y - obs.y) > 3.0) return;
@@ -754,23 +859,57 @@ class GameServer {
       obs.opened = true;
       field.featureRespawns.push({ o: obs, at: now + 90000 });
       const lvl = Math.max(1, field.zone.minLevel || 1);
-      const goldMult = obs.isGold ? 2.2 : 1.0;
-      const gold = Math.round((45 + lvl * 28) * goldMult);
-      const exp = Math.round((30 + lvl * 22) * (obs.isGold ? 2.0 : 1.2));
+      // PoE-style Ambush Strongbox: 70% of chests unleash a 3-mob ambush wave + massive loot pinata!
+      const isAmbush = obs.isGold || Math.random() < 0.70;
+      const goldMult = (obs.isGold ? 2.4 : 1.3) * (isAmbush ? 1.4 : 1.0);
+      const gold = Math.round((55 + lvl * 32) * goldMult);
+      const exp = Math.round((35 + lvl * 24) * (obs.isGold ? 2.2 : 1.3));
       player.gold = (player.gold || 0) + gold;
       this.awardExp(player, exp);
-      // Drop a couple of potions (plus a rolled gear piece for gilded chests) right at the chest
-      this.spawnGroundItem(player.zone, 'item', 'health_potion', obs.x + 0.3, obs.y + 0.2, obs.isGold ? 3 : 2);
-      if (obs.isGold || Math.random() < 0.45) {
-        const gearPool = ['iron_sword', 'steel_blade', 'hunter_bow', 'apprentice_staff', 'leather_armor', 'chainmail', 'iron_helm', 'swift_boots'];
-        const baseId = gearPool[Math.floor(Math.random() * gearPool.length)];
-        const rolled = ItemFactory.gear(baseId, Math.min(100, lvl + (obs.isGold ? 3 : 1)), !!obs.isGold);
-        if (rolled) this.spawnGroundItem(player.zone, 'item', rolled.id || baseId, obs.x - 0.3, obs.y + 0.25, 1, rolled);
+      // Scatter juicy gold pinata + potions + guaranteed Rare+ gear drop!
+      for (let g = 0; g < (isAmbush ? 3 : 2); g++) {
+        this.spawnGroundItem(player.zone, 'gold', null, obs.x + (Math.random() - 0.5) * 1.4, obs.y + (Math.random() - 0.5) * 1.1, Math.round(gold / 3), null, player.fieldInstanceId);
       }
-      this.emitZone(player.zone, 'floating_text', { x: obs.x, y: obs.y - 1.1, text: `💰 +${gold} Gold!`, color: '#facc15', size: 18 });
-      this.emitZone(player.zone, 'field_feature_state', { id: obs.id, opened: true, used: false });
+      this.spawnGroundItem(player.zone, 'item', 'health_potion', obs.x + 0.4, obs.y + 0.25, obs.isGold ? 3 : 2, null, player.fieldInstanceId);
+      const gearDrops = isAmbush ? (obs.isGold ? 2 : 1) : (Math.random() < 0.6 ? 1 : 0);
+      const gearPool = ['iron_sword', 'steel_blade', 'hunter_bow', 'apprentice_staff', 'leather_armor', 'chainmail', 'iron_helm', 'swift_boots'];
+      for (let gd = 0; gd < gearDrops; gd++) {
+        const baseId = gearPool[Math.floor(Math.random() * gearPool.length)];
+        const rolled = ItemFactory.gear(baseId, Math.min(100, lvl + (obs.isGold ? 4 : 2)), true);
+        if (rolled) {
+          this.spawnGroundItem(player.zone, 'item', rolled.id || baseId, obs.x + (Math.random() - 0.5) * 1.2, obs.y + 0.3 + Math.random() * 0.4, 1, rolled, player.fieldInstanceId);
+        }
+      }
+      if (isAmbush && field.zone && field.zone.mobs && field.zone.mobs.length > 0) {
+        const sp = field.zone.mobs[Math.floor(Math.random() * field.zone.mobs.length)];
+        for (let w = 0; w < 3; w++) {
+          const ang = (w / 3) * Math.PI * 2 + Math.random() * 0.5;
+          const sx = obs.x + Math.cos(ang) * 1.8;
+          const sy = obs.y + Math.sin(ang) * 1.6;
+          if (this.isColliding(sx, sy, player.zone)) continue;
+          const ambId = `${player.zone}_ambush_${this.nextEntityId++}`;
+          const isEl = w === 0;
+          const mHp = Math.round((130 + lvl * 48) * (isEl ? 1.8 : 1.0));
+          const ambMob: any = {
+            id: ambId, type: sp.type, name: isEl ? `★ Strongbox Guardian` : `Ambush ${sp.name}`,
+            level: lvl + (isEl ? 2 : 0), x: sx, y: sy, spawnX: sx, spawnY: sy, facing: 'S',
+            hp: mHp, maxHp: mHp, dmg: Math.round((14 + lvl * 2.8) * (isEl ? 1.3 : 1.0)),
+            def: Math.round(8 + lvl * 1.4), speed: (sp.speed || 3.1) * 1.08,
+            exp: Math.round((25 + lvl * 16) * (isEl ? 2.2 : 1.2)), gold: Math.round((20 + lvl * 10) * (isEl ? 2.5 : 1.2)),
+            state: 'chase', targetPlayerId: player.id, element: sp.element || 'neutral',
+            isElite: isEl, scale: isEl ? 1.3 : 1.0, hue: sp.hue, fieldZone: player.zone,
+            zone: player.zone, attackCooldown: 0.9, respawnTimer: Infinity
+          };
+          field.mobs.set(ambId, ambMob);
+        }
+        this.emitZone(player.zone, 'combo_burst', { x: obs.x, y: obs.y, kind: 'overload', color: '#f59e0b', r: 3.0 }, player.fieldInstanceId);
+        this.emitZone(player.zone, 'floating_text', { x: obs.x, y: obs.y - 1.35, text: '⚠️ AMBUSH STRONGBOX!', color: '#f59e0b', size: 20, crit: true }, player.fieldInstanceId);
+      } else {
+        this.emitZone(player.zone, 'floating_text', { x: obs.x, y: obs.y - 1.1, text: `💰 +${gold} Gold!`, color: '#facc15', size: 18 }, player.fieldInstanceId);
+      }
+      this.emitZone(player.zone, 'field_feature_state', { id: obs.id, opened: true, used: false }, player.fieldInstanceId);
       socket.emit('player_updated', player);
-      this.saveCharacterState(player, false);
+      this.savePlayerAccount(socketId);
     } else if (obs.type === 'field_shrine') {
       if (obs.used) return;
       obs.used = true;
@@ -1001,8 +1140,14 @@ class GameServer {
       // Disconnecting mid-run forfeits the escrowed chest loot
       player.dungeonRun = null;
       this.players.delete(socketId);
+      this.clearPlayerPortal(socketId, false);
+      this.dodgeUntilMap.delete(socketId);
+      this.counterSurgeMap.delete(socketId);
       if (player.dungeonInstanceId) {
         this.cleanupDungeonInstanceIfEmpty(player.dungeonInstanceId);
+      }
+      if (player.fieldInstanceId) {
+        this.cleanupFieldInstanceIfEmpty(player.fieldInstanceId);
       }
       this.io.emit('player_left', socketId);
       this.broadcastSystemMessage(`🚪 [${player.name}] has departed.`);
@@ -1160,6 +1305,22 @@ class GameServer {
     return this.zones.teleportPlayerFromBossRoom(player, socket, inst);
   }
 
+  handleOpenTownPortal(socketId: any) {
+    return this.zones.handleOpenTownPortal(socketId);
+  }
+
+  handleUsePlayerPortal(socketId: any) {
+    return this.zones.handleUsePlayerPortal(socketId);
+  }
+
+  handleOpenFieldWaypoints(socketId: any) {
+    return this.zones.handleOpenFieldWaypoints(socketId);
+  }
+
+  handleTeleportFieldZone(socketId: any, zoneId: any) {
+    return this.zones.handleTeleportFieldZone(socketId, zoneId);
+  }
+
   handleEnterDungeon(socketId: any, options: any = {}) {
     return this.zones.handleEnterDungeon(socketId, options);
   }
@@ -1172,8 +1333,8 @@ class GameServer {
     return this.zones.teleportPlayerToDungeon(player, socket, inst, at);
   }
 
-  teleportPlayerToField(player: Player, socket: any, zoneId: any, arrive = 'south', at: any = null) {
-    return this.zones.teleportPlayerToField(player, socket, zoneId, arrive, at);
+  teleportPlayerToField(player: Player, socket: any, zoneId: any, arrive = 'south', at: any = null, forcedInstId: string | null = null) {
+    return this.zones.teleportPlayerToField(player, socket, zoneId, arrive, at, forcedInstId);
   }
 
   teleportPlayerToFrostfell(player: Player, socket: any) {
@@ -1681,10 +1842,12 @@ class GameServer {
     const now = Date.now();
     const playersByZone = new Map<string, Player[]>();
     const playersByInst = new Map<string, Player[]>();
+    const playersByFieldInst = new Map<string, Player[]>();
     // 1. Update Players
     for (const player of this.players.values()) {
       const socket = this.io.sockets.sockets.get(player.id);
       this.ctxInstanceId = player.dungeonInstanceId || null;
+      this.ctxFieldInstanceId = player.fieldInstanceId || null;
       if (player.isDead) {
         if (player.minions && player.minions.length) this.dismissMinions(player);
         if (player.spToggles) {
@@ -1825,11 +1988,9 @@ class GameServer {
       let moveY = 0;
 
       const sprintBonus = (player.sprintTimer && player.sprintTimer > 0) ? 1.35 : 1.0;
+      // PoE 2 style combat commitment: swinging slows movement (~38% penalty while attackCooldown is active)
+      const swingSlow = (player.attackCooldown > 0) ? 0.62 : 1.0;
 
-      // A swing no longer roots the hero: he walks and swings at the same time.
-      // The cadence is paced by attackCooldown (checked in
-      // CombatSystem.handlePlayerAttack), and the client keeps the pose window
-      // (localAttackUntil) for the animation only.
       if (player.moveDir.dx !== 0 || player.moveDir.dy !== 0) {
         const screenLen = Math.hypot(player.moveDir.dx, player.moveDir.dy);
         const normScreenX = player.moveDir.dx / screenLen;
@@ -1838,11 +1999,14 @@ class GameServer {
         const worldDx = (normScreenX + normScreenY * 2) * 0.5;
         const worldDy = (normScreenY * 2 - normScreenX) * 0.5;
 
-        const speedFactor = player.speed * (player.speedFactor || 1.0) * sprintBonus * 0.65;
+        const speedFactor = player.speed * (player.speedFactor || 1.0) * sprintBonus * swingSlow * 0.65;
         moveX = worldDx * speedFactor * dt;
         moveY = worldDy * speedFactor * dt;
 
-        player.facing = this.calculateFacing(0, 0, moveX, moveY);
+        // Keep aim-facing while actively swinging so heroes can strafe/kite while attacking
+        if (!(player.faceLockTimer > 0)) {
+          player.facing = this.calculateFacing(0, 0, moveX, moveY);
+        }
         player.isMoving = true;
       } else if (player.targetX !== null && player.targetY !== null) {
         const screenCurX = (player.x - player.y);
@@ -1859,12 +2023,14 @@ class GameServer {
           const worldDx = (normSx + normSy * 2) * 0.5;
           const worldDy = (normSy * 2 - normSx) * 0.5;
 
-          const speedFactor = player.speed * (player.speedFactor || 1.0) * 0.65;
+          const speedFactor = player.speed * (player.speedFactor || 1.0) * swingSlow * 0.65;
           const moveStep = Math.min(screenDist, speedFactor * dt);
           moveX = worldDx * moveStep;
           moveY = worldDy * moveStep;
 
-          player.facing = this.calculateFacing(player.x, player.y, player.targetX, player.targetY);
+          if (!(player.faceLockTimer > 0)) {
+            player.facing = this.calculateFacing(player.x, player.y, player.targetX, player.targetY);
+          }
           player.isMoving = true;
         } else {
           player.targetX = null;
@@ -1914,6 +2080,10 @@ class GameServer {
           let list = playersByInst.get(player.dungeonInstanceId);
           if (!list) playersByInst.set(player.dungeonInstanceId, list = []);
           list.push(player);
+        } else if (this.fields && this.fields.has(player.zone) && player.fieldInstanceId && this.fieldInstances && this.fieldInstances.has(player.fieldInstanceId)) {
+          let list = playersByFieldInst.get(player.fieldInstanceId);
+          if (!list) playersByFieldInst.set(player.fieldInstanceId, list = []);
+          list.push(player);
         } else {
           let list = playersByZone.get(player.zone);
           if (!list) playersByZone.set(player.zone, list = []);
@@ -1923,10 +2093,23 @@ class GameServer {
     }
 
     this.ctxInstanceId = null;
+    this.ctxFieldInstanceId = null;
 
     // Update Town and Field Mobs (skip empty idle field zones to avoid ticking ~3,400 unused mobs)
     if (this.townMobs.size > 0) {
       this.updateMobsList(this.townMobs, 'town', dt, null, playersByZone.get('town') || EMPTY_PLAYERS);
+    }
+    for (const [fInstId, field] of this.fieldInstances) {
+      const zPlayers = playersByFieldInst.get(fInstId);
+      if (zPlayers && zPlayers.length > 0) {
+        this.ctxFieldInstanceId = fInstId;
+        field._hasActiveMobs = true;
+        this.updateMobsList(field.mobs, field.zoneId, dt, null, zPlayers);
+        this.updateFieldProps(field, field.zoneId, now, zPlayers);
+        this.ctxFieldInstanceId = null;
+      } else {
+        this.cleanupFieldInstanceIfEmpty(fInstId);
+      }
     }
     for (const [fieldId, field] of this.fields) {
       const zPlayers = playersByZone.get(fieldId);
@@ -2008,6 +2191,7 @@ class GameServer {
         proj.life -= dt;
 
         this.ctxInstanceId = proj.instanceId || null;
+        this.ctxFieldInstanceId = proj.fieldInstanceId || null;
         const mobsMap = this.getMobsMap(proj.zone);
         let hit = false;
         for (const mob of mobsMap.values()) {
@@ -2033,6 +2217,7 @@ class GameServer {
         }
       }
       this.ctxInstanceId = null;
+      this.ctxFieldInstanceId = null;
     }
   }
 
@@ -2832,7 +3017,8 @@ class GameServer {
     // change, plus a full refresh once a second for anyone who just arrived
     this._snapTick = (this._snapTick || 0) + 1;
     const now = Date.now();
-    const fullRefresh = this._snapTick % this.TICK_RATE === 0;
+    const mobRefresh = this._snapTick % (this.TICK_RATE * MOB_FULL_REFRESH_S) === 0;
+    const fullRefresh = mobRefresh;
     const checkHeavy = this._snapTick % HEAVY_CHECK_TICKS === 0;
     if (!this._heavySigs) this._heavySigs = new WeakMap();
     const round1 = (v: number) => Math.round(v * 10) / 10;
@@ -2840,6 +3026,7 @@ class GameServer {
 
     const playersByZone = new Map<string, any[]>();
     const playersByInst = new Map<string, any[]>();
+    const playersByFieldInst = new Map<string, any[]>();
 
     for (const p of this.players.values()) {
       const ranged = isRangedClass(p.characterClass);
@@ -2851,6 +3038,7 @@ class GameServer {
         characterClass: p.characterClass,
         zone: p.zone,
         dungeonInstanceId: p.dungeonInstanceId || null,
+        fieldInstanceId: p.fieldInstanceId || null,
         partyId: p.partyId || null,
         x: round2(p.x),
         y: round2(p.y),
@@ -2920,6 +3108,10 @@ class GameServer {
         let list = playersByInst.get(p.dungeonInstanceId);
         if (!list) playersByInst.set(p.dungeonInstanceId, list = []);
         list.push(snap);
+      } else if (this.fields && this.fields.has(p.zone) && p.fieldInstanceId && this.fieldInstances && this.fieldInstances.has(p.fieldInstanceId)) {
+        let list = playersByFieldInst.get(p.fieldInstanceId);
+        if (!list) playersByFieldInst.set(p.fieldInstanceId, list = []);
+        list.push(snap);
       } else {
         let list = playersByZone.get(p.zone);
         if (!list) playersByZone.set(p.zone, list = []);
@@ -2950,7 +3142,6 @@ class GameServer {
     const mobDeltaSig = (d: any) =>
       `${d.x}|${d.y}|${d.facing}|${d.hp}|${d.maxHp}|${d.state}|${d.frozen}|${d.scorch}|${d.frost}|${d.shield}|${d.isCommander ? d.auraRadius : ''}|${d.isMiniboss ? 1 : 0}|${d.hasCommanderBuff ? 1 : 0}|${d.buffs ? d.buffs.join(',') : ''}`;
 
-    const mobRefresh = this._snapTick % (this.TICK_RATE * MOB_FULL_REFRESH_S) === 0;
     const townMobsArr = (playersByZone.has('town') && this.townMobs.size > 0)
       ? Array.from(this.townMobs.values()).map(snapMob)
       : [];
@@ -2964,7 +3155,7 @@ class GameServer {
         // (name, elementResist, hue, scale, etc.) on first sight, player join, or periodic refresh
         let playersKey = '';
         for (let i = 0; i < zonePlayers.length; i++) playersKey += (i ? ',' : '') + zonePlayers[i].id;
-        const needFull = fullRefresh || !field._sentMobs || field._lastPlayersKey !== playersKey;
+        const needFull = mobRefresh || !field._sentMobs || field._lastPlayersKey !== playersKey;
         const prevSent: Set<string> | null = needFull ? null : field._sentMobs;
         const nextSent = new Set<string>();
         const mobsOut: any[] = [];
@@ -2988,6 +3179,40 @@ class GameServer {
         players: zonePlayers,
         townMobs: zone === 'town' ? townMobsArr : [],
         fieldMobs: zoneFieldMobs,
+        frostfellMobs: [],
+        dungeonMobs: [],
+        dungeonChests: []
+      });
+    }
+
+    // Broadcast isolated game_tick for each solo/party field zone instance!
+    for (const [fInstId, fPlayers] of playersByFieldInst) {
+      const field = this.fieldInstances.get(fInstId);
+      if (!field) continue;
+      let playersKey = '';
+      for (let i = 0; i < fPlayers.length; i++) playersKey += (i ? ',' : '') + fPlayers[i].id;
+      const needFull = mobRefresh || !field._sentMobs || field._lastPlayersKey !== playersKey;
+      const prevSent: Set<string> | null = needFull ? null : field._sentMobs;
+      const nextSent = new Set<string>();
+      const mobsOut: any[] = [];
+      for (const m of field.mobs.values()) {
+        if (!m.isBoss) {
+          let visible = false;
+          for (let i = 0; i < fPlayers.length; i++) {
+            if (mobInView(m, fPlayers[i])) { visible = true; break; }
+          }
+          if (!visible) continue;
+        }
+        nextSent.add(m.id);
+        mobsOut.push(prevSent && prevSent.has(m.id) ? snapMobDelta(m) : snapMob(m));
+      }
+      field._sentMobs = nextSent;
+      field._lastPlayersKey = playersKey;
+      this.io.to(`field:${fInstId}`).emit('game_tick', {
+        timestamp: now,
+        players: fPlayers,
+        townMobs: [],
+        fieldMobs: { [field.zoneId]: mobsOut },
         frostfellMobs: [],
         dungeonMobs: [],
         dungeonChests: []
