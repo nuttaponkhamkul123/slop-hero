@@ -154,6 +154,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const targetHpFill = document.getElementById('targetHpFill');
   const targetIcon = document.getElementById('targetIcon');
 
+  const slotTownPortal = document.getElementById('slotTownPortal');
+  const portalCastBar = document.getElementById('portalCastBar');
+  const portalCastFill = document.getElementById('portalCastFill');
   const slotTarget = document.getElementById('slotTarget');
   const slotAttack = document.getElementById('slotAttack');
 
@@ -499,6 +502,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const selectedFloorCard = () => Array.from(floorCards).find(c => c.classList.contains('selected'));
 
+  function updateTreasureMapTrail(previewFloor) {
+    const playerLvl = (localPlayer && localPlayer.level) || 1;
+    const activeFl = previewFloor || selectedDungeonFloor || 1;
+    const segs = document.querySelectorAll('#dungeonTreasureMap .tm-seg');
+    segs.forEach(seg => {
+      const idx = parseInt(seg.getAttribute('data-seg'), 10) || 1;
+      const nextFloor = idx + 1;
+      const unlocked = playerLvl >= (floorLevelReqs[nextFloor] || 1);
+      seg.classList.toggle('seg-unlocked', unlocked);
+      seg.classList.toggle('seg-active', unlocked && idx < activeFl);
+    });
+  }
+
   floorCards.forEach(card => {
     card.addEventListener('click', () => {
       if (card.classList.contains('locked-floor')) {
@@ -509,11 +525,19 @@ document.addEventListener('DOMContentLoaded', () => {
       card.classList.add('selected');
       selectedDungeonFloor = parseInt(card.getAttribute('data-floor'), 10) || 1;
       showFloorDetail(card);
+      updateTreasureMapTrail(selectedDungeonFloor);
       if (window.DungeonFeatures) window.DungeonFeatures.renderPortal(localPlayer);
       window.soundEngine.playCoin();
     });
-    card.addEventListener('mouseenter', () => showFloorDetail(card));
-    card.addEventListener('mouseleave', () => showFloorDetail(selectedFloorCard()));
+    card.addEventListener('mouseenter', () => {
+      showFloorDetail(card);
+      const fl = parseInt(card.getAttribute('data-floor'), 10) || 1;
+      if (!card.classList.contains('locked-floor')) updateTreasureMapTrail(fl);
+    });
+    card.addEventListener('mouseleave', () => {
+      showFloorDetail(selectedFloorCard());
+      updateTreasureMapTrail(selectedDungeonFloor);
+    });
   });
 
   // dungeon mode: classic labyrinth or Rush (one long hall holding every monster)
@@ -567,7 +591,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (window.DungeonFeatures) window.DungeonFeatures.renderPortal(localPlayer);
       const sel = selectedFloorCard();
       showFloorDetail(sel);
-      if (sel) sel.scrollIntoView({ block: 'nearest', inline: 'center' });
+      updateTreasureMapTrail(selectedDungeonFloor);
       window.soundEngine.playSkillWhoosh();
     }
   }
@@ -576,6 +600,61 @@ document.addEventListener('DOMContentLoaded', () => {
     if (dungeonPortalModal) {
       dungeonPortalModal.style.display = 'none';
     }
+  }
+
+  // --- Town Crystal Fountain: Field Zone Waypoint Modal ---
+  const fountainWaypointModal = document.getElementById('fountainWaypointModal');
+  const btnCloseWaypointModal = document.getElementById('btnCloseWaypointModal');
+  const waypointZoneGrid = document.getElementById('waypointZoneGrid');
+  const waypointHeroLvl = document.getElementById('waypointHeroLvl');
+
+  function closeFountainWaypointModal() {
+    if (fountainWaypointModal) fountainWaypointModal.style.display = 'none';
+  }
+  if (btnCloseWaypointModal) btnCloseWaypointModal.addEventListener('click', closeFountainWaypointModal);
+  if (fountainWaypointModal) {
+    fountainWaypointModal.addEventListener('click', (e) => {
+      if (e.target === fountainWaypointModal) closeFountainWaypointModal();
+    });
+  }
+
+  function openFountainWaypointModal(zones) {
+    if (!fountainWaypointModal || !waypointZoneGrid) return;
+    const playerLvl = (localPlayer && localPlayer.level) || 1;
+    if (waypointHeroLvl) waypointHeroLvl.textContent = `Lv. ${playerLvl}`;
+    const list = Array.isArray(zones) ? zones : [];
+    waypointZoneGrid.innerHTML = '';
+    list.forEach((z, idx) => {
+      const unlocked = (typeof z.unlocked === 'boolean') ? z.unlocked : (playerLvl >= (z.gateLevel || 1));
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'waypoint-zone-card' + (unlocked ? '' : ' is-locked');
+      card.style.setProperty('--zone-color', z.color || '#38bdf8');
+      card.innerHTML = `
+        <div class="waypoint-zone-top">
+          <span class="waypoint-zone-idx">ZONE ${idx + 1}</span>
+          <span class="waypoint-zone-lv">Lv. ${z.minLevel}-${z.maxLevel}</span>
+        </div>
+        <div class="waypoint-zone-name">${escapeHtml(z.name)}</div>
+        <div class="waypoint-zone-boss">Boss: ${escapeHtml(z.bossName || 'Field Guardian')} (Lv.${z.bossLevel || z.maxLevel})</div>
+        <div class="waypoint-zone-action">
+          <span>${unlocked ? '✦ TELEPORT' : `🔒 REQUIRES LV.${z.gateLevel}+`}</span>
+          <span>${unlocked ? '→' : ''}</span>
+        </div>
+      `;
+      card.addEventListener('click', () => {
+        if (!unlocked) {
+          if (window.soundEngine) window.soundEngine.playUpgradeFail();
+          return;
+        }
+        socket.emit('teleport_field_zone', { zoneId: z.id });
+        closeFountainWaypointModal();
+        if (window.soundEngine) window.soundEngine.playSkillWhoosh();
+      });
+      waypointZoneGrid.appendChild(card);
+    });
+    fountainWaypointModal.style.display = 'flex';
+    if (window.soundEngine) window.soundEngine.playSkillWhoosh();
   }
 
   if (btnCloseDungeonPortal) {
@@ -737,7 +816,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const u = regUsername ? regUsername.value.trim() : '';
       const p = regPassword ? regPassword.value : '';
       const cp = regConfirmPassword ? regConfirmPassword.value : '';
-      const h = regHeroName ? regHeroName.value.trim() : '';
 
       if (!u || u.length < 3) {
         showAuthAlert('Username ต้องมีความยาวอย่างน้อย 3 ตัวอักษร');
@@ -751,13 +829,11 @@ document.addEventListener('DOMContentLoaded', () => {
         showAuthAlert('ยืนยันรหัสผ่านไม่ตรงกัน กรุณาตรวจสอบอีกครั้ง');
         return;
       }
-      if (!h) {
-        showAuthAlert('กรุณากรอกชื่อตัวละครในเกม');
-        return;
-      }
 
       if (regStepAccount) regStepAccount.style.display = 'none';
       if (regStepClass) regStepClass.style.display = 'block';
+      const nameInput = document.getElementById('csFullName');
+      if (nameInput && !nameInput.value.trim()) nameInput.focus();
 
       if (classPreview) {
         classPreview.setClass(selectedClass);
@@ -821,9 +897,15 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const u = regUsername ? regUsername.value.trim() : '';
       const p = regPassword ? regPassword.value : '';
-      const h = regHeroName ? regHeroName.value.trim() : '';
-      if (!u || !p || !h) {
+      const nameEl = document.getElementById('csFullName');
+      const h = ((nameEl && nameEl.value) || (regHeroName && regHeroName.value) || '').trim();
+      if (!u || !p) {
         showAuthAlert('กรุณากรอกข้อมูลให้ครบถ้วน');
+        return;
+      }
+      if (h.length < 2) {
+        showAuthAlert('ชื่อตัวละครต้องมีอย่างน้อย 2 ตัวอักษร');
+        if (nameEl) nameEl.focus();
         return;
       }
       window.soundEngine.playLevelUp();
@@ -850,7 +932,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function setCreateMode(on) {
     creatingCharacter = on;
     const nameRow = document.getElementById('csFullNameRow');
-    if (nameRow) nameRow.style.display = on ? 'block' : 'none';
+    if (nameRow) nameRow.style.display = 'block';
     if (regClassStepLabel) {
       if (!regClassStepLabel.dataset.text) regClassStepLabel.dataset.text = regClassStepLabel.innerHTML;
       regClassStepLabel.innerHTML = on ? 'NEW CHARACTER &mdash; เลือกชื่อและอาชีพ' : regClassStepLabel.dataset.text;
@@ -866,6 +948,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function openCreateCharacter() {
     clearAuthAlert();
+    setSignedInCard(false);
     setCreateMode(true);
     if (csCreate) csCreate.style.display = 'none';
     if (viewCharSelect) viewCharSelect.style.display = 'none';
@@ -1642,6 +1725,8 @@ document.addEventListener('DOMContentLoaded', () => {
       renderer.camera.x = renderer.camera.targetX;
       renderer.camera.y = renderer.camera.targetY;
     }
+    cancelPortalCast();
+    syncPlayerPortalObstacle();
 
     // City BGM update when entering town or dungeon
     window.soundEngine.updateZoneBgm(data.zone || (localPlayer && localPlayer.zone) || 'town');
@@ -1755,6 +1840,129 @@ document.addEventListener('DOMContentLoaded', () => {
 
   socket.on('open_dungeon_portal_modal', () => {
     openDungeonPortalModal();
+  });
+
+  socket.on('open_fountain_waypoint_modal', (data) => {
+    openFountainWaypointModal(data && data.zones);
+  });
+
+  // --- PoE2-style Open Town Portal state & 1.15s channel ---
+  let activePlayerPortal = null;
+  let portalCastState = null; // { start, duration, startX, startY, raf }
+  const PORTAL_CAST_MS = 1150;
+
+  function updatePortalSlotUi() {
+    if (!slotTownPortal) return;
+    slotTownPortal.classList.toggle('has-portal', !!activePlayerPortal);
+    slotTownPortal.classList.toggle('is-casting', !!portalCastState);
+    if (activePlayerPortal) {
+      slotTownPortal.title = `Open Town Portal [${keyLabel(keyBinds.openPortal)}] — Active portal linked to ${activePlayerPortal.originLabel}`;
+    } else {
+      slotTownPortal.title = `Open Town Portal [${keyLabel(keyBinds.openPortal)}] — Open a two-way portal between here and Town`;
+    }
+  }
+
+  function syncPlayerPortalObstacle() {
+    if (!gameState.map) return;
+    if (!gameState.map.obstacles) gameState.map.obstacles = [];
+    gameState.map.obstacles = gameState.map.obstacles.filter(o => o.type !== 'player_portal');
+    if (!activePlayerPortal || !localPlayer) return;
+
+    if (localPlayer.zone === 'town') {
+      gameState.map.obstacles.push({
+        id: activePlayerPortal.id,
+        type: 'player_portal',
+        isToTown: false,
+        x: activePlayerPortal.townX,
+        y: activePlayerPortal.townY,
+        label: `Return: ${activePlayerPortal.originLabel}`,
+        collidable: false
+      });
+    } else if (localPlayer.zone === activePlayerPortal.originZone) {
+      const sameInst = localPlayer.zone === 'dungeon'
+        ? (!activePlayerPortal.originDungeonInstId || localPlayer.dungeonInstanceId === activePlayerPortal.originDungeonInstId)
+        : (!activePlayerPortal.originFieldInstId || localPlayer.fieldInstanceId === activePlayerPortal.originFieldInstId);
+      if (sameInst) {
+        gameState.map.obstacles.push({
+          id: activePlayerPortal.id,
+          type: 'player_portal',
+          isToTown: true,
+          x: activePlayerPortal.originX,
+          y: activePlayerPortal.originY,
+          label: 'Town Portal',
+          collidable: false
+        });
+      }
+    }
+  }
+
+  function cancelPortalCast() {
+    if (!portalCastState) return;
+    if (portalCastState.raf) cancelAnimationFrame(portalCastState.raf);
+    portalCastState = null;
+    if (portalCastBar) portalCastBar.style.display = 'none';
+    if (portalCastFill) portalCastFill.style.width = '0%';
+    updatePortalSlotUi();
+  }
+
+  function castOpenTownPortal() {
+    if (!localPlayer || localPlayer.isDead) return;
+    if (portalCastState) {
+      cancelPortalCast();
+      return;
+    }
+    if (localPlayer.zone === 'town') {
+      if (activePlayerPortal) {
+        const d = Math.hypot(activePlayerPortal.townX - localPlayer.x, activePlayerPortal.townY - localPlayer.y);
+        if (d <= PORTAL_USE_RANGE + 0.5) socket.emit('use_player_portal');
+        else socket.emit('player_input', { type: 'click_move', x: activePlayerPortal.townX, y: activePlayerPortal.townY });
+      } else {
+        socket.emit('open_town_portal');
+      }
+      return;
+    }
+    // Stop current click-move and start PoE2-style channel
+    socket.emit('player_input', { type: 'move', dx: 0, dy: 0 });
+    portalCastState = {
+      start: performance.now(),
+      duration: PORTAL_CAST_MS,
+      startX: localPlayer.x,
+      startY: localPlayer.y,
+      raf: 0
+    };
+    if (portalCastBar) portalCastBar.style.display = 'block';
+    if (portalCastFill) portalCastFill.style.width = '0%';
+    updatePortalSlotUi();
+    if (window.soundEngine) window.soundEngine.playSkillWhoosh();
+
+    const step = (now) => {
+      if (!portalCastState) return;
+      if (!localPlayer || localPlayer.isDead || localPlayer.zone === 'town') {
+        cancelPortalCast();
+        return;
+      }
+      if (Math.hypot(localPlayer.x - portalCastState.startX, localPlayer.y - portalCastState.startY) > 0.35) {
+        cancelPortalCast();
+        if (renderer) renderer.addFloatingText(localPlayer.x, localPlayer.y - 0.8, 'Portal cast cancelled', '#94a3b8', 13);
+        return;
+      }
+      const pct = Math.min(1, (now - portalCastState.start) / portalCastState.duration);
+      if (portalCastFill) portalCastFill.style.width = `${Math.round(pct * 100)}%`;
+      if (pct >= 1) {
+        cancelPortalCast();
+        socket.emit('open_town_portal');
+        if (window.soundEngine) window.soundEngine.playLevelUp();
+        return;
+      }
+      portalCastState.raf = requestAnimationFrame(step);
+    };
+    portalCastState.raf = requestAnimationFrame(step);
+  }
+
+  socket.on('player_portal_update', (data) => {
+    activePlayerPortal = (data && data.portal) || null;
+    syncPlayerPortalObstacle();
+    updatePortalSlotUi();
   });
 
   // Reusable tick lookup collections & cached Target HUD DOM refs
@@ -1900,7 +2108,13 @@ document.addEventListener('DOMContentLoaded', () => {
           for (let i = 0; i < gameState.mobs.length; i++) {
             const oldM = gameState.mobs[i];
             if (!gone.has(oldM.id)) gameState.mobs[write++] = oldM;
-            else _tickMobMap.delete(oldM.id);
+            else {
+              if (renderer && localPlayer && Math.hypot(oldM.x - localPlayer.x, oldM.y - localPlayer.y) <= 12) {
+                const pKind = oldM.element === 'ice' ? 'ice' : oldM.element === 'fire' ? 'fire' : 'spark';
+                renderer.addParticles(oldM.x, oldM.y, pKind, oldM.isElite || oldM.isBoss ? 14 : 7, { speed: 2.3 });
+              }
+              _tickMobMap.delete(oldM.id);
+            }
           }
           gameState.mobs.length = write;
         }
@@ -1909,7 +2123,13 @@ document.addEventListener('DOMContentLoaded', () => {
         for (let i = 0; i < gameState.mobs.length; i++) {
           const oldM = gameState.mobs[i];
           if (_tickIncomingMobIds.has(oldM.id)) gameState.mobs[write++] = oldM;
-          else _tickMobMap.delete(oldM.id);
+          else {
+            if (renderer && localPlayer && Math.hypot(oldM.x - localPlayer.x, oldM.y - localPlayer.y) <= 10) {
+              const pKind = oldM.element === 'ice' ? 'ice' : oldM.element === 'fire' ? 'fire' : 'spark';
+              renderer.addParticles(oldM.x, oldM.y, pKind, oldM.isElite || oldM.isBoss ? 14 : 7, { speed: 2.3 });
+            }
+            _tickMobMap.delete(oldM.id);
+          }
         }
         gameState.mobs.length = write;
       }
@@ -2016,6 +2236,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  const _craftingModalEl = document.getElementById('craftingModal');
   socket.on('player_updated', (updatedPlayer) => {
     if (updatedPlayer.role === 'admin' && !adminCatalog) requestAdminCatalog();
     localPlayer = updatedPlayer;
@@ -2028,7 +2249,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (enchanterModal && enchanterModal.style.display === 'flex') renderEnchanter();
     if (attrModal && attrModal.style.display === 'flex') renderAttrSmith();
-    if (window.Crafting) window.Crafting.render();
+    if (window.Crafting && _craftingModalEl && _craftingModalEl.style.display === 'flex') window.Crafting.render();
     if (shopPlayerGold) setText(shopPlayerGold, (localPlayer.gold || 0).toLocaleString());
     if (skillTreeModal && skillTreeModal.style.display === 'flex') {
       if (activeSkillsModalTab === 'loadout') {
@@ -2318,7 +2539,13 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   socket.on('floating_text', (data) => {
     renderer.addFloatingText(data.x, data.y, data.text, data.color, data.size || 16, !!data.crit);
-    if (data.crit && renderer.triggerHitstop) renderer.triggerHitstop(0.026);
+    if (data.crit) {
+      if (renderer.triggerHitstop) renderer.triggerHitstop(0.028);
+      if (renderer.triggerScreenShake && localPlayer && Math.hypot(data.x - localPlayer.x, data.y - localPlayer.y) <= 9) {
+        renderer.triggerScreenShake(3.2, 0.09);
+      }
+      if (renderer.addParticles) renderer.addParticles(data.x, data.y, 'spark', 5, { speed: 2.0 });
+    }
   });
 
   // Lobby counters on the login screen: heroes in town and running dungeons
@@ -2545,8 +2772,9 @@ document.addEventListener('DOMContentLoaded', () => {
     return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   };
   setInterval(() => {
+    if (!dungeonRunState.active || dungeonRunState.cleared) return;
     const el = document.getElementById('runTimerValue');
-    if (el && dungeonRunState.active && !dungeonRunState.cleared) el.textContent = fmtDuration(Date.now() - runStartLocal);
+    if (el) setText(el, fmtDuration(Date.now() - runStartLocal));
   }, 250);
 
   // Right-side dungeon panel: timer, progress, loot bag and Return to Town
@@ -2770,6 +2998,20 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
   });
 
+  // Cached canvas bounding rect (invalidated on resize / scroll / fullscreen)
+  // to avoid forcing synchronous layout on every mousemove/pointer event.
+  let _canvasRect = null;
+  const invalidateCanvasRect = () => { _canvasRect = null; };
+  function getCanvasRect() {
+    if (!_canvasRect || (_canvasRect.width === 0 && _canvasRect.height === 0)) {
+      _canvasRect = canvas.getBoundingClientRect();
+    }
+    return _canvasRect;
+  }
+  window.addEventListener('resize', invalidateCanvasRect, { passive: true });
+  window.addEventListener('scroll', invalidateCanvasRect, { passive: true });
+  document.addEventListener('fullscreenchange', invalidateCanvasRect);
+
   // worldOverride: a world point picked some other way (the first-person crosshair)
   function handlePointerAction(e, isDragging = false, worldOverride = null) {
     window.soundEngine.init();
@@ -2777,7 +3019,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let worldPos = worldOverride;
     if (!worldPos) {
-      const rect = canvas.getBoundingClientRect();
+      const rect = getCanvasRect();
       worldPos = Isometric.screenToWorld(e.clientX - rect.left, e.clientY - rect.top, renderer.camera, renderer.viewW, renderer.viewH);
     }
 
@@ -2806,24 +3048,34 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (!isRightClick) {
-      // 1. Check if clicked on Merchant Olaf or Blacksmith Brom in town
+      // 1. Check if clicked on any town shop building, NPC, or portal
       if (localPlayer.zone === 'town') {
         const townObstacles = (gameState.map && gameState.map.obstacles) || [];
-        const merchant = townObstacles.find(o => o.id === 'npc_merchant') || { x: 16.2, y: 19.6 };
-        const brom = townObstacles.find(o => o.id === 'npc_blacksmith') || { x: 16.2, y: 23.4 };
-        const valka = townObstacles.find(o => o.id === 'npc_enchanter') || { x: 23.8, y: 23.4 };
-        if (Math.hypot(valka.x - worldPos.x, valka.y - worldPos.y) < 1.3) {
-          if (Math.hypot(valka.x - localPlayer.x, valka.y - localPlayer.y) <= 3.5) openEnchanter();
-          else socket.emit('player_input', { type: 'click_move', x: valka.x - 1.8, y: valka.y });
-          return;
-        }
-        // Jerry the Attribute Smith: walk round to the boulevard side of his stall (he faces it)
+        const clickInsideBox = (o) => o && o.box && worldPos.x >= o.box.x0 - 0.3 && worldPos.x <= o.box.x1 + 0.3 && worldPos.y >= o.box.y0 - 0.9 && worldPos.y <= o.box.y1 + 0.3;
+        const playerInsideBox = (o) => o && o.rooms && o.rooms.some(r => localPlayer.x > r.x0 && localPlayer.x < r.x1 && localPlayer.y > r.y0 && localPlayer.y < r.y1);
+        const handleShopClick = (npc, buildingId, openFn) => {
+          const bld = buildingId ? townObstacles.find(o => o.id === buildingId) : null;
+          if (!npc) return false;
+          const hitNpc = Math.hypot(npc.x - worldPos.x, npc.y - worldPos.y) < 1.3;
+          const hitBld = clickInsideBox(bld);
+          if (!hitNpc && !hitBld) return false;
+          if (playerInsideBox(bld) || Math.hypot(npc.x - localPlayer.x, npc.y - localPlayer.y) <= 3.5) {
+            openFn();
+          } else {
+            const tx = (bld && bld.door) ? bld.door.x : npc.x;
+            const ty = (bld && bld.door) ? bld.door.y - 0.85 : npc.y + 1.0;
+            socket.emit('player_input', { type: 'click_move', x: tx, y: ty });
+          }
+          return true;
+        };
+        const merchant = townObstacles.find(o => o.id === 'npc_merchant');
+        const brom = townObstacles.find(o => o.id === 'npc_blacksmith');
+        const valka = townObstacles.find(o => o.id === 'npc_enchanter');
         const jerry = townObstacles.find(o => o.id === 'npc_jerry');
-        if (jerry && Math.hypot(jerry.x - worldPos.x, jerry.y - worldPos.y) < 1.3) {
-          if (Math.hypot(jerry.x - localPlayer.x, jerry.y - localPlayer.y) <= 3.5) openAttrSmith();
-          else socket.emit('player_input', { type: 'click_move', x: jerry.x, y: jerry.y - 1.6 });
-          return;
-        }
+        if (handleShopClick(valka, 'building_enchanter', openEnchanter)) return;
+        if (handleShopClick(jerry, 'building_attributes', openAttrSmith)) return;
+        if (handleShopClick(merchant, 'building_general', openShopModal)) return;
+        if (handleShopClick(brom, 'building_smithy', openReforgeModal)) return;
         // James the Gatekeeper (Rift Forge) and the Eternal Rift gate beside him
         const james = townObstacles.find(o => o.id === 'npc_james');
         if (james && Math.hypot(james.x - worldPos.x, james.y - worldPos.y) < 1.3) {
@@ -2838,36 +3090,19 @@ document.addEventListener('DOMContentLoaded', () => {
           return;
         }
         const treasurer = townObstacles.find(o => o.id === 'npc_treasurer' || o.type === 'treasurer');
-        if (treasurer && Math.hypot(treasurer.x - worldPos.x, treasurer.y - worldPos.y) < 1.3) {
-          if (Math.hypot(treasurer.x - localPlayer.x, treasurer.y - localPlayer.y) <= 3.5) openPersonalChestModal();
-          else socket.emit('player_input', { type: 'click_move', x: treasurer.x + 1.0, y: treasurer.y });
+        if (handleShopClick(treasurer, 'town_treasury', openPersonalChestModal)) return;
+        // Grand Central Crystal Fountain: Field Zone Waypoint Teleporter
+        const fountain = townObstacles.find(o => o.id === 'fountain_center' || o.type === 'fountain') || { x: 20, y: 20 };
+        if (Math.hypot(fountain.x - worldPos.x, fountain.y - worldPos.y) < 1.9) {
+          if (Math.hypot(fountain.x - localPlayer.x, fountain.y - localPlayer.y) <= 3.8) {
+            socket.emit('open_field_waypoints');
+          } else {
+            socket.emit('player_input', { type: 'click_move', x: fountain.x, y: fountain.y + 2.35 });
+          }
           return;
         }
         const dungeonPortal = townObstacles.find(o => o.id === 'portal_dungeon') || { x: 37.2, y: 20.5 };
-        const clickDistToMerchant = Math.hypot(merchant.x - worldPos.x, merchant.y - worldPos.y);
-        const clickDistToBrom = Math.hypot(brom.x - worldPos.x, brom.y - worldPos.y);
         const clickDistToPortal = Math.hypot(dungeonPortal.x - worldPos.x, dungeonPortal.y - worldPos.y);
-
-        // Click anywhere on the booth; walk up to its counter (+x side) first
-        if (clickDistToMerchant < 1.3) {
-          const playerDist = Math.hypot(merchant.x - localPlayer.x, merchant.y - localPlayer.y);
-          if (playerDist <= 3.5) {
-            openShopModal();
-          } else {
-            socket.emit('player_input', { type: 'click_move', x: merchant.x + 1.8, y: merchant.y });
-          }
-          return;
-        }
-
-        if (clickDistToBrom < 1.3) {
-          const playerDist = Math.hypot(brom.x - localPlayer.x, brom.y - localPlayer.y);
-          if (playerDist <= 3.5) {
-            openReforgeModal();
-          } else {
-            socket.emit('player_input', { type: 'click_move', x: brom.x + 1.8, y: brom.y });
-          }
-          return;
-        }
 
         const clickDistToFrostPortal = Math.hypot(16.5 - worldPos.x, 16.5 - worldPos.y);
         if (clickDistToFrostPortal < 1.1) {
@@ -2892,6 +3127,18 @@ document.addEventListener('DOMContentLoaded', () => {
           socket.emit('player_input', { type: 'click_move', x: fieldPortal.x, y: fieldPortal.y });
           return;
         }
+      }
+
+      // 0. Check if clicked on player's own PoE2-style Town / Return Portal
+      const myPortal = ((gameState.map && gameState.map.obstacles) || []).find(o =>
+        o.type === 'player_portal' && Math.hypot(o.x - worldPos.x, o.y - worldPos.y) < 1.35);
+      if (myPortal) {
+        if (Math.hypot(myPortal.x - localPlayer.x, myPortal.y - localPlayer.y) <= PORTAL_USE_RANGE + 0.4) {
+          socket.emit('use_player_portal');
+        } else {
+          socket.emit('player_input', { type: 'click_move', x: myPortal.x, y: myPortal.y });
+        }
+        return;
       }
 
       // 1.5. Check if clicked on a Boss Portal in dungeon
@@ -3034,7 +3281,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   canvas.addEventListener('mousemove', (e) => {
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCanvasRect();
     lastCursor = { x: e.clientX - rect.left, y: e.clientY - rect.top };
     if (isPointerDown && !selectedTargetId) {
       handlePointerAction(e, true);
@@ -3096,11 +3343,24 @@ document.addEventListener('DOMContentLoaded', () => {
     isPointerDown = false;
   });
 
+  // Live HTMLCollections avoid querySelectorAll allocations; inline display
+  // checks avoid 17x getComputedStyle synchronous style recalcs on every keydown
+  // and every 40ms attack-hold tick.
+  const _modalOverlaysLive = document.getElementsByClassName('modal-overlay');
+  const _dungeonOverlaysLive = document.getElementsByClassName('dungeon-result-overlay');
+  function isOverlayVisible(el) {
+    if (!el) return false;
+    const d = el.style.display;
+    if (d === 'none') return false;
+    if (d === 'flex' || d === 'block' || d === 'grid' || d === 'inline-flex') return true;
+    return getComputedStyle(el).display !== 'none';
+  }
+
   // Game shortcuts only work once in the world (not on the login / character
   // screen) and never while typing into a text field
   function gameHotkeysEnabled(e) {
     if (!localPlayer) return false;
-    if (authModal && getComputedStyle(authModal).display !== 'none') return false;
+    if (authModal && isOverlayVisible(authModal)) return false;
     const t = e.target;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return false;
     // While any dialog is open only Esc (close) or toggling the open inventory (I / B) reaches the game
@@ -3115,9 +3375,13 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function anyDialogOpen() {
-    for (const el of document.querySelectorAll('.modal-overlay, .dungeon-result-overlay')) {
+    for (let i = 0; i < _modalOverlaysLive.length; i++) {
+      const el = _modalOverlaysLive[i];
       if (el.id === 'authModal' || el.id === 'joinModal') continue;
-      if (getComputedStyle(el).display !== 'none') return true;
+      if (isOverlayVisible(el)) return true;
+    }
+    for (let i = 0; i < _dungeonOverlaysLive.length; i++) {
+      if (isOverlayVisible(_dungeonOverlaysLive[i])) return true;
     }
     return false;
   }
@@ -3355,98 +3619,113 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    localAttackUntil = now + cooldownMs;   // the swing's root: pose, footwork and cadence share one clock
+    localAttackUntil = now + cooldownMs;   // the swing's clock: pose, footwork and cadence share one clock
 
-    const AUTO_LOCK_RADIUS = 8.5;
+    // PoE 2 style Cursor-Directed Aiming:
+    // Aim toward the mouse cursor instead of 360-degree blind auto-lock.
+    // Falls back to locked target / facing when playing on touch without a cursor.
+    const isRanged = localPlayer.characterClass === 'mage';
+    const attackRange = isRanged ? 6.5 : Math.max(2.6, (localPlayer.attackRange || 1.6) + 1.1);
     let targetMob = null;
+    let attackAimX = undefined;
+    let attackAimY = undefined;
 
-    if (monsterLockTargetOn) {
-      // 2. Check if currently selected target is valid and alive
-      if (selectedTargetId && gameState.mobs) {
-        const mob = gameState.mobs.find(m => m.id === selectedTargetId);
-        if (mob && mob.state !== 'dead') {
-          const dist = Math.hypot(mob.x - localPlayer.x, mob.y - localPlayer.y);
-          if (dist <= AUTO_LOCK_RADIUS + 3.0) {
-            targetMob = mob;
+    const cursorWorld = (lastCursor && renderer)
+      ? Isometric.screenToWorld(lastCursor.x, lastCursor.y, renderer.camera, renderer.viewW, renderer.viewH)
+      : null;
+
+    if (cursorWorld) {
+      attackAimX = cursorWorld.x;
+      attackAimY = cursorWorld.y;
+      localPlayer.facing = calculateFacingFromTo(localPlayer.x, localPlayer.y, cursorWorld.x, cursorWorld.y);
+
+      if (gameState.mobs && gameState.mobs.length > 0) {
+        const aimDx = cursorWorld.x - localPlayer.x;
+        const aimDy = cursorWorld.y - localPlayer.y;
+        const aimLen = Math.hypot(aimDx, aimDy) || 1;
+        const aimNx = aimDx / aimLen;
+        const aimNy = aimDy / aimLen;
+
+        if (isRanged) {
+          // Ranged: only snap onto a mob if the cursor is hovering right over it (within 1.15 tiles)
+          let bestCursorDist = 1.15;
+          for (const m of gameState.mobs) {
+            if (m.state === 'dead') continue;
+            const dHero = Math.hypot(m.x - localPlayer.x, m.y - localPlayer.y);
+            if (dHero > attackRange) continue;
+            const dCur = Math.hypot(m.x - cursorWorld.x, m.y - cursorWorld.y);
+            if (dCur < bestCursorDist) {
+              bestCursorDist = dCur;
+              targetMob = m;
+            }
+          }
+        } else {
+          // Melee: hit the best-aligned mob in melee reach inside the forward cursor cone (~±60 deg)
+          let bestScore = Infinity;
+          for (const m of gameState.mobs) {
+            if (m.state === 'dead') continue;
+            const dx = m.x - localPlayer.x;
+            const dy = m.y - localPlayer.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > attackRange) continue;
+            const dot = dist > 0.001 ? (dx * aimNx + dy * aimNy) / dist : 1.0;
+            if (dot < 0.5) continue; // must be roughly in front of cursor aim!
+            const score = dist * (1.35 - dot * 0.5);
+            if (score < bestScore) {
+              bestScore = score;
+              targetMob = m;
+            }
           }
         }
       }
-
-      // 3. If no valid target, auto-find closest alive mob within radius
-      if (!targetMob && gameState.mobs) {
-        let closestMob = null;
-        let closestDist = AUTO_LOCK_RADIUS;
-
+    } else if (monsterLockTargetOn && gameState.mobs) {
+      // Touch / no-cursor fallback: use locked target or closest in range
+      if (selectedTargetId) {
+        const mob = gameState.mobs.find(m => m.id === selectedTargetId);
+        if (mob && mob.state !== 'dead' && Math.hypot(mob.x - localPlayer.x, mob.y - localPlayer.y) <= attackRange + 1.5) {
+          targetMob = mob;
+        }
+      }
+      if (!targetMob) {
+        let closestDist = attackRange;
         for (const m of gameState.mobs) {
           if (m.state === 'dead') continue;
           const d = Math.hypot(m.x - localPlayer.x, m.y - localPlayer.y);
-          if (d < closestDist) {
-            closestDist = d;
-            closestMob = m;
-          }
+          if (d < closestDist) { closestDist = d; targetMob = m; }
         }
-
-        if (closestMob) {
-          targetMob = closestMob;
-          selectedTargetId = closestMob.id;
-          selectedTargetType = 'mob';
-          window.soundEngine.playTargetLock();
-
-          if (targetHud) {
-            targetHud.classList.add('active');
-            targetName.textContent = `${closestMob.name} (Lv. ${closestMob.level})`;
-            const hpPct = Math.round((closestMob.hp / closestMob.maxHp) * 100);
-            targetHpFill.style.width = `${hpPct}%`;
-            setHpTrail(targetHpTrail, hpPct, true);
-            if (targetHpTrail) targetHpTrail.__mobId = closestMob.id;
-            targetIcon.dataset.pxi = closestMob.isBoss ? 'crown' : closestMob.isMiniboss ? 'sword' : 'skull';
-          }
-        }
+      }
+      if (targetMob) {
+        localPlayer.facing = calculateFacingFromTo(localPlayer.x, localPlayer.y, targetMob.x, targetMob.y);
+        attackAimX = targetMob.x;
+        attackAimY = targetMob.y;
       }
     }
 
-    // 4. Turn to face locked target when attacking!
-    let attackAimX = undefined;
-    let attackAimY = undefined;
-    if (targetMob) {
-      localPlayer.facing = calculateFacingFromTo(localPlayer.x, localPlayer.y, targetMob.x, targetMob.y);
-      attackAimX = targetMob.x;
-      attackAimY = targetMob.y;
-    } else if (lastCursor && renderer) {
-      const aimPos = Isometric.screenToWorld(lastCursor.x, lastCursor.y, renderer.camera, renderer.viewW, renderer.viewH);
-      if (aimPos) {
-        localPlayer.facing = calculateFacingFromTo(localPlayer.x, localPlayer.y, aimPos.x, aimPos.y);
-        attackAimX = aimPos.x;
-        attackAimY = aimPos.y;
+    // Update target HUD passively when landing cursor aim on a mob
+    if (targetMob && monsterLockTargetOn && selectedTargetId !== targetMob.id) {
+      selectedTargetId = targetMob.id;
+      selectedTargetType = 'mob';
+      if (targetHud) {
+        targetHud.classList.add('active');
+        targetName.textContent = `${targetMob.name} (Lv. ${targetMob.level})`;
+        const hpPct = Math.round((targetMob.hp / targetMob.maxHp) * 100);
+        targetHpFill.style.width = `${hpPct}%`;
+        setHpTrail(targetHpTrail, hpPct, true);
+        if (targetHpTrail) targetHpTrail.__mobId = targetMob.id;
+        targetIcon.dataset.pxi = targetMob.isBoss ? 'crown' : targetMob.isMiniboss ? 'sword' : 'skull';
       }
     }
 
     // Register attack timestamp
     lastBasicAttackTime = now;
 
-    // 5. Dispatch Attack
+    // 5. Dispatch Attack (always strictly in cursor/aim direction — no automatic lunge override)
     if (targetMob) {
-      const dist = Math.hypot(targetMob.x - localPlayer.x, targetMob.y - localPlayer.y);
-      const attackRange = localPlayer.characterClass === 'mage' ? 5.5 : 2.2;
-
-      // For melee, if slightly out of reach (e.g. 2.2 to 4.5 tiles), step forward to engage:
-      // stop at sword's length in front of the monster, not on top of it
-      // (not while the player is walking: the swing must never override where they are heading)
-      const walking = activeKeys.w || activeKeys.a || activeKeys.s || activeKeys.d || localPlayer.isMoving;
-      if (!walking && dist > attackRange && dist <= 4.5) {
-        const stopAt = Math.max(0.9, attackRange * 0.6);
-        socket.emit('player_input', {
-          type: 'click_move',
-          x: targetMob.x - ((targetMob.x - localPlayer.x) / dist) * stopAt,
-          y: targetMob.y - ((targetMob.y - localPlayer.y) / dist) * stopAt
-        });
-      }
-
       socket.emit('player_attack', {
         targetId: targetMob.id,
         targetType: 'mob',
-        worldX: targetMob.x,
-        worldY: targetMob.y
+        worldX: attackAimX !== undefined ? attackAimX : targetMob.x,
+        worldY: attackAimY !== undefined ? attackAimY : targetMob.y
       });
     } else {
       let attackWorldX = attackAimX;
@@ -3839,6 +4118,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Movement (WASD / arrows), Enter, Esc and F2 stay fixed. A bound key wins
   // over the fixed menu shortcuts (C, I, H, O, K, M).
   const KEYBIND_ACTIONS = [
+    { id: 'openPortal', label: 'Open Town Portal', def: 'KeyP', slot: 'slotTownPortal' },
     { id: 'target', label: 'Lock / Cycle Target', def: 'Tab', slot: 'slotTarget' },
     { id: 'attack', label: 'Basic Attack', def: 'Space', slot: 'slotAttack' },
     { id: 'slot1', label: 'Skill 1', def: 'KeyQ', slot: 'slotSkill1' },
@@ -3868,7 +4148,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const actionForKey = (code) => { const k = normKey(code); return k ? KEYBIND_ACTIONS.find(a => keyBinds[a.id] === k) : null; };
 
   function runKeyAction(a) {
-    if (a.id === 'target') cycleNextTarget();
+    if (a.id === 'openPortal') castOpenTownPortal();
+    else if (a.id === 'target') cycleNextTarget();
     else if (a.id === 'attack') useBasicAttack();
     else if (a.id === 'transform') requestTransform();
     else if (a.id === 'potionHp') drinkPotion('health');
@@ -4896,36 +5177,76 @@ document.addEventListener('DOMContentLoaded', () => {
   // 'player_updated' object has none, so the tray keeps what it shows.
   const buffTray = document.getElementById('buffTray');
   let buffTraySig = '';
+  let buffTrayKeysSig = '';
+  let buffTrayChips = [];
   function renderBuffTray(p) {
     if (!buffTray || !Array.isArray(p.buffs)) return;
     const buffs = p.buffs;
     let sig = '';
+    let keysSig = '';
     for (let i = 0; i < buffs.length; i++) {
       const b = buffs[i];
+      keysSig += `${b.k}|${b.d ? 1 : 0};`;
       sig += `${b.k}|${b.t || ''}|${b.v !== undefined ? b.v : ''}|${b.d ? 1 : 0};`;
     }
     if (sig === buffTraySig) return;
     buffTraySig = sig;
-    buffTray.replaceChildren(...buffs.map(b => {
+    if (keysSig === buffTrayKeysSig && buffTrayChips.length === buffs.length) {
+      for (let i = 0; i < buffs.length; i++) {
+        const b = buffs[i];
+        const c = buffTrayChips[i];
+        const title = b.n + (b.v !== undefined ? ` (${b.v})` : '') + (b.t ? ` - ${b.t}s` : b.d ? '' : ' - until switched off');
+        setTitle(c.chip, title);
+        setText(c.icon, b.i);
+        if (b.v !== undefined) {
+          if (!c.stack) {
+            const v = document.createElement('span');
+            v.className = 'buff-stack';
+            c.chip.insertBefore(v, c.time);
+            c.stack = v;
+          }
+          setText(c.stack, b.v);
+        } else if (c.stack) {
+          c.stack.remove();
+          c.stack = null;
+        }
+        setText(c.time, b.t ? `${b.t}s` : (b.d ? '' : 'ON'));
+      }
+      return;
+    }
+    buffTrayKeysSig = keysSig;
+    buffTrayChips = [];
+    const nodes = new Array(buffs.length);
+    for (let i = 0; i < buffs.length; i++) {
+      const b = buffs[i];
       const chip = document.createElement('div');
       chip.className = 'buff-chip' + (b.d ? ' is-debuff' : '');
-      chip.title = b.n + (b.v !== undefined ? ` (${b.v})` : '') + (b.t ? ` - ${b.t}s` : b.d ? '' : ' - until switched off');
+      const title = b.n + (b.v !== undefined ? ` (${b.v})` : '') + (b.t ? ` - ${b.t}s` : b.d ? '' : ' - until switched off');
+      chip.__hudTitle = title;
+      chip.title = title;
       const icon = document.createElement('span');
       icon.className = 'buff-icon';
+      icon.__hudText = String(b.i);
       icon.textContent = b.i;
       chip.appendChild(icon);
+      let stack = null;
       if (b.v !== undefined) {
-        const v = document.createElement('span');
-        v.className = 'buff-stack';
-        v.textContent = b.v;
-        chip.appendChild(v);
+        stack = document.createElement('span');
+        stack.className = 'buff-stack';
+        stack.__hudText = String(b.v);
+        stack.textContent = b.v;
+        chip.appendChild(stack);
       }
       const time = document.createElement('span');
       time.className = 'buff-time';
-      time.textContent = b.t ? `${b.t}s` : (b.d ? '' : 'ON');
+      const timeTxt = b.t ? `${b.t}s` : (b.d ? '' : 'ON');
+      time.__hudText = timeTxt;
+      time.textContent = timeTxt;
       chip.appendChild(time);
-      return chip;
-    }));
+      nodes[i] = chip;
+      buffTrayChips.push({ chip, icon, stack, time });
+    }
+    buffTray.replaceChildren(...nodes);
   }
 
   // The HUD refreshes on every server tick (25 a second); a DOM write costs a
@@ -4983,7 +5304,7 @@ document.addEventListener('DOMContentLoaded', () => {
       setWidth(hudHpAbsorb, absorbPct);
     }
     setWidth(hudEsFill, p.esMax > 0 ? Math.max(0, Math.min(100, (p.es / p.esMax) * 100)) : 0);
-    const extras = (shield > 0 ? ` +${shield}🛡` : '') + (p.esMax > 0 ? ` 💠${p.es}` : '');
+    const extras = (shield > 0 ? ` +${shield} SH` : '') + (p.esMax > 0 ? ` +${p.es} ES` : '');
     setText(hudHpText, `${p.hp} / ${p.maxHp} HP${extras}`);
 
     setWidth(hudMpFill, Math.max(0, Math.min(100, (p.mp / p.maxMp) * 100)));
@@ -7246,6 +7567,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Action Slots
+  if (slotTownPortal) slotTownPortal.addEventListener('click', () => castOpenTownPortal());
   if (slotTarget) slotTarget.addEventListener('click', () => {
     if (!monsterLockTargetOn) {
       if (renderer && localPlayer) renderer.addFloatingText(localPlayer.x, localPlayer.y - 0.7, 'Target Lock Disabled (Settings)', '#94a3b8', 14);
@@ -8020,15 +8342,19 @@ document.addEventListener('DOMContentLoaded', () => {
   const portalPromptText = document.getElementById('portalPromptText');
   function nearbyPortal() {
     if (!localPlayer || localPlayer.isDead || !gameState.map) return null;
-    let best = null, bestD = PORTAL_USE_RANGE;
+    let best = null, bestD = Infinity;
     for (const o of gameState.map.obstacles || []) {
-      if (o.type !== 'field_portal' && o.type !== 'dungeon_boss_portal' && o.id !== 'portal_dungeon' && o.id !== 'portal_rift') continue;
+      const isFountain = (localPlayer.zone === 'town' && (o.id === 'fountain_center' || o.type === 'fountain'));
+      if (!isFountain && o.type !== 'player_portal' && o.type !== 'field_portal' && o.type !== 'dungeon_boss_portal' && o.id !== 'portal_dungeon' && o.id !== 'portal_rift') continue;
+      const limit = isFountain ? (PORTAL_USE_RANGE + 1.1) : PORTAL_USE_RANGE;
       const d = Math.hypot(o.x - localPlayer.x, o.y - localPlayer.y);
-      if (d < bestD) { bestD = d; best = o; }
+      if (d < limit && d < bestD) { bestD = d; best = o; }
     }
     return best;
   }
   function portalLabel(o) {
+    if (o.type === 'player_portal') return o.isToTown ? 'Enter Town Portal' : (o.label || 'Return Through Portal');
+    if (o.id === 'fountain_center' || o.type === 'fountain') return 'Crystal Waypoint (Field Zones)';
     if (o.type === 'dungeon_boss_portal') return o.isReturn ? 'Return to Dungeon' : 'Enter Boss Chamber';
     if (o.id === 'portal_dungeon') return 'Enter the Abyssal Dungeon';
     if (o.id === 'portal_rift') return 'Enter the Eternal Rift';
@@ -8099,9 +8425,9 @@ document.addEventListener('DOMContentLoaded', () => {
       else if (o.id === 'npc_jerry') jerry = o;
     }
     _cachedTownNpcs = {
-      merchant: merchant || { x: 16.2, y: 19.6 },
-      brom: brom || { x: 16.2, y: 23.4 },
-      valka: valka || { x: 23.8, y: 23.4 },
+      merchant: merchant || { x: 26.5, y: 13.75 },
+      brom: brom || { x: 14.1, y: 24.5 },
+      valka: valka || { x: 26.25, y: 24.75 },
       dungeonPortal: dungeonPortal || { x: 37.2, y: 20.5 },
       personalChest, james, jerry
     };
@@ -8127,7 +8453,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const distChest = npcs.personalChest ? Math.hypot(npcs.personalChest.x - px, npcs.personalChest.y - py) : Infinity;
       const distJames = npcs.james ? Math.hypot(npcs.james.x - px, npcs.james.y - py) : Infinity;
       const distJerry = npcs.jerry ? Math.hypot(npcs.jerry.x - px, npcs.jerry.y - py) : Infinity;
-      if (distJerry <= 3) {
+      const fountainObs = townObstacles.find(o => o.id === 'fountain_center' || o.type === 'fountain') || { x: 20, y: 20 };
+      const distFountain = Math.hypot(fountainObs.x - px, fountainObs.y - py);
+      if (distFountain <= 3.6) {
+        targetInteract = {
+          icon: 'gem',
+          label: 'WAYPOINT',
+          action: () => socket.emit('open_field_waypoints')
+        };
+      } else if (distJerry <= 3) {
         targetInteract = {
           icon: 'attr_roller',
           label: 'ATTRIBUTES',
@@ -8223,10 +8557,11 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // any other portal in reach (e.g. the town's north gate)
+    // any other portal in reach (e.g. player's Town Portal or the town's north gate)
     if (!targetInteract) {
       const portal = nearbyPortal();
-      if (portal && portal.type === 'field_portal') targetInteract = { icon: 'door', label: 'ENTER', action: () => socket.emit('use_portal') };
+      if (portal && portal.type === 'player_portal') targetInteract = { icon: 'whirl', label: portal.isToTown ? 'TOWN' : 'RETURN', action: () => socket.emit('use_player_portal') };
+      else if (portal && portal.type === 'field_portal') targetInteract = { icon: 'door', label: 'ENTER', action: () => socket.emit('use_portal') };
     }
 
     if (!targetInteract && gameState.groundItems && gameState.groundItems.length > 0) {
@@ -8562,7 +8897,7 @@ document.addEventListener('DOMContentLoaded', () => {
         _ksVisible = false;
         _ksActive = 0;
       } else if (_ksFill) {
-        _ksFill.style.width = `${Math.max(0, Math.min(100, (rem / _ksDuration) * 100)).toFixed(1)}%`;
+        setWidth(_ksFill, Math.max(0, Math.min(100, (rem / _ksDuration) * 100)));
       }
     }
 
