@@ -669,34 +669,34 @@
     },
 
     fountain() {
-      // tiered marble basin; the water moves in an overlay drawn each frame
-      const W = 60, H = 56, cx = 29.5, by = 44;
+      // Carved octagonal stone & aged-brass arcane pedestal basin for the floating 3D crystal monument
+      const W = 62, H = 56, cx = 30.5, by = 43;
       const ell = (x, y, ex, ey, rx, ry) => ((x + 0.5 - ex) / rx) ** 2 + ((y + 0.5 - ey) / ry) ** 2;
       const img = paint(W, H, (x, y) => {
         const dx = x - cx;
-        // top chalice and spire
-        if (ell(x, y, cx + 0.5, 12, 6, 2.6) <= 1) return y < 12 ? q(WATER, 5, x, y) : q(STONE, 5 - dx * 0.2, x, y);
-        if (y > 12 && y <= 22 && Math.abs(dx) <= 2) return q(STONE, 4 - dx * 0.6, x, y);
-        // mid bowl with water
-        if (ell(x, y, cx + 0.5, 24, 10, 4.6) <= 1) {
-          if (ell(x, y, cx + 0.5, 23.6, 8, 3.2) <= 1) return q(WATER, 4.6 - (y - 21) * 0.3, x, y);
-          return q(STONE, 4.4 - dx * 0.12, x, y);
+        // Center arcane crystal socket pedestal emerging from the pool
+        if (ell(x, y, cx + 0.5, by - 5.5, 9.5, 4.6) <= 1) {
+          if (ell(x, y, cx + 0.5, by - 6.0, 6.2, 2.8) <= 1) return [103, 232, 249];
+          if (ell(x, y, cx + 0.5, by - 5.8, 7.6, 3.6) <= 1) return GOLD[3];
+          return q(STONE, 4.4 - dx * 0.08, x, y);
         }
-        if (y > 24 && y <= 28 && Math.abs(dx) <= 7 - (y - 24) * 1.2) return q(STONE, 2.6 - dx * 0.15, x, y);
-        if (y > 28 && y <= by && Math.abs(dx) <= 3.6) return q(STONE, 3.4 - dx * 0.4, x, y);
-        // lower basin: rim, gold filigree, water
-        const e = ell(x, y, cx + 0.5, by, 26, 13);
+        if (y > by - 5.5 && y <= by - 1 && Math.abs(dx) <= 8.5) return q(STONE, 2.8 - dx * 0.1 + (Math.abs(dx) > 6.5 ? -0.5 : 0), x, y);
+        // Main runic basin: stone rim, brass trim ring, shimmering cyan arcane water mirror
+        const e = ell(x, y, cx + 0.5, by, 27, 13.2);
         if (e <= 1) {
-          const inner = ell(x, y, cx + 0.5, by - 0.8, 21.5, 10.2);
-          if (inner <= 1) return q(WATER, 2.4 + (1 - inner) * 2 - (y - by) * 0.08, x, y);
-          if (inner <= 1.12) return GOLD[3];
-          return q(STONE, 4.2 - dx * 0.05 - (y > by ? 1.2 : 0), x, y);
+          const inner = ell(x, y, cx + 0.5, by - 0.8, 22, 10.4);
+          if (inner <= 1) return q(WATER, 2.8 + (1 - inner) * 2.2 - (y - by) * 0.08, x, y);
+          if (inner <= 1.13) return GOLD[3];
+          return q(STONE, 4.1 - dx * 0.05 - (y > by ? 1.1 : 0), x, y);
         }
-        // basin wall below the rim
-        if (y > by && y <= by + 5 && ell(x, by, cx + 0.5, by, 26, 13) <= 1) return q(STONE, 2.4 - dx * 0.05 + (y === by + 5 ? -0.8 : 0), x, y);
+        // Stepped stone apron wall below rim with subtle brass studs
+        if (y > by && y <= by + 6 && ell(x, by, cx + 0.5, by, 27, 13.2) <= 1) {
+          if (y === by + 3 && Math.abs(Math.round(dx)) % 8 === 0) return GOLD[2];
+          return q(STONE, 2.3 - dx * 0.05 + (y === by + 6 ? -0.8 : 0), x, y);
+        }
         return null;
-      }, '#141922', { cx: 30, cy: 50, rx: 29, ry: 6 });
-      return { img, ax: 30, ay: 50, water: { cx, by, rx: 21.5, ry: 10.2 } };
+      }, '#141922', { cx: 31, cy: 50, rx: 30, ry: 6.5 });
+      return { img, ax: 31, ay: 49, water: { cx, by, rx: 22, ry: 10.4 }, crystalMonument: true };
     }
   };
 
@@ -1108,6 +1108,14 @@
     house_interior(v) { return baked('house_interior', v, () => null); },
     treasury(v) { return baked('treasury', v, buildHouse); },
     treasury_interior(v) { return baked('treasury_interior', v, () => null); },
+    shop_general(v) { return baked('shop_general', v, buildHouse); },
+    shop_general_interior(v) { return baked('shop_general_interior', v, () => null); },
+    shop_smithy(v) { return baked('shop_smithy', v, buildHouse); },
+    shop_smithy_interior(v) { return baked('shop_smithy_interior', v, () => null); },
+    shop_enchanter(v) { return baked('shop_enchanter', v, buildHouse); },
+    shop_enchanter_interior(v) { return baked('shop_enchanter_interior', v, () => null); },
+    shop_attributes(v) { return baked('shop_attributes', v, buildHouse); },
+    shop_attributes_interior(v) { return baked('shop_attributes_interior', v, () => null); },
     signpost() {
       return baked('signpost', 0, () => {
         const W = 28, H = 48, cx = 12;
@@ -1480,9 +1488,262 @@
     const drawn = TOWN[type];
     TOWN[type] = (v) => baked(type, v, drawn);
   }
+
+  // ---- District-specific town props (Plaza, Market, Forge, Portal Sanctuary, Gardens) ----
+  const BANNER_PALETTES = [
+    ramp(['#4a0e12', '#7f1d1d', '#b91c1c', '#dc2626', '#f87171']), // 0: Royal Crimson
+    ramp(['#0f2547', '#1d4ed8', '#2563eb', '#3b82f6', '#93c5fd']), // 1: Market Azure
+    ramp(['#431407', '#9a3412', '#c2410c', '#ea580c', '#fb923c']), // 2: Forge Ember
+    ramp(['#2e1065', '#5b21b6', '#7c3aed', '#8b5cf6', '#c4b5fd'])  // 3: Arcane Violet
+  ];
+  const BLOSSOM_RAMPS = [
+    ramp(['#5c1d39', '#8a2b54', '#b84274', '#df6a9c', '#f49ac0', '#fbcfe8', '#fff0f6']), // 0: Cherry Blossom Pink
+    ramp(['#52210b', '#823610', '#b35317', '#d97724', '#f09e38', '#fbbf24', '#fef08a']), // 1: Golden Maple
+    ramp(['#2d4a2b', '#4b6e42', '#7d9e70', '#b8cfb0', '#e2eedc', '#f5f9f2', '#ffffff'])  // 2: White Orchard
+  ];
+  const RUNE_GLOW_COLS = [
+    ['#fb923c', '#fde047'], // 0: Abyssal Ember
+    ['#c084fc', '#f0abfc'], // 1: Eternal Rift Violet
+    ['#4ade80', '#bbf7d0']  // 2: Emerald Outskirts
+  ];
+
+  TOWN.town_banner = (v = 0) => {
+    const pal = BANNER_PALETTES[v % BANNER_PALETTES.length];
+    const W = 28, H = 64, cx = 13.5;
+    const img = paint(W, H, (x, y) => {
+      const dx = x - cx;
+      // gilded spear finial at top
+      if (y >= 2 && y <= 7 && Math.abs(dx) <= (y <= 4 ? (y - 1) * 0.7 : 2 - (y - 5) * 0.6)) return q(GOLD, 4.6 - dx * 0.3, x, y);
+      // stone plinth base
+      if (y >= 55 && y <= 60 && ell2(x, y, cx + 0.5, 58, 6.2, 2.8) <= 1) return q(STONE, 3.4 - dx * 0.15 - (y > 58 ? 0.8 : 0), x, y);
+      // crossbar
+      if (y >= 10 && y <= 12 && Math.abs(dx) <= 9.5) return Math.abs(dx) > 8 ? q(GOLD, 4.4, x, y) : q(WOOD, 3.4 - (y - 10) * 0.5, x, y);
+      // vertical iron/wood pole
+      if (y >= 7 && y <= 57 && Math.abs(dx) <= 1.2) return q(IRON, 2.8 - dx * 0.9, x, y);
+      // draped pennant with swallowtail & subtle wave
+      if (y >= 13 && y <= 46) {
+        const wave = Math.sin((y - 13) * 0.22 + v) * 0.9;
+        const hw = 7.4 - (y > 38 ? (y - 38) * 0.12 : 0);
+        const lx = dx - wave;
+        if (Math.abs(lx) <= hw) {
+          // swallowtail notch at bottom
+          if (y > 39 && Math.abs(lx) < (y - 39) * 0.85) return null;
+          // gold trim border
+          if (Math.abs(lx) >= hw - 1.2 || y === 13 || (y > 38 && Math.abs(Math.abs(lx) - (y - 39) * 0.85) < 1.3)) {
+            return q(GOLD, 4.0 - lx * 0.08, x, y);
+          }
+          // central diamond/crown emblem
+          const em = Math.abs(lx) + Math.abs(y - 25) * 0.75;
+          if (em <= 3.6 && em >= 1.6) return q(GOLD, 4.6 - lx * 0.1, x, y);
+          if (em < 1.6) return q(GOLD, 5.2, x, y);
+          // vertical fabric fold shading
+          const fold = Math.sin(lx * 0.75 + y * 0.08) * 0.65;
+          return q(pal, 2.6 + fold - lx * 0.09, x, y);
+        }
+      }
+      return null;
+    }, '#100c14', { cx: 14, cy: 59, rx: 8, ry: 3.2 });
+    return { img, ax: 14, ay: 59 };
+  };
+
+  TOWN.weapon_rack = (v = 0) => {
+    const W = 40, H = 38;
+    const img = paint(W, H, (x, y) => {
+      // wooden A-frame legs and top/mid rails
+      if (y >= 10 && y <= 33 && (Math.abs(x - 6) <= 1.4 || Math.abs(x - 33) <= 1.4)) return q(WOOD, 2.8 - (x > 20 ? 0.6 : 0), x, y);
+      if ((y >= 11 && y <= 13 || y >= 25 && y <= 27) && x >= 4 && x <= 35) return q(WOOD, 3.4 - (y % 3) * 0.3, x, y);
+      if (y >= 31 && y <= 34 && (x >= 3 && x <= 10 || x >= 29 && x <= 36)) return q(WOOD, 2.2, x, y);
+      // weapons standing upright in the rack
+      // left: steel broadsword
+      if (x >= 10 && x <= 12 && y >= 4 && y <= 24) return q(STONE, 5.4 - (x - 10) * 0.8 + (y < 9 ? 0.6 : 0), x, y);
+      if (y === 24 && x >= 8 && x <= 14) return q(GOLD, 4.2, x, y);
+      if (x === 11 && y >= 25 && y <= 29) return q(WOOD, 2.4, x, y);
+      // center: battleaxe (or greatsword on v === 1)
+      if (x >= 18 && x <= 19 && y >= 5 && y <= 31) return q(WOOD, 2.8, x, y);
+      if (v % 2 === 0) {
+        if (y >= 6 && y <= 15 && x >= 15 && x <= 23 && Math.abs(y - 10.5) <= 4.5 - Math.abs(x - 19) * 0.35 && Math.abs(x - 19) >= 1) {
+          return q(STONE, 4.8 - (x - 19) * 0.25 + (Math.abs(x - 19) > 3 ? 1.1 : 0), x, y);
+        }
+      } else {
+        if (x >= 17 && x <= 20 && y >= 3 && y <= 24) return q(STONE, 5.6 - (x - 17) * 0.6, x, y);
+      }
+      // right: round iron-bossed shield leaning on the rack
+      const sd = Math.hypot(x - 27.5, (y - 22.5) * 1.15);
+      if (sd <= 6.2) {
+        if (sd >= 4.8) return q(IRON, 3.4 - (x - 27.5) * 0.15, x, y);
+        if (sd <= 1.9) return q(GOLD, 4.6 - (x - 27.5) * 0.2, x, y);
+        return q(v % 2 === 0 ? CLOTH_RED : BANNER_PALETTES[1], 2.8 - (x - 27.5) * 0.12, x, y);
+      }
+      return null;
+    }, '#120e0a', { cx: 20, cy: 34, rx: 18, ry: 4 });
+    return { img, ax: 20, ay: 34 };
+  };
+
+  TOWN.coal_pile = (v = 0) => {
+    const W = 36, H = 24;
+    const isCoal = (x, y) => {
+      const e = ell2(x, y, 17.5, 16.5, 14, 6.2);
+      const lump = (hash2(Math.floor(x / 2) + v * 7, Math.floor(y / 2)) - 0.5) * 0.22;
+      const peak = ell2(x, y, 17, 13, 8.5, 5.5);
+      return (e + lump <= 1 && y <= 20) || (peak + lump <= 1 && y >= 7);
+    };
+    const isEmber = (x, y) => isCoal(x, y) && y >= 10 && y <= 17 && Math.abs(x - 17) < 9 && hash2(x * 3 + v, y * 5) > 0.84;
+    const img = paint(W, H, (x, y) => {
+      // iron poker leaning against the pile
+      if (y >= 4 && y <= 18 && Math.abs((x - 26) - (y - 4) * 0.35) < 0.9) return q(IRON, 3.4, x, y);
+      if (!isCoal(x, y)) return null;
+      if (isEmber(x, y)) return q(EMBER, 3.4 + hash2(x, y) * 1.2, x, y);
+      return q(IRON, 0.8 + (18 - y) * 0.16 + (hash2(x, y) - 0.5) * 1.1, x, y);
+    }, '#09090c', { cx: 18, cy: 19, rx: 15, ry: 4 });
+    const glow = paint(W, H, (x, y) => (isEmber(x, y) ? q(EMBER, 3.8 + hash2(x + 3, y), x, y) : null), null, null);
+    return { img, glow, ax: 18, ay: 19 };
+  };
+
+  TOWN.forge_hearth = () => {
+    const W = 40, H = 34, cx = 19.5;
+    const img = paint(W, H, (x, y) => {
+      const dx = x - cx;
+      // glowing coal bed on top
+      if (ell2(x, y, cx + 0.5, 13, 12, 5.2) <= 1) return q(EMBER, 2.4 + hash2(x, y) * 2.2 + (1 - Math.abs(dx) / 12) * 1.1, x, y);
+      // heavy iron rim
+      if (ell2(x, y, cx + 0.5, 14, 15.2, 6.8) <= 1) return q(IRON, 3.2 - dx * 0.08 + (y < 14 ? 0.7 : -0.5), x, y);
+      // brick & stone hearth body
+      if (y >= 15 && y <= 27 && Math.abs(dx) <= 14.5 - (y > 24 ? (y - 24) * 0.4 : 0)) {
+        if (Math.abs(dx) <= 4.5 && y >= 20 && y <= 26) return q(EMBER, 2.0 + (26 - y) * 0.35, x, y); // ash-pit glow
+        return bricks(STONE, x, y, 3.1 - dx * 0.07, 6, 4);
+      }
+      // stepped base
+      if (ell2(x, y, cx + 0.5, 28.5, 16.5, 5.5) <= 1 && y >= 26) return q(STONE, 2.2 - dx * 0.05, x, y);
+      return null;
+    }, '#100c0a', { cx: 20, cy: 29, rx: 18, ry: 5.5 });
+    return { img, ax: 20, ay: 29, flameY: 11 };
+  };
+
+  TOWN.rune_obelisk = (v = 0) => {
+    const [gA, gB] = RUNE_GLOW_COLS[v % RUNE_GLOW_COLS.length];
+    const half = (z) => (z < 36 ? 4.8 - (z - 4) * 0.045 : Math.max(0, (44 - z) * 0.55));
+    const body = (p) => Math.max((Math.max(Math.abs(p[0]), Math.abs(p[1])) - half(p[2])) * 0.8, 4 - p[2], p[2] - 44);
+    const rune = (u, z) => {
+      if (Math.abs(u) < 0.65 && z >= 10 && z <= 32) return true;
+      if (z >= 24 && z <= 28 && Math.abs(Math.abs(u) - (28 - z)) < 0.65 && Math.abs(u) <= 3.2) return true;
+      if (z >= 14 && z <= 18 && Math.abs(Math.abs(u) - (z - 14)) < 0.65 && Math.abs(u) <= 3.2) return true;
+      return Math.abs(z - 21) < 0.65 && Math.abs(u) <= 2.6;
+    };
+    const runeAt = (h) => {
+      if (h.part !== partBody || h.p[2] > 35) return false;
+      if (h.n[1] > 0.8) return rune(h.p[0], h.p[2]);
+      if (h.n[0] > 0.8) return rune(-h.p[1], h.p[2]);
+      return false;
+    };
+    const partBody = {
+      d: body,
+      color: (h) => (runeAt(h) ? SLATE[0] : lightRamp(SLATE, h, hash2(h.x * 2, h.y) < 0.05 ? -1.1 : 0.2, 0.28))
+    };
+    const partBase = {
+      d: (p) => Math.min(SD.box(p, [0, 0, 1.5], [8, 8, 1.5]), SD.box(p, [0, 0, 3.4], [6.4, 6.4, 0.9])),
+      color: (h) => lightRamp(STONE, h, -0.2, 0.25)
+    };
+    return isoVolume({
+      ext: [10, 10, 46], outline: '#07090f', shadowR: 11, parts: [partBase, partBody],
+      layers: { glow: (h) => (runeAt(h) ? (hash2(h.x, h.y) < 0.5 ? rgb(gA) : rgb(gB)) : null) }
+    });
+  };
+
+  TOWN.hedge = (v = 0) => {
+    const bloomCols = [null, ['#f43f5e', '#fda4af', '#fff1f2'], ['#facc15', '#fef08a', '#ffffff']][v % 3];
+    return isoVolume({
+      ext: [11, 11, 13], outline: '#0a180d', shadowR: 11,
+      parts: [
+        {
+          d: (p) => SD.box(p, [0, 0, 1.2], [9.2, 9.2, 1.2]),
+          color: (h) => lightRamp(STONE, h, -0.3, 0.25)
+        },
+        {
+          d: (p) => clipGround(SD.box(p, [0, 0, 6.4], [8.2, 8.2, 5.2]) - 1.1 + (vn(p[0] * 0.65 + v * 5, p[1] * 0.65, p[2] * 0.65) - 0.5) * 1.4, p),
+          color: (h) => {
+            if (bloomCols && h.p[2] > 4 && hash2(h.x * 3 + v, h.y * 5) < 0.14) {
+              return rgb(bloomCols[Math.floor(hash2(h.x, h.y + v) * bloomCols.length)]);
+            }
+            return lightRamp(LEAVES, h, (hash2(h.x, h.y) - 0.5) * 1.1 + (h.p[2] > 9 ? 0.5 : 0), 0.18);
+          }
+        }
+      ]
+    });
+  };
+
+  TOWN.blossom_tree = (v = 0) => {
+    const pal = BLOSSOM_RAMPS[v % BLOSSOM_RAMPS.length];
+    const seed = v * 131 + 19;
+    const rnd = (i) => hash2(i * 17 + seed, seed * 11 + i);
+    const blobs = [{ c: [0, 0, 35], r: 12.5 }];
+    for (let i = 0; i < 12; i++) {
+      const a = rnd(i) * Math.PI * 2, d = 0.42 + rnd(i + 40) * 0.58, z = 29 + (rnd(i + 60) - 0.4) * 15;
+      blobs.push({ c: [Math.cos(a) * 11.5 * d, Math.sin(a) * 11.5 * d, z], r: 6.2 + rnd(i + 80) * 4.2 });
+    }
+    const lean = (rnd(99) - 0.5) * 2.2;
+    const trunkPart = {
+      d: (p) => clipGround(Math.min(
+        SD.limb(p, [0, 0, 0], [lean, 0, 29], 3.1, 2.0),
+        SD.limb(p, [lean * 0.6, 0, 19], [5, 3, 30], 1.5, 0.9),
+        SD.limb(p, [lean * 0.6, 0, 21], [-4, -3, 31], 1.4, 0.9),
+        SD.ellipsoid(p, [0, 0, 0.5], [4.8, 4.8, 2.4])
+      ), p),
+      color: (h) => lightRamp(TRUNK, h, hash2(h.x + seed, h.y * 3) < 0.15 ? -1 : 0, 0.25)
+    };
+    const leafy = (p) => (vn(p[0] * 0.45 + seed, p[1] * 0.45, p[2] * 0.45) - 0.5) * 2.8 + (vn(p[0] * 1.25, p[1] * 1.25 + seed, p[2] * 1.25) - 0.5) * 1.1;
+    const crownPart = {
+      d: (p) => { let m = Infinity; for (const b of blobs) m = Math.min(m, SD.sphere(p, b.c, b.r)); return m + leafy(p); },
+      color: (h) => lightRamp(pal, h, (h.p[2] - 35) / 13 + (hash2(h.x * 5 + seed, h.y * 3) - 0.5) * 1.0, 0.18)
+    };
+    return isoVolume({ ext: [20, 20, 52], outline: '#22101a', shadowR: 15, parts: [trunkPart, crownPart] });
+  };
+
+  TOWN.hanging_lantern = (v = 0) => {
+    const W = 26, H = 52, cx = 8.5;
+    const isLamp = (x, y) => y >= 13 && y <= 23 && ell2(x, y, 17, 18, 4.4, 5.2) <= 1;
+    const lampRamp = v % 2 === 0 ? WARM : ramp(['#7f1d1d', '#dc2626', '#f97316', '#fde047', '#fffbeb']);
+    const img = paint(W, H, (x, y) => {
+      const dx = x - cx;
+      // timber post & curved iron arm
+      if (y >= 44 && y <= 48 && ell2(x, y, cx + 0.5, 46.5, 4.6, 2.2) <= 1) return q(STONE, 3.0 - dx * 0.2, x, y);
+      if (y >= 6 && y <= 46 && Math.abs(dx) <= 1.3) return q(WOOD, 2.8 - dx * 0.8, x, y);
+      if (y >= 6 && y <= 8 && x >= 8 && x <= 18) return q(IRON, 3.4, x, y);
+      if (y >= 8 && y <= 13 && Math.abs(x - 17) <= 0.6) return q(IRON, 3.0, x, y);
+      // paper/brass lantern globe + cap + tassel
+      if (isLamp(x, y)) {
+        if (y === 13 || y === 23) return q(IRON, 3.2, x, y);
+        return q(lampRamp, 3.2 + (1 - Math.abs(x - 17) / 4.4) * 1.5, x, y);
+      }
+      if (y >= 24 && y <= 27 && Math.abs(x - 17) <= 0.7) return q(CLOTH_RED, 3.4, x, y);
+      return null;
+    }, '#0e0a08', { cx: 9, cy: 47, rx: 6.5, ry: 2.8 });
+    const glow = paint(W, H, (x, y) => (isLamp(x, y) && y > 13 && y < 23 ? q(WARM, 4.4, x, y) : null), null, null);
+    return { img, glow, ax: 9, ay: 47 };
+  };
+
+  TOWN.barrel_stack = (v = 0) => {
+    const W = 38, H = 30;
+    const drawBarrel = (x, y, bx, by, r, h) => {
+      const dx = x - bx;
+      if (y < by - h || y > by || Math.abs(dx) > r - Math.abs(by - h * 0.5 - y) * 0.08) return null;
+      if (y <= by - h + 2) return q(WOOD, 4.4 - dx * 0.08, x, y);
+      if (Math.abs(y - (by - h * 0.75)) <= 0.8 || Math.abs(y - (by - h * 0.22)) <= 0.8) return q(IRON, 3.4, x, y);
+      return q(WOOD, 3.1 - dx * 0.14 + (x % 3 === 0 ? -0.5 : 0), x, y);
+    };
+    const img = paint(W, H, (x, y) => {
+      // basket of bright red apples / golden produce in front
+      if (ell2(x, y, 27, 22, 6.2, 4.5) <= 1 && y >= 19) {
+        if (y <= 21) return rgb(v % 2 === 0 ? (hash2(x, y) < 0.5 ? '#ef4444' : '#f87171') : (hash2(x, y) < 0.5 ? '#facc15' : '#fb923c'));
+        return q(WOOD, 3.4 + ((x + y) % 2 ? 0.4 : -0.5), x, y);
+      }
+      return drawBarrel(x, y, 16, 15, 6.4, 13) || drawBarrel(x, y, 10, 26, 6.8, 15) || drawBarrel(x, y, 21, 27, 6.6, 14);
+    }, '#140e0a', { cx: 19, cy: 27, rx: 17, ry: 4 });
+    return { img, ax: 19, ay: 27 };
+  };
+
   Object.assign(BUILD, TOWN);
-  // these read obs.variant as is (awning colours, house roofs) instead of a 0-2 hash
-  const RAW_VARIANT = new Set(['house', 'house_interior', 'crates', 'flower_bed', 'market_stall']);
+  // these read obs.variant as is (awning colours, house roofs, district banners) instead of a 0-2 hash
+  const RAW_VARIANT = new Set(['house', 'house_interior', 'crates', 'flower_bed', 'market_stall', 'town_banner']);
 
   const cache = new Map();
   function sprite(type, variant = 0) {
@@ -1529,8 +1790,12 @@
   for (const t of Object.keys(ISO)) for (let v = 0; v < 3; v++) warm.push(() => sprite(t, v));
   for (const t of ['oak_tree', 'pine_tree']) for (let v = 0; v < 3; v++) warm.push(() => isoTree(t, v));
   // the town's baked structures (10-40 ms each): the booths, towers and furniture, then every house build
-  for (const [t, vs] of [['merchant', [0]], ['blacksmith', [0]], ['enchanter', [0]], ['treasury', [0]], ['treasury_interior', [0]], ['market_stall', [0, 1, 2, 3, 4, 5, 6, 7]],
-    ['gate_tower', [0]], ['corner_keep', [0]], ['crates', [0, 1]], ['flower_bed', [0, 1, 2]], ['bench', [0]], ['well', [0]], ['lamp_post', [0]], ['torch', [0]], ['signpost', [0]]]) {
+  for (const [t, vs] of [['merchant', [0]], ['blacksmith', [0]], ['enchanter', [0]], ['treasury', [0]], ['treasury_interior', [0]],
+    ['shop_general', [0]], ['shop_general_interior', [0]], ['shop_smithy', [0]], ['shop_smithy_interior', [0]],
+    ['shop_enchanter', [0]], ['shop_enchanter_interior', [0]], ['shop_attributes', [0]], ['shop_attributes_interior', [0]],
+    ['market_stall', [0, 1, 2, 3, 4, 5, 6, 7]],
+    ['gate_tower', [0]], ['corner_keep', [0]], ['crates', [0, 1]], ['flower_bed', [0, 1, 2]], ['bench', [0]], ['well', [0]], ['lamp_post', [0]], ['torch', [0]], ['signpost', [0]],
+    ['town_banner', [0, 1, 2, 3]], ['weapon_rack', [0, 1]], ['coal_pile', [0, 1]], ['forge_hearth', [0]], ['rune_obelisk', [0, 1, 2]], ['hedge', [0, 1, 2]], ['blossom_tree', [0, 1, 2]], ['hanging_lantern', [0, 1]], ['barrel_stack', [0, 1]]]) {
     for (const v of vs) warm.push(() => sprite(t, v));
   }
   for (let v = 0; v < 18; v++) warm.push(() => sprite('house', v));

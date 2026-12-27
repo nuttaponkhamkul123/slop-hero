@@ -46,7 +46,12 @@
     wood: ramp(['#34200f', '#452b16', '#56371d', '#684425', '#7a522e', '#8b5f37', '#9a6c40']),
     rock: ramp(['#202227', '#2a2d33', '#35383f', '#41454c', '#4d525a']),
     paving: ramp(['#4a4743', '#57534e', '#65625b', '#76726a', '#878279', '#989288', '#a8a297', '#b7b1a5']),
-    brass: ramp(['#4a3a1c', '#6a5428', '#8a6e34', '#a98840', '#c5a252', '#dcbc6a'])
+    brass: ramp(['#4a3a1c', '#6a5428', '#8a6e34', '#a98840', '#c5a252', '#dcbc6a']),
+    rugRed: ramp(['#4c1215', '#731a1f', '#99242a', '#bc333a', '#d85056']),
+    rugBlue: ramp(['#132245', '#1d376b', '#284d91', '#3865b5', '#5884d4']),
+    runeSlate: ramp(['#1c1f29', '#252936', '#303546', '#3d4357', '#4d546c', '#606882']),
+    runeGlow: ramp(['#5c2810', '#9a3f15', '#c95a1e', '#ea7b2e', '#fbbf24']),
+    soot: ramp(['#1f1c1a', '#2b2623', '#38312d', '#473e38', '#574c45'])
   };
   const FLOWERS = ['#f4f1e8', '#f6d84a', '#ec8fb0', '#b9a3ec', '#f39a4a'].map(h => pack(rgb(h)));
   const PEBBLE = pack(rgb('#8e8a7f'));
@@ -68,17 +73,33 @@
     const ao = new Float32Array(gw * gh);
     const SHAPES = {
       house: { hx: 1.06, hy: 0.84, rad: 0.55, str: 0.85 },
+      shop_general: { hx: 2.05, hy: 1.48, rad: 0.65, str: 0.85 },
+      shop_smithy: { hx: 2.05, hy: 1.48, rad: 0.65, str: 0.88 },
+      shop_enchanter: { hx: 1.92, hy: 1.48, rad: 0.65, str: 0.85 },
+      shop_attributes: { hx: 1.96, hy: 1.48, rad: 0.65, str: 0.85 },
+      treasury: { hx: 2.08, hy: 1.5, rad: 0.65, str: 0.85 },
       town_wall: { r: 0.45, rad: 0.5, str: 0.55 },
       gate_tower: { r: 0.8, rad: 0.7, str: 0.7 },
       corner_keep: { r: 1, rad: 0.8, str: 0.7 },
       oak_tree: { r: 0.15, rad: 0.75, str: 0.55 },
       pine_tree: { r: 0.12, rad: 0.6, str: 0.5 },
+      blossom_tree: { r: 0.16, rad: 0.75, str: 0.52 },
       market_stall: { r: 0.6, rad: 0.5, str: 0.45 },
       flower_bed: { r: 0.3, rad: 0.35, str: 0.4 },
+      hedge: { r: 0.35, rad: 0.35, str: 0.45 },
       crates: { r: 0.3, rad: 0.35, str: 0.45 },
+      barrel_stack: { r: 0.32, rad: 0.35, str: 0.45 },
       bench: { r: 0.25, rad: 0.3, str: 0.35 },
       well: { r: 0.5, rad: 0.45, str: 0.45 },
-      stone_pillar: { r: 0.3, rad: 0.4, str: 0.45 }
+      stone_pillar: { r: 0.3, rad: 0.4, str: 0.45 },
+      town_banner: { r: 0.2, rad: 0.3, str: 0.35 },
+      weapon_rack: { r: 0.32, rad: 0.35, str: 0.42 },
+      coal_pile: { r: 0.35, rad: 0.35, str: 0.48 },
+      forge_hearth: { r: 0.45, rad: 0.45, str: 0.52 },
+      rune_obelisk: { r: 0.35, rad: 0.42, str: 0.5 },
+      brazier: { r: 0.25, rad: 0.32, str: 0.4 },
+      hanging_lantern: { r: 0.18, rad: 0.28, str: 0.32 },
+      signpost: { r: 0.2, rad: 0.28, str: 0.32 }
     };
     for (const o of map.obstacles || []) {
       const s = SHAPES[o.type];
@@ -124,7 +145,7 @@
     const buckets = new Map();
     const tileAt = (x, y) => (map.tiles[y] && map.tiles[y][x] !== undefined ? map.tiles[y][x] : -1);
     for (const o of map.obstacles || []) {
-      if (o.type !== 'house') continue;
+      if (o.type !== 'house' && !o.type.startsWith('shop_')) continue;
       const door = houseInfo(o).door;
       const dx = o.x + door[0] / TILE_PX, dy = o.y + door[1] / TILE_PX;
       const tx = Math.round(dx);
@@ -291,28 +312,64 @@
           if (de < 0.04 + n * 0.16) c = grass(wx, wy, tx, ty, 1, ao);
           else if (de < 0.12 + n * 0.2) c = earth(wx, wy, tx, ty, ao);
           else {
-            // rounded stones laid in screen-aligned rows (texel space), each
-            // row shifted at random, some stones split in two
-            const SW = 10, SH = 6;
-            const r = Math.floor(ty / SH), fv = ty - r * SH;
-            const uu = tx + Math.floor(hash2(r, 91) * SW);
-            let cell = Math.floor(uu / SW), fu = uu - cell * SW, w = SW - 1;
-            if (hash2(cell, r + 400) < 0.25) {
-              const half = SW >> 1;
-              if (fu >= half) { fu -= half; cell += 1000; }
-              w = half - 1;
-            }
-            const hs = hash2(cell, r * 7 + 3);
-            const corner = (fu === 0 || fu === w - 1) && (fv === 0 || fv === SH - 2);
-            if (fu >= w || fv >= SH - 1 || corner) {
-              c = quant(de < 0.55 && n > 0.35 ? RAMPS.moss : RAMPS.mortar, 1.2 + (n - 0.5) * 2 - ao * 2, tx, ty);
+            // Market Quarter woven merchant runners leading to stalls & Emporium / Valor Hall doorways
+            const onWestMarket = wx >= 11.1 && wx <= 14.8;
+            const onEastMarket = wx >= 26.1 && wx <= 29.8;
+            const onNorthStrip = wy >= 17.65 && wy <= 18.28;
+            const onSouthStrip = wy >= 22.72 && wy <= 23.35;
+            const onEmporiumEntry = wx >= 25.35 && wx <= 26.22 && wy >= 15.65 && wy <= 17.8;
+            const onGuildEntry = wx >= 34.6 && wx <= 35.55 && wy >= 27.4 && wy <= 29.6;
+            if (onEmporiumEntry || onGuildEntry) {
+              const rx0 = onEmporiumEntry ? 25.35 : 34.6;
+              const ry0 = onEmporiumEntry ? 15.65 : 27.4;
+              const lu = (wx - rx0) / 0.9, lv = (wy - ry0) / 2.15;
+              const edgeU = Math.min(lu, 1 - lu);
+              const rRamp = onEmporiumEntry ? RAMPS.rugRed : RAMPS.rugBlue;
+              c = edgeU < 0.14
+                ? quant(RAMPS.brass, 3.0 + (hash2(tx, ty) - 0.5) * 0.6 - ao * 1.8, tx, ty)
+                : quant(rRamp, 2.6 + (hash2(tx, ty) - 0.5) * 0.8 - ao * 2.2, tx, ty);
+            } else if ((onWestMarket || onEastMarket) && (onNorthStrip || onSouthStrip)) {
+              const rx0 = onWestMarket ? 11.1 : 26.1;
+              const ry0 = onNorthStrip ? 17.65 : 22.72;
+              const lu = (wx - rx0) / 3.7, lv = (wy - ry0) / 0.63;
+              const edgeU = Math.min(lu, 1 - lu), edgeV = Math.min(lv, 1 - lv);
+              const rugRamp = (onWestMarket !== onNorthStrip) ? RAMPS.rugRed : RAMPS.rugBlue;
+              const fringe = edgeU < 0.025 && ((Math.floor(wy * 28) & 1) === 0);
+              if (fringe) {
+                c = quant(RAMPS.brass, 3.6 - ao * 2, tx, ty);
+              } else if (edgeU < 0.055 || edgeV < 0.16) {
+                c = quant(RAMPS.brass, 2.8 + (hash2(tx, ty) - 0.5) * 0.8 - ao * 2, tx, ty);
+              } else {
+                const pat = Math.abs(((wx * 2.2) % 1) - 0.5) + Math.abs(lv - 0.5);
+                const goldMotif = pat < 0.22 && pat > 0.12;
+                c = goldMotif
+                  ? quant(RAMPS.brass, 3.3 - ao * 2, tx, ty)
+                  : quant(rugRamp, 2.5 + (hash2(tx, ty) - 0.5) * 0.9 - ao * 2.4, tx, ty);
+              }
             } else {
-              let val = 3 + hs * 2.4 + (grimeF(wx, wy) - 0.5) * 1.6 + (hash2(tx, ty) - 0.5) * 0.8 - ao * 3;
-              if (fv === 0) val += 1.3;           // lit top edge
-              else if (fv === SH - 2) val -= 1.3; // shadowed lower edge
-              if (fu === 0) val += 0.5;
-              else if (fu === w - 1) val -= 0.6;
-              c = quant(RAMPS.stone, val, tx, ty);
+              // rounded stones laid in screen-aligned rows (texel space), each
+              // row shifted at random, some stones split in two
+              const SW = 10, SH = 6;
+              const r = Math.floor(ty / SH), fv = ty - r * SH;
+              const uu = tx + Math.floor(hash2(r, 91) * SW);
+              let cell = Math.floor(uu / SW), fu = uu - cell * SW, w = SW - 1;
+              if (hash2(cell, r + 400) < 0.25) {
+                const half = SW >> 1;
+                if (fu >= half) { fu -= half; cell += 1000; }
+                w = half - 1;
+              }
+              const hs = hash2(cell, r * 7 + 3);
+              const corner = (fu === 0 || fu === w - 1) && (fv === 0 || fv === SH - 2);
+              if (fu >= w || fv >= SH - 1 || corner) {
+                c = quant(de < 0.55 && n > 0.35 ? RAMPS.moss : RAMPS.mortar, 1.2 + (n - 0.5) * 2 - ao * 2, tx, ty);
+              } else {
+                let val = 3 + hs * 2.4 + (grimeF(wx, wy) - 0.5) * 1.6 + (hash2(tx, ty) - 0.5) * 0.8 - ao * 3;
+                if (fv === 0) val += 1.3;           // lit top edge
+                else if (fv === SH - 2) val -= 1.3; // shadowed lower edge
+                if (fu === 0) val += 0.5;
+                else if (fu === w - 1) val -= 0.6;
+                c = quant(RAMPS.stone, val, tx, ty);
+              }
             }
           }
         } else if (t === FLAGSTONE) {
@@ -326,11 +383,32 @@
             }
           }
           const gap = d2 - d1, n = vnoise(wx * 7, wy * 7);
-          if (gap < 0.1 + n * 0.12) c = grass(wx, wy, tx, ty, 1.3, ao);
-          else {
+          const inForge = wx >= 10.5 && wx <= 16.5 && wy >= 23.5 && wy <= 29.5;
+          const inArcane = wx >= 22.8 && wx <= 29.5 && wy >= 23.5 && wy <= 29.5;
+          const inSanctuary = wx >= 32.5 && wy >= 14.5 && wy <= 23.5;
+          if (gap < 0.1 + n * 0.12) {
+            c = inForge ? quant(RAMPS.soot, 0.9 - ao, tx, ty) : (inSanctuary || inArcane) ? RAMPS.mortar[0] : grass(wx, wy, tx, ty, 1.3, ao);
+          } else {
             let val = 1.8 + id * 2.6 + (hash2(tx, ty) - 0.5) * 0.9 - ao * 2.5;
             if (gap < 0.22) val += ox + oy < 0 ? 1 : -1;
-            c = quant(RAMPS.flag, val, tx, ty);
+            if (inForge) {
+              const dHearth = Math.hypot(wx - 11.8, wy - 27.8);
+              const dDoor = Math.hypot(wx - 13.5, wy - 26.6);
+              c = quant((dHearth < 2.1 || dDoor < 1.3) ? RAMPS.soot : RAMPS.flag, val - (dHearth < 2.6 ? 0.8 : 0), tx, ty);
+            } else if (inArcane) {
+              const dRune = Math.hypot(wx - 25.6, wy - 27.9);
+              if (Math.abs(dRune - 1.35) < 0.1 || Math.abs(dRune - 0.72) < 0.08) {
+                c = quant(RAMPS.brass, 3.0 + (hash2(tx, ty) - 0.5) * 0.6 - ao * 1.4, tx, ty);
+              } else {
+                c = quant(RAMPS.runeSlate, val * 0.92, tx, ty);
+              }
+            } else if (inSanctuary) {
+              const dRift = Math.hypot(wx - 35.8, wy - 16.0);
+              if (Math.abs(dRift - 2.2) < 0.14) c = quant(RAMPS.runeSlate, 4.8 - ao, tx, ty);
+              else c = quant(RAMPS.runeSlate, val * 0.85, tx, ty);
+            } else {
+              c = quant(RAMPS.flag, val, tx, ty);
+            }
           }
         } else if (t === BRIDGE) {
           const r = Math.floor(wy * 4.5), fv = wy * 4.5 - r;
@@ -340,30 +418,54 @@
           else c = quant(RAMPS.wood, 2.4 + hash2(r, 3) * 2 + (vnoise(wx * 9, r * 3.1) - 0.5) * 1.8 + (fv < 0.25 ? 0.8 : 0), tx, ty);
         } else if (t === PLAZA) {
           const de = plazaEdge[iy * W + ix] ? edgeDist(ix, iy, wx, wy, tt => tt !== PLAZA) : Infinity;
-          const r = Math.hypot(wx - fountain.x, wy - fountain.y);
-          if (de < 0.18) {
-            // kerb of long dark blocks around the plaza
-            const joint = ((wx + wy) * 1.6) % 1;
-            c = joint < 0.07 ? RAMPS.mortar[1] : quant(RAMPS.paving, 1.4 + hash2(Math.floor((wx + wy) * 1.6), 5) + (de < 0.05 ? 1 : 0) - ao * 2, tx, ty);
-          } else if (Math.abs(r - 3) < 0.13 || Math.abs(r - 5.4) < 0.13) {
-            // brass inlay rings around the fountain
-            const ring = Math.abs(r - 3) < 0.13 ? r - 3 : r - 5.4;
-            c = quant(RAMPS.brass, 2.6 - ring * 9 + (hash2(tx, ty) - 0.5), tx, ty);
-          } else if (r < 5.4) {
-            // wedge-shaped stones laid in rings
-            const band = Math.floor(r / 0.6), fr = r / 0.6 - band;
-            const segs = Math.max(6, Math.floor((Math.PI * 2 * (band + 0.5) * 0.6) / 0.55));
-            const ang = (Math.atan2(wy - fountain.y, wx - fountain.x) / (Math.PI * 2) + 1 + band * 0.37) * segs;
-            const seg = Math.floor(ang), fa = ang - seg;
-            const arc = (Math.PI * 2 * r) / segs; // world length of one stone along the ring
-            if (fr < 0.1 || fa * arc < 0.045 || (1 - fa) * arc < 0.02) c = RAMPS.mortar[2];
-            else c = paving(hash2(seg, band * 13 + 1), fr < 0.22, fr > 0.88, tx, ty, ao);
+          if (wx > 31) {
+            // East Portal Sanctuary: dark runic slate terrace with carved ember-brass ritual rings around the Dungeon Portal
+            const dr = Math.hypot(wx - 37.2, wy - 20.5);
+            const ang = Math.atan2(wy - 20.5, wx - 37.2);
+            const spoke = Math.abs(Math.sin(ang * 4)) < 0.07 && dr > 1.3 && dr < 3.6;
+            if (de < 0.16) {
+              c = quant(RAMPS.runeSlate, 1.3 + (de < 0.05 ? 1 : 0) - ao * 2, tx, ty);
+            } else if (Math.abs(dr - 1.55) < 0.13 || Math.abs(dr - 3.35) < 0.13 || spoke) {
+              c = quant(RAMPS.runeGlow, 2.7 + (hash2(tx, ty) - 0.5) * 0.9 - ao * 1.5, tx, ty);
+            } else {
+              const v = wy * 2, row = Math.floor(v), fv = v - row;
+              const u = wx * 2 + (row & 1) * 0.5, col = Math.floor(u), fu = u - col;
+              if (fu < 0.07 || fv < 0.07) c = RAMPS.mortar[0];
+              else c = quant(RAMPS.runeSlate, 2.2 + hash2(col, row * 5 + 2) * 1.8 + (fu < 0.17 || fv < 0.17 ? 0.8 : 0) - ao * 2.2, tx, ty);
+            }
           } else {
-            // square slabs in offset rows
-            const v = wy * 2, row = Math.floor(v), fv = v - row;
-            const u = wx * 2 + (row & 1) * 0.5, col = Math.floor(u), fu = u - col;
-            if (fu < 0.07 || fv < 0.07) c = RAMPS.mortar[2];
-            else c = paving(hash2(col, row * 5 + 2), fu < 0.17 || fv < 0.17, fu > 0.92 || fv > 0.92, tx, ty, ao);
+            // Grand Central Fountain Plaza: ornate sunburst compass rose, brass rings & corner diamond medallions
+            const r = Math.hypot(wx - fountain.x, wy - fountain.y);
+            const ang = Math.atan2(wy - fountain.y, wx - fountain.x);
+            const starRay = r > 1.8 && r < 5.3 && Math.abs(Math.sin(ang * 4)) < (0.14 * (1 - (r - 1.8) / 4.2));
+            const cornerMed = Math.abs(Math.abs(wx - fountain.x) - 3.6) + Math.abs(Math.abs(wy - fountain.y) - 3.6) < 0.72;
+            if (de < 0.18) {
+              // kerb of long dark blocks around the plaza
+              const joint = ((wx + wy) * 1.6) % 1;
+              c = joint < 0.07 ? RAMPS.mortar[1] : quant(RAMPS.paving, 1.4 + hash2(Math.floor((wx + wy) * 1.6), 5) + (de < 0.05 ? 1 : 0) - ao * 2, tx, ty);
+            } else if (Math.abs(r - 3) < 0.13 || Math.abs(r - 5.4) < 0.13 || starRay) {
+              // brass inlay rings & 8-point compass rays around the fountain
+              const ring = Math.abs(r - 3) < 0.13 ? r - 3 : Math.abs(r - 5.4) < 0.13 ? r - 5.4 : 0;
+              c = quant(RAMPS.brass, 2.8 - ring * 9 + (hash2(tx, ty) - 0.5) - ao * 1.6, tx, ty);
+            } else if (cornerMed && r > 4.2) {
+              const md = Math.abs(Math.abs(wx - fountain.x) - 3.6) + Math.abs(Math.abs(wy - fountain.y) - 3.6);
+              c = md > 0.56 ? quant(RAMPS.brass, 3.0 - ao * 1.8, tx, ty) : quant(RAMPS.runeSlate, 2.6 + (hash2(tx, ty) - 0.5) - ao * 2, tx, ty);
+            } else if (r < 5.4) {
+              // wedge-shaped stones laid in rings
+              const band = Math.floor(r / 0.6), fr = r / 0.6 - band;
+              const segs = Math.max(6, Math.floor((Math.PI * 2 * (band + 0.5) * 0.6) / 0.55));
+              const angSeg = (ang / (Math.PI * 2) + 1 + band * 0.37) * segs;
+              const seg = Math.floor(angSeg), fa = angSeg - seg;
+              const arc = (Math.PI * 2 * r) / segs; // world length of one stone along the ring
+              if (fr < 0.1 || fa * arc < 0.045 || (1 - fa) * arc < 0.02) c = RAMPS.mortar[2];
+              else c = paving(hash2(seg, band * 13 + 1), fr < 0.22, fr > 0.88, tx, ty, ao);
+            } else {
+              // square slabs in offset rows
+              const v = wy * 2, row = Math.floor(v), fv = v - row;
+              const u = wx * 2 + (row & 1) * 0.5, col = Math.floor(u), fu = u - col;
+              if (fu < 0.07 || fv < 0.07) c = RAMPS.mortar[2];
+              else c = paving(hash2(col, row * 5 + 2), fu < 0.17 || fv < 0.17, fu > 0.92 || fv > 0.92, tx, ty, ao);
+            }
           }
         } else if (t === DIRT) {
           c = earth(wx, wy, tx, ty, ao);
@@ -770,6 +872,46 @@
   const worldToScreen = (R, x, y, z = 0) => Isometric.worldToScreen(x, y, z, R.camera, R.viewW, R.viewH);
   const onScreen = (R, s, m = 80) => s.x > -m && s.y > -m && s.x < R.viewW + m && s.y < R.viewH + m;
   const WIND = { x: 0.16, y: -0.1 }; // tiles per second
+  // Ambient wandering townsfolk sprites (small pixel-art citizens matching town scale)
+  const VILLAGER_OUTFITS = [
+    { h: '#5a3a22', t: '#c2410c', p: '#3f3f46', s: '#f1c6a0', hat: '#eab308' }, // baker / merchant
+    { h: '#2e221b', t: '#1d4ed8', p: '#334155', s: '#e8b994', hat: null },      // town guard / courier
+    { h: '#b45309', t: '#15803d', p: '#44403c', s: '#f4ceb0', hat: null },      // florist / villager
+    { h: '#451a03', t: '#7e22ce', p: '#312e81', s: '#ecc19f', hat: '#6b21a8' }, // scholar
+    { h: '#f5f5f4', t: '#991b1b', p: '#292524', s: '#e6b896', hat: null },      // elder
+    { h: '#78350f', t: '#0f766e', p: '#3f3f46', s: '#f2cba9', hat: '#d97706' }  // traveling bard
+  ];
+  function villagerSprite(outfitIdx, step, wave) {
+    const key = `villager|${outfitIdx}|${step}|${wave}`;
+    return cached(key, () => {
+      const o = VILLAGER_OUTFITS[outfitIdx % VILLAGER_OUTFITS.length];
+      const pal = { h: o.h, t: o.t, p: o.p, s: o.s, b: '#2a1c14', k: o.hat || o.h };
+      return paintSprite(14, 22, pal, '#16110e', set => {
+        const ly = step === 1 ? -1 : 0, ry = step === 2 ? -1 : 0;
+        // boots & trousers
+        set(4, 19 + ly, 'b'); set(5, 19 + ly, 'b'); set(8, 19 + ry, 'b'); set(9, 19 + ry, 'b');
+        for (let y = 15; y <= 18; y++) { set(4, y + (y > 16 ? ly : 0), 'p'); set(5, y + (y > 16 ? ly : 0), 'p'); set(8, y + (y > 16 ? ry : 0), 'p'); set(9, y + (y > 16 ? ry : 0), 'p'); }
+        // tunic body
+        for (let y = 10; y <= 15; y++) for (let x = 4; x <= 9; x++) set(x, y, 't');
+        // arms (wave raises right arm!)
+        set(3, 11, 't'); set(3, 12, 't'); set(3, 13, 's');
+        if (wave) { set(10, 10, 't'); set(11, 9, 't'); set(11, 8, 's'); }
+        else { set(10, 11, 't'); set(10, 12, 't'); set(10, 13, 's'); }
+        // head
+        for (let y = 4; y <= 9; y++) for (let x = 4; x <= 9; x++) set(x, y, 's');
+        // hair & optional hat
+        for (let x = 4; x <= 9; x++) set(x, 4, 'h');
+        set(4, 5, 'h'); set(4, 6, 'h'); set(9, 5, 'h');
+        if (o.hat) {
+          for (let x = 3; x <= 10; x++) set(x, 3, 'k');
+          for (let x = 4; x <= 9; x++) set(x, 2, 'k');
+        }
+        // eyes
+        set(6, 7, 'b'); set(8, 7, 'b');
+      });
+    });
+  }
+
   const BUTTERFLY_COLOURS = [['#f8f4e6', '#b8b2a0'], ['#f7d24a', '#b8901c'], ['#f08a3c', '#a4521a'], ['#8fb8f0', '#4a6fb0'], ['#e88ad0', '#a24c8c']];
 
   class Ambience {
@@ -777,18 +919,127 @@
       this.map = map;
       this.time = 0;
       const obs = map.obstacles || [];
-      this.houses = obs.filter(o => o.type === 'house').map(o => {
-        // chimney top on the 3D house, through the 30 deg tilt
+      this.houses = obs.filter(o => o.type === 'house' || o.type === 'shop_general' || o.type === 'shop_smithy').map(o => {
+        // chimney top on the 3D house / shop, through the 30 deg tilt
         const { door, chimney: ch } = houseInfo(o);
         return {
-          o, door,
+          o, door, isForge: o.type === 'shop_smithy',
           cx: o.x + ch[0] / TILE_PX, cy: o.y + ch[2] / TILE_PX, cz: (ch[1] * Math.cos(Math.PI / 6)) / TH,
           timer: hash2(Math.round(o.x * 10), Math.round(o.y * 10)) * 0.6
         };
       });
+      this.enchanterShop = obs.find(o => o.type === 'shop_enchanter') || null;
+      this.arcaneMotes = [];
       this.oaks = obs.filter(o => o.type === 'oak_tree').map(o => ({ o, timer: 1 + hash2(Math.round(o.x * 9), Math.round(o.y * 9)) * 5 }));
+      this.blossoms = obs.filter(o => o.type === 'blossom_tree').map(o => ({ o, timer: 0.4 + hash2(Math.round(o.x * 11), Math.round(o.y * 11)) * 2.4 }));
+      this.forges = obs.filter(o => o.type === 'forge_hearth' || o.type === 'blacksmith' || o.type === 'shop_smithy').map(o => ({ o, timer: 0.2 + hash2(Math.round(o.x * 7), Math.round(o.y * 7)) * 0.6 }));
+      this.fountain = obs.find(o => o.type === 'fountain') || null;
+      this.lights = obs.filter(o =>
+        o.type === 'lamp_post' || o.type === 'hanging_lantern' || o.type === 'forge_hearth' || o.type === 'brazier' || o.type === 'rune_obelisk' ||
+        o.type === 'shop_general' || o.type === 'shop_smithy' || o.type === 'shop_enchanter' || o.type === 'shop_attributes' || o.type === 'treasury'
+      ).map(o => ({
+        x: o.door ? o.door.x : o.x,
+        y: o.door ? o.door.y + 0.35 : o.y,
+        type: o.type, variant: o.variant || 0,
+        phase: hash2(Math.round(o.x * 13), Math.round(o.y * 13)) * 10
+      }));
+      this.buntings = [
+        { x0: 17.4, y0: 15.6, x1: 23.6, y1: 15.6, z: 2.55 }, // North plaza entrance
+        { x0: 17.4, y0: 25.3, x1: 23.6, y1: 25.3, z: 2.55 }, // South plaza entrance
+        { x0: 15.6, y0: 17.4, x1: 15.6, y1: 23.6, z: 2.55 }, // West plaza entrance
+        { x0: 25.3, y0: 17.4, x1: 25.3, y1: 23.6, z: 2.55 }  // East plaza entrance
+      ];
+      // 10 wandering townsfolk strolling between plaza, market promenade & themed shop entrances
+      const POIS = [
+        [20.0, 17.4], [22.6, 20.0], [17.4, 20.0], [20.0, 22.8],  // fountain plaza ring
+        [25.8, 16.5], [29.4, 18.2], [28.6, 22.8],                // Olaf's Emporium & stalls
+        [13.5, 27.6], [16.8, 22.4],                              // Brom's Ironworks yard
+        [25.6, 28.0],                                            // Valka's Arcane Sanctum
+        [35.1, 28.6], [33.0, 20.5],                              // Jerry's Valor Hall & dungeon road
+        [16.8, 13.8], [13.2, 18.0]                               // Royal Treasury & west market
+      ];
+      this.villagers = [];
+      for (let i = 0; i < 10; i++) {
+        const start = POIS[i % POIS.length];
+        const next = POIS[(i + 3) % POIS.length];
+        this.villagers.push({
+          x: start[0] + (hash2(i, 41) - 0.5) * 0.6,
+          y: start[1] + (hash2(i, 42) - 0.5) * 0.6,
+          tx: next[0], ty: next[1],
+          speed: 0.72 + hash2(i, 43) * 0.35,
+          outfit: i % VILLAGER_OUTFITS.length,
+          pause: hash2(i, 44) * 2.5,
+          phase: hash2(i, 45) * 12,
+          flip: false,
+          emote: i % 4 === 0 ? 'note' : i % 4 === 1 ? 'spark' : 'dot',
+          pois: POIS
+        });
+      }
+      this.portals = obs.filter(o => o.type === 'portal' || o.type === 'field_portal').map(o => ({
+        x: o.x, y: o.y, id: o.id, color: o.color || (o.id === 'portal_dungeon' ? '#f97316' : '#c084fc')
+      }));
+
+      // scenic water lilies & koi fish inside water tiles (NE Lakeside Park & SW Garden Reflection Pond)
+      this.lilies = [];
+      this.koi = [];
+      if (map.tiles) {
+        const W = map.width, H = map.height;
+        for (let ty = 1; ty < H - 1; ty++) {
+          for (let tx = 1; tx < W - 1; tx++) {
+            if (map.tiles[ty][tx] !== WATER) continue;
+            const h = hash2(tx * 17, ty * 23);
+            if (h > 0.42) {
+              this.lilies.push({
+                x: tx + 0.25 + hash2(tx + 3, ty) * 0.5,
+                y: ty + 0.25 + hash2(tx, ty + 7) * 0.5,
+                r: 0.14 + hash2(tx + 9, ty + 2) * 0.1,
+                bloom: h > 0.72 ? (h > 0.86 ? '#fff1f2' : '#f472b6') : null,
+                phase: h * 12
+              });
+            }
+          }
+        }
+        // gliding koi fish in the two ponds
+        const koiSpots = [
+          { cx: 28.4, cy: 5.8, rx: 1.4, ry: 0.9, col: '#f97316' },
+          { cx: 33.4, cy: 5.6, rx: 1.2, ry: 0.8, col: '#fbbf24' },
+          { cx: 29.6, cy: 6.4, rx: 1.0, ry: 0.7, col: '#f8fafc' },
+          { cx: 14.8, cy: 32.5, rx: 0.95, ry: 0.8, col: '#fb923c' },
+          { cx: 14.3, cy: 32.2, rx: 0.85, ry: 0.65, col: '#f43f5e' }
+        ];
+        koiSpots.forEach((k, i) => {
+          const tx = Math.floor(k.cx), ty = Math.floor(k.cy);
+          if (map.tiles[ty] && map.tiles[ty][tx] === WATER) {
+            this.koi.push({ ...k, phase: i * 1.9, speed: 0.45 + (i % 3) * 0.14 });
+          }
+        });
+      }
+
+      // warm evening fireflies hovering around the ponds, Hero's Garden, and flower beds
+      this.fireflies = [];
+      const fireflyAnchors = [
+        { x: 28.0, y: 7.4 }, { x: 33.8, y: 7.4 }, { x: 26.5, y: 4.8 }, { x: 35.5, y: 4.8 },
+        { x: 14.5, y: 31.2 }, { x: 14.8, y: 34.0 }, { x: 6.2, y: 27.6 }, { x: 7.2, y: 33.5 },
+        { x: 12.2, y: 35.5 }, { x: 20.0, y: 18.2 }, { x: 20.0, y: 21.8 }, { x: 24.4, y: 20.3 }
+      ];
+      fireflyAnchors.forEach((a, i) => {
+        for (let k = 0; k < 2; k++) {
+          this.fireflies.push({
+            ax: a.x + (hash2(i, k * 5) - 0.5) * 1.2,
+            ay: a.y + (hash2(k * 7, i) - 0.5) * 1.2,
+            phase: hash2(i + 3, k + 11) * 20,
+            speed: 0.6 + hash2(i + 9, k + 2) * 0.6,
+            warm: (i + k) % 3 !== 0
+          });
+        }
+      });
+
       this.smoke = [];
       this.leaves = [];
+      this.petals = [];
+      this.embers = [];
+      this.sparkles = [];
+      this.fountainTimer = 0.15;
       this.flocks = [];
       this.flockTimer = 3;
 
@@ -801,15 +1052,15 @@
 
       // plaza pigeons
       this.plaza = { x0: 16.6, x1: 23.4, y0: 16.6, y1: 23.4 };
-      this.blocked = obs.filter(o => ['fountain', 'merchant', 'blacksmith', 'enchanter', 'portal', 'flower_bed', 'torch'].includes(o.type))
-        .map(o => ({ x: o.x, y: o.y, r: o.type === 'fountain' ? 2.3 : o.type === 'flower_bed' || o.type === 'torch' ? 0.7 : 1.6 }));
+      this.blocked = obs.filter(o => ['fountain', 'merchant', 'blacksmith', 'enchanter', 'portal', 'flower_bed', 'torch', 'bench'].includes(o.type))
+        .map(o => ({ x: o.x, y: o.y, r: o.type === 'fountain' ? 2.3 : o.type === 'flower_bed' || o.type === 'torch' || o.type === 'bench' ? 0.7 : 1.6 }));
       this.pigeons = [];
       for (let i = 0; i < 12; i++) {
         const p = this.pigeonSpot(i * 3.7) || { x: 18, y: 21 };
         this.pigeons.push({ x: p.x, y: p.y, z: 0, state: 'ground', act: 'idle', t: hash2(i, 5) * 2, flip: hash2(i, 9) < 0.5, phase: hash2(i, 3) * 10 });
       }
 
-      this.butterflies = obs.filter(o => o.type === 'flower_bed').map((o, i) => ({
+      this.butterflies = obs.filter(o => o.type === 'flower_bed' || (o.type === 'hedge' && (o.variant || 0) > 0)).map((o, i) => ({
         bed: o, phase: hash2(i, 31) * 20, speed: 0.7 + hash2(i, 33) * 0.6, colour: BUTTERFLY_COLOURS[i % BUTTERFLY_COLOURS.length], x: o.x, y: o.y, z: 0.5
       }));
 
@@ -936,14 +1187,66 @@
         } else d.moving = false;
       }
 
-      // chimney smoke from houses near the screen
+      // chimney smoke from houses, Olaf's Emporium & Brom's Ironworks
       for (const h of this.houses) {
         const s = worldToScreen(R, h.cx, h.cy, h.cz);
         if (!onScreen(R, s, 300)) continue;
         h.timer -= dt;
         if (h.timer <= 0) {
-          h.timer = 0.28 + Math.random() * 0.2;
-          this.smoke.push({ x: h.cx + (Math.random() - 0.5) * 0.05, y: h.cy, z: h.cz, age: 0, life: 4 + Math.random() * 1.5, size: 2.5 + Math.random() * 1.5, shade: Math.random() });
+          h.timer = h.isForge ? (0.14 + Math.random() * 0.1) : (0.28 + Math.random() * 0.2);
+          this.smoke.push({
+            x: h.cx + (Math.random() - 0.5) * 0.08, y: h.cy, z: h.cz,
+            age: 0, life: h.isForge ? (4.6 + Math.random() * 1.4) : (4 + Math.random() * 1.5),
+            size: h.isForge ? (4.2 + Math.random() * 2.2) : (2.5 + Math.random() * 1.5),
+            shade: h.isForge ? (0.05 + Math.random() * 0.15) : (0.7 + Math.random() * 0.3),
+            dark: h.isForge
+          });
+        }
+      }
+      // floating violet/cyan arcane motes around Valka's Arcane Sanctum
+      if (this.enchanterShop) {
+        const ex = this.enchanterShop.x, ey = this.enchanterShop.y;
+        const es = worldToScreen(R, ex, ey, 2.2);
+        if (onScreen(R, es, 240)) {
+          this._moteTimer = (this._moteTimer || 0) - dt;
+          if (this._moteTimer <= 0 && this.arcaneMotes.length < 22) {
+            this._moteTimer = 0.2 + Math.random() * 0.2;
+            const a = Math.random() * Math.PI * 2;
+            this.arcaneMotes.push({
+              x: ex + 1.1 + Math.cos(a) * 0.7, y: ey + 0.8 + Math.sin(a) * 0.7, z: 0.4 + Math.random() * 2.6,
+              age: 0, life: 1.8 + Math.random() * 1.2, cyan: Math.random() < 0.4, phase: Math.random() * 6
+            });
+          }
+        }
+      }
+      for (let i = this.arcaneMotes.length - 1; i >= 0; i--) {
+        const m = this.arcaneMotes[i];
+        m.age += dt;
+        if (m.age >= m.life) { this.arcaneMotes.splice(i, 1); continue; }
+        m.z += 0.45 * dt;
+        m.x += Math.sin(m.age * 3 + m.phase) * 0.22 * dt;
+      }
+      // strolling townsfolk moving smoothly along the plaza & shopfronts
+      for (const v of this.villagers) {
+        if (v.pause > 0) {
+          v.pause -= dt;
+          if (v.pause <= 0) {
+            const p = v.pois[Math.floor(Math.random() * v.pois.length)];
+            v.tx = p[0] + (Math.random() - 0.5) * 0.7;
+            v.ty = p[1] + (Math.random() - 0.5) * 0.7;
+          }
+        } else {
+          const dx = v.tx - v.x, dy = v.ty - v.y;
+          const d = Math.hypot(dx, dy);
+          if (d < 0.22) {
+            v.pause = 2.0 + Math.random() * 3.8;
+          } else {
+            const step = Math.min(d, v.speed * dt);
+            v.x += (dx / d) * step;
+            v.y += (dy / d) * step;
+            v.flip = (dx - dy) < 0;
+            v.phase += dt * 7.5;
+          }
         }
       }
       for (let i = this.smoke.length - 1; i >= 0; i--) {
@@ -982,6 +1285,84 @@
         }
       }
 
+      // drifting petals from flowering blossom trees (cherry blossom, golden maple, orchard white)
+      for (const tr of this.blossoms) {
+        const s = worldToScreen(R, tr.o.x, tr.o.y);
+        if (!onScreen(R, s, 220)) continue;
+        tr.timer -= dt;
+        if (tr.timer <= 0 && this.petals.length < 32) {
+          tr.timer = 0.9 + Math.random() * 1.6;
+          this.petals.push({
+            x: tr.o.x + (Math.random() - 0.5) * 0.9, y: tr.o.y + (Math.random() - 0.5) * 0.7, z: 1.4 + Math.random() * 0.7,
+            age: 0, rest: 0, variant: tr.o.variant || 0, phase: Math.random() * 6
+          });
+        }
+      }
+      for (let i = this.petals.length - 1; i >= 0; i--) {
+        const p = this.petals[i];
+        p.age += dt;
+        if (p.z > 0) {
+          p.z = Math.max(0, p.z - 0.24 * dt);
+          p.x += (WIND.x * 1.4 + Math.sin(p.age * 2.2 + p.phase) * 0.42) * dt;
+          p.y += (WIND.y * 0.8 + Math.cos(p.age * 1.8 + p.phase) * 0.18) * dt;
+        } else {
+          p.rest += dt;
+          if (p.rest > 3.2) this.petals.splice(i, 1);
+        }
+      }
+
+      // warm rising ember sparks from the Blacksmith Forge Courtyard
+      for (const fg of this.forges) {
+        const s = worldToScreen(R, fg.o.x, fg.o.y);
+        if (!onScreen(R, s, 220)) continue;
+        fg.timer -= dt;
+        if (fg.timer <= 0 && this.embers.length < 26) {
+          fg.timer = 0.16 + Math.random() * 0.28;
+          this.embers.push({
+            x: fg.o.x + (Math.random() - 0.5) * 0.45,
+            y: fg.o.y + (Math.random() - 0.5) * 0.35,
+            z: 0.45 + Math.random() * 0.25,
+            vx: (Math.random() - 0.5) * 0.35 + WIND.x * 0.8,
+            vy: (Math.random() - 0.5) * 0.25 + WIND.y * 0.6,
+            vz: 0.75 + Math.random() * 0.55,
+            age: 0, life: 1.2 + Math.random() * 0.9, phase: Math.random() * 6
+          });
+        }
+      }
+      for (let i = this.embers.length - 1; i >= 0; i--) {
+        const e = this.embers[i];
+        e.age += dt;
+        if (e.age >= e.life) { this.embers.splice(i, 1); continue; }
+        e.x += (e.vx + Math.sin(e.age * 7 + e.phase) * 0.18) * dt;
+        e.y += e.vy * dt;
+        e.z += e.vz * dt;
+      }
+
+      // animated mist sparkles rising around the Grand Central Fountain
+      if (this.fountain) {
+        const fs = worldToScreen(R, this.fountain.x, this.fountain.y);
+        if (onScreen(R, fs, 220)) {
+          this.fountainTimer -= dt;
+          if (this.fountainTimer <= 0 && this.sparkles.length < 18) {
+            this.fountainTimer = 0.14 + Math.random() * 0.16;
+            const a = Math.random() * Math.PI * 2;
+            const rr = 0.2 + Math.random() * 0.85;
+            this.sparkles.push({
+              x: this.fountain.x + Math.cos(a) * rr,
+              y: this.fountain.y + Math.sin(a) * rr,
+              z: 0.35 + Math.random() * 0.65,
+              age: 0, life: 0.8 + Math.random() * 0.6
+            });
+          }
+        }
+      }
+      for (let i = this.sparkles.length - 1; i >= 0; i--) {
+        const sp = this.sparkles[i];
+        sp.age += dt;
+        sp.z += 0.28 * dt;
+        if (sp.age >= sp.life) this.sparkles.splice(i, 1);
+      }
+
       // a flock crosses the sky now and then
       this.flockTimer -= dt;
       if (this.flockTimer <= 0) {
@@ -1006,22 +1387,26 @@
       }
     }
 
-    // Cloud and bird shadows sliding over the ground (under everything standing)
+    // Cloud shadows, warm lantern glow pools, portal runic floor rings, and scenic pond life
     drawGround(ctx, R) {
       const z = R.camera.zoom;
-      if (!TownLife._cloudBlob) {
+      const t = this.time;
+      const makeGlow = (key, stops) => {
+        if (TownLife[key]) return TownLife[key];
         const c = document.createElement('canvas');
-        c.width = 128; c.height = 128;
+        c.width = 96; c.height = 96;
         const gctx = c.getContext('2d');
-        const g = gctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-        g.addColorStop(0, 'rgba(12, 22, 40, 0.16)');
-        g.addColorStop(0.6, 'rgba(12, 22, 40, 0.1)');
-        g.addColorStop(1, 'rgba(12, 22, 40, 0)');
+        const g = gctx.createRadialGradient(48, 48, 0, 48, 48, 48);
+        for (const [stop, col] of stops) g.addColorStop(stop, col);
         gctx.fillStyle = g;
-        gctx.fillRect(0, 0, 128, 128);
-        TownLife._cloudBlob = c;
-      }
-      const blob = TownLife._cloudBlob;
+        gctx.fillRect(0, 0, 96, 96);
+        return (TownLife[key] = c);
+      };
+      const blob = makeGlow('_cloudBlob', [[0, 'rgba(12, 22, 40, 0.16)'], [0.6, 'rgba(12, 22, 40, 0.1)'], [1, 'rgba(12, 22, 40, 0)']]);
+      const warmGlow = makeGlow('_warmGlow', [[0, 'rgba(255, 200, 100, 0.26)'], [0.45, 'rgba(249, 145, 42, 0.12)'], [1, 'rgba(249, 145, 42, 0)']]);
+      const arcaneGlow = makeGlow('_arcaneGlow', [[0, 'rgba(192, 132, 252, 0.28)'], [0.5, 'rgba(139, 92, 246, 0.12)'], [1, 'rgba(139, 92, 246, 0)']]);
+      const emeraldGlow = makeGlow('_emeraldGlow', [[0, 'rgba(74, 222, 128, 0.24)'], [0.5, 'rgba(34, 197, 94, 0.10)'], [1, 'rgba(34, 197, 94, 0)']]);
+
       ctx.save();
       for (const c of this.clouds) {
         for (const l of c.lobes) {
@@ -1032,6 +1417,112 @@
           ctx.drawImage(blob, s.x - rx, s.y - ry, rx * 2, rx);
         }
       }
+
+      // Scenic pond life: gliding koi fish, water lilies with lotus blooms, and gentle surface ripples
+      for (const k of this.koi) {
+        const a = t * k.speed + k.phase;
+        const kx = k.cx + Math.cos(a) * k.rx;
+        const ky = k.cy + Math.sin(a * 1.3) * k.ry;
+        const s = worldToScreen(R, kx, ky);
+        if (!onScreen(R, s, 30)) continue;
+        const dx = -Math.sin(a) * k.rx;
+        const dy = Math.cos(a * 1.3) * 1.3 * k.ry;
+        const ang = Math.atan2((dx + dy) * 0.5, dx - dy);
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(ang);
+        ctx.fillStyle = k.col;
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 5.2 * z, 2.0 * z, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // gently swishing tail
+        const wag = Math.sin(t * 9 + k.phase) * 1.6 * z;
+        ctx.beginPath();
+        ctx.moveTo(-4.5 * z, 0);
+        ctx.lineTo(-8.2 * z, -2.0 * z + wag);
+        ctx.lineTo(-8.2 * z, 2.0 * z + wag);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      for (const l of this.lilies) {
+        const s = worldToScreen(R, l.x, l.y);
+        if (!onScreen(R, s, 25)) continue;
+        const rx = l.r * 34 * z, ry = rx * 0.52;
+        // subtle water ripple ring
+        const rip = ((t * 0.45 + l.phase) % 1);
+        ctx.strokeStyle = `rgba(224, 242, 254, ${(1 - rip) * 0.25})`;
+        ctx.lineWidth = 1 * z;
+        ctx.beginPath();
+        ctx.ellipse(s.x, s.y, rx * (1.1 + rip * 1.2), ry * (1.1 + rip * 1.2), 0, 0, Math.PI * 2);
+        ctx.stroke();
+        // lily pad with notch
+        ctx.fillStyle = '#2d6a3e';
+        ctx.beginPath();
+        ctx.ellipse(s.x, s.y, rx, ry, 0, 0.25, Math.PI * 2 - 0.15);
+        ctx.lineTo(s.x, s.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#439053';
+        ctx.beginPath();
+        ctx.ellipse(s.x - rx * 0.15, s.y - ry * 0.15, rx * 0.55, ry * 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (l.bloom) {
+          ctx.fillStyle = l.bloom;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y - 1.2 * z, 2.4 * z, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(s.x - 0.7 * z, s.y - 1.9 * z, 1.4 * z, 1.4 * z);
+        }
+      }
+
+      // Pulsing runic floor circles around the Town Portals (Dungeon, Eternal Rift & North Gate)
+      for (const p of this.portals) {
+        const s = worldToScreen(R, p.x, p.y);
+        if (!onScreen(R, s, 120)) continue;
+        const pulse = 0.5 + 0.5 * Math.sin(t * 2.4 + p.x);
+        const rad = (p.id === 'portal_dungeon' ? 76 : 58) * z;
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.scale(1, 0.5);
+        ctx.strokeStyle = p.color;
+        ctx.globalAlpha = 0.22 + pulse * 0.16;
+        ctx.lineWidth = 2.0 * z;
+        ctx.beginPath();
+        ctx.arc(0, 0, rad, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = 1.2 * z;
+        ctx.beginPath();
+        ctx.arc(0, 0, rad * 0.74, t * 0.4, t * 0.4 + Math.PI * 1.55);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Warm lantern, hearth, brazier & obelisk ground light pools (additive-soft, pre-baked)
+      ctx.globalCompositeOperation = 'lighter';
+      for (const l of this.lights) {
+        const s = worldToScreen(R, l.x, l.y);
+        if (!onScreen(R, s, 120)) continue;
+        const flick = 0.88 + 0.12 * Math.sin(t * 5.2 + l.phase) * Math.cos(t * 2.7 + l.phase);
+        let tex = warmGlow, rad = 52;
+        if (l.type === 'forge_hearth' || l.type === 'shop_smithy') { rad = 88; }
+        else if (l.type === 'shop_enchanter') { rad = 84; tex = arcaneGlow; }
+        else if (l.type === 'shop_general' || l.type === 'shop_attributes' || l.type === 'treasury') { rad = 74; }
+        else if (l.type === 'brazier') { rad = 62; }
+        else if (l.type === 'hanging_lantern') { rad = 46; }
+        else if (l.type === 'rune_obelisk') {
+          rad = 54;
+          tex = l.variant === 1 ? arcaneGlow : l.variant === 2 ? emeraldGlow : warmGlow;
+        }
+        const rx = rad * flick * z, ry = rx * 0.54;
+        ctx.globalAlpha = 0.75 * flick;
+        ctx.drawImage(tex, s.x - rx, s.y - ry, rx * 2, ry * 2);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+
       ctx.fillStyle = 'rgba(10, 16, 24, 0.22)';
       for (const f of this.flocks) {
         for (const b of f.birds) {
@@ -1067,6 +1558,7 @@
       }
       for (let i = 0; i < this.butterflies.length; i++) push('butterfly', this.butterflies[i]);
       for (let i = 0; i < this.cats.length; i++) push('cat', this.cats[i]);
+      for (let i = 0; i < this.villagers.length; i++) push('villager', this.villagers[i]);
       push('dog', this.dog);
       out.length = idx;
       return out;
@@ -1121,6 +1613,25 @@
         const blink = ((t + c.phase) % c.blinkAt) < 0.15;
         shadow(8, 3, 0.3);
         blit(catSprite(c.coat, tail, blink ? 1 : 0), ground.x, ground.y, p, c.flip, 6, 14);
+      } else if (item.kind === 'villager') {
+        const p = 1.65 * z;
+        const moving = c.pause <= 0;
+        const step = moving ? (Math.floor(c.phase) % 2) + 1 : 0;
+        const hop = moving ? Math.abs(Math.sin(c.phase)) * 1.4 * p : 0;
+        const wave = !moving && Math.sin(t * 4.5 + c.outfit) > 0.35 ? 1 : 0;
+        shadow(8.5, 3.2, 0.28);
+        blit(villagerSprite(c.outfit, step, wave), ground.x, ground.y - hop, p, c.flip, 7, 20);
+        if (!moving && Math.sin(t * 1.8 + c.outfit * 2.3) > 0.55) {
+          const em = c.emote === 'note' ? ['♪', '#fde047'] : c.emote === 'spark' ? ['✦', '#d8b4fe'] : ['•', '#f8fafc'];
+          ctx.save();
+          ctx.font = `${Math.max(9, Math.round(11 * z))}px "DotGothic16", monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#000';
+          ctx.fillText(em[0], ground.x + 1, ground.y - 38 * z - Math.abs(Math.sin(t * 3 + c.outfit)) * 4 * z + 1);
+          ctx.fillStyle = em[1];
+          ctx.fillText(em[0], ground.x, ground.y - 38 * z - Math.abs(Math.sin(t * 3 + c.outfit)) * 4 * z);
+          ctx.restore();
+        }
       } else if (item.kind === 'dog') {
         const p = 1.5 * z;
         const frame = c.moving ? Math.floor(c.phase) % 4 : 4;
@@ -1139,13 +1650,53 @@
         const s = worldToScreen(R, p.x, p.y, p.z);
         if (!onScreen(R, s, 40)) continue;
         const k = p.age / p.life;
-        const a = (k < 0.1 ? k / 0.1 : 1 - (k - 0.1) / 0.9) * 0.24;
+        const a = (k < 0.1 ? k / 0.1 : 1 - (k - 0.1) / 0.9) * (p.dark ? 0.34 : 0.24);
         const r = (p.size + k * 12) * z;
-        const g = Math.round(185 + p.shade * 30);
-        ctx.fillStyle = `rgba(${g}, ${g - 3}, ${g - 8}, ${a})`;
+        const g = p.dark ? Math.round(62 + p.shade * 35) : Math.round(185 + p.shade * 30);
+        ctx.fillStyle = p.dark ? `rgba(${g}, ${g - 4}, ${g - 8}, ${a})` : `rgba(${g}, ${g - 3}, ${g - 8}, ${a})`;
         ctx.beginPath();
         ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
         ctx.fill();
+      }
+      // floating violet/cyan arcane motes rising around Valka's Sanctum
+      for (const m of this.arcaneMotes) {
+        const s = worldToScreen(R, m.x, m.y, m.z);
+        if (!onScreen(R, s, 30)) continue;
+        const k = m.age / m.life;
+        const p = Math.max(1, Math.round(1.5 * z));
+        ctx.globalAlpha = Math.sin(k * Math.PI) * 0.9;
+        ctx.fillStyle = m.cyan ? '#67e8f9' : '#d8b4fe';
+        ctx.fillRect(Math.round(s.x), Math.round(s.y), p, p);
+      }
+      ctx.globalAlpha = 1;
+      // festive swaying overhead bunting strings framing the 4 plaza entrances
+      const FLAGS = ['#ef4444', '#facc15', '#3b82f6', '#22c55e', '#a855f7'];
+      for (const bn of this.buntings) {
+        const s0 = worldToScreen(R, bn.x0, bn.y0, bn.z);
+        const s1 = worldToScreen(R, bn.x1, bn.y1, bn.z);
+        if (!onScreen(R, s0, 260) && !onScreen(R, s1, 260)) continue;
+        const sag = 18 * z + Math.sin(t * 1.4 + bn.x0) * 2.5 * z;
+        const mx = (s0.x + s1.x) / 2, my = (s0.y + s1.y) / 2 + sag;
+        ctx.strokeStyle = 'rgba(42, 30, 20, 0.72)';
+        ctx.lineWidth = Math.max(1, 1.3 * z);
+        ctx.beginPath();
+        ctx.moveTo(s0.x, s0.y);
+        ctx.quadraticCurveTo(mx, my, s1.x, s1.y);
+        ctx.stroke();
+        const segs = 10;
+        for (let i = 1; i < segs; i++) {
+          const u = i / segs, iu = 1 - u;
+          const fx = iu * iu * s0.x + 2 * iu * u * mx + u * u * s1.x;
+          const fy = iu * iu * s0.y + 2 * iu * u * my + u * u * s1.y;
+          const sway = Math.sin(t * 3.1 + i * 0.9 + bn.y0) * 2.2 * z;
+          ctx.fillStyle = FLAGS[(i + Math.floor(bn.x0)) % FLAGS.length];
+          ctx.beginPath();
+          ctx.moveTo(fx - 3.6 * z, fy);
+          ctx.lineTo(fx + 3.6 * z, fy);
+          ctx.lineTo(fx + sway, fy + 8.5 * z);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
       const LEAF = TownLife._LEAF || (TownLife._LEAF = [['#c9862e', '#8a5a1c'], ['#d9b23c', '#9a7a20'], ['#7aa03c', '#4e6e24']]);
       for (const l of this.leaves) {
@@ -1157,6 +1708,58 @@
         ctx.globalAlpha = l.rest > 3 ? 4 - l.rest : 1;
         ctx.fillStyle = flipping > 0 ? col[0] : col[1];
         ctx.fillRect(Math.round(s.x), Math.round(s.y), (Math.abs(flipping) > 0.4 ? 2 : 1) * p, p);
+      }
+      ctx.globalAlpha = 1;
+      // drifting cherry blossom & golden petals
+      const PETAL = TownLife._PETAL || (TownLife._PETAL = [['#fbcfe8', '#f472b6'], ['#fde047', '#f59e0b'], ['#ffffff', '#e2e8f0']]);
+      for (const pt of this.petals) {
+        const s = worldToScreen(R, pt.x, pt.y, pt.z);
+        if (!onScreen(R, s, 20)) continue;
+        const p = Math.max(1, Math.round(1.3 * z));
+        const col = PETAL[pt.variant % PETAL.length];
+        const flip = pt.z > 0 ? Math.cos(pt.age * 4.5 + pt.phase) : 1;
+        ctx.globalAlpha = pt.rest > 2.2 ? Math.max(0, 3.2 - pt.rest) : 0.92;
+        ctx.fillStyle = flip > 0 ? col[0] : col[1];
+        ctx.fillRect(Math.round(s.x), Math.round(s.y), (Math.abs(flip) > 0.35 ? 2 : 1) * p, p);
+      }
+      // rising warm forge ember sparks
+      for (const e of this.embers) {
+        const s = worldToScreen(R, e.x, e.y, e.z);
+        if (!onScreen(R, s, 20)) continue;
+        const k = e.age / e.life;
+        const p = Math.max(1, Math.round(1.3 * z));
+        ctx.globalAlpha = (1 - k) * 0.95;
+        ctx.fillStyle = k < 0.35 ? '#fef08a' : k < 0.7 ? '#fb923c' : '#ea580c';
+        ctx.fillRect(Math.round(s.x), Math.round(s.y), p, p);
+      }
+      // fountain mist water sparkles
+      for (const sp of this.sparkles) {
+        const s = worldToScreen(R, sp.x, sp.y, sp.z);
+        if (!onScreen(R, s, 20)) continue;
+        const k = sp.age / sp.life;
+        const p = Math.max(1, Math.round(1.2 * z));
+        ctx.globalAlpha = Math.sin(k * Math.PI) * 0.85;
+        ctx.fillStyle = k < 0.5 ? '#ffffff' : '#bae6fd';
+        ctx.fillRect(Math.round(s.x), Math.round(s.y), p, p);
+      }
+      // glowing fireflies gently bobbing around parks & gardens
+      for (const ff of this.fireflies) {
+        const a = t * ff.speed + ff.phase;
+        const fx = ff.ax + Math.cos(a) * 0.7;
+        const fy = ff.ay + Math.sin(a * 1.4) * 0.6;
+        const fz = 0.5 + 0.25 * Math.sin(a * 2.1);
+        const s = worldToScreen(R, fx, fy, fz);
+        if (!onScreen(R, s, 20)) continue;
+        const pulse = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 3.8 + ff.phase));
+        const p = Math.max(1, Math.round(1.3 * z));
+        ctx.globalAlpha = pulse * 0.32;
+        ctx.fillStyle = ff.warm ? '#fde047' : '#a3e635';
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 4.2 * z, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = '#fef9c3';
+        ctx.fillRect(Math.round(s.x - p * 0.5), Math.round(s.y - p * 0.5), p, p);
       }
       ctx.globalAlpha = 1;
       ctx.fillStyle = '#1d1a22';

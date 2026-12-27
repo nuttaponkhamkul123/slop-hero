@@ -77,47 +77,72 @@ export function hitsWall(walls: number[][], px: number, py: number, radius: numb
   return false;
 }
 
-// ---- Hexagon Treasury (walk-in personal storage building) ----
-export const TREASURY_R = 2.4;
-const TREASURY_DOOR_GAP = 1.3;
+// ---- Themed walk-in shop buildings (keep dimensions in step with townProps3D.js) ----
+const SHOP_DOOR_GAP = 1.85;
+export const SHOP_SPECS: Record<string, { rooms: number[][]; door: number }> = {
+  shop_general: { rooms: [[0, 0, 92, 66]], door: -14 },
+  shop_smithy: { rooms: [[0, 0, 92, 66]], door: -12 },
+  shop_enchanter: { rooms: [[0, 0, 86, 66]], door: -14 },
+  shop_attributes: { rooms: [[0, 0, 88, 66]], door: -12 }
+};
 
-function treasuryHexVerts(cx: number, cy: number, r = TREASURY_R) {
-  const verts: [number, number][] = [];
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI) / 3 + Math.PI / 6; // pointy-top: v5(330°)->v0(30°) is the flat +x (East / right) wall facing the fountain
-    verts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
-  }
-  return verts;
+export function shopRooms(x: number, y: number, type: string) {
+  const s = SHOP_SPECS[type];
+  return s ? s.rooms.map(r => toWorld(x, y, r)) : [];
 }
 
+export function shopExtent(type: string) {
+  const s = SHOP_SPECS[type];
+  const r = s.rooms[0];
+  const hw = (r[2] * k) / 2, hd = (r[3] * k) / 2;
+  return { x0: -hw, y0: -hd, x1: hw, y1: hd };
+}
+
+export function shopDoorWorld(x: number, y: number, type: string) {
+  const s = SHOP_SPECS[type];
+  const r = s.rooms[0];
+  return { x: x + s.door * k, y: y + (r[1] + r[3] / 2) * k };
+}
+
+export function shopWalls(x: number, y: number, type: string) {
+  const s = SHOP_SPECS[type];
+  const segs: number[][] = [];
+  if (!s) return segs;
+  const w = toWorld(x, y, s.rooms[0]);
+  const door = x + s.door * k;
+  segs.push([w.x0, w.y0, w.x1, w.y0], [w.x0, w.y0, w.x0, w.y1], [w.x1, w.y0, w.x1, w.y1]);
+  const g0 = door - SHOP_DOOR_GAP / 2, g1 = door + SHOP_DOOR_GAP / 2;
+  if (g0 > w.x0) segs.push([w.x0, w.y1, g0, w.y1]);
+  if (g1 < w.x1) segs.push([g1, w.y1, w.x1, w.y1]);
+  return segs;
+}
+
+// ---- Royal Bank (formerly Hexagon Treasury — now a classic rectangular walk-in bank) ----
+const BANK_SPEC = { w: 94, d: 68, door: 0 };
+const TREASURY_DOOR_GAP = 1.85;
+
 export function treasuryRooms(cx: number, cy: number) {
-  const hw = TREASURY_R * 0.84;
-  const hd = TREASURY_R * 0.88;
-  return [{ x0: cx - hw, y0: cy - hd, x1: cx + hw, y1: cy + hd }];
+  return [toWorld(cx, cy, [0, 0, BANK_SPEC.w, BANK_SPEC.d])];
 }
 
 export function treasuryBox(cx: number, cy: number) {
-  const hw = TREASURY_R * Math.SQRT1_2 * 1.25;
-  const hd = TREASURY_R;
-  return { x0: cx - hw, y0: cy - hd, x1: cx + hw, y1: cy + hd };
+  return toWorld(cx, cy, [0, 0, BANK_SPEC.w, BANK_SPEC.d]);
+}
+
+export function treasuryDoor(cx: number, cy: number) {
+  return { x: cx + BANK_SPEC.door * k, y: cy + (BANK_SPEC.d / 2) * k };
 }
 
 export function treasuryWalls(cx: number, cy: number) {
-  const v = treasuryHexVerts(cx, cy);
-  const segs: number[][] = [];
-  for (let i = 0; i < 6; i++) {
-    const [x0, y0] = v[i];
-    const [x1, y1] = v[(i + 1) % 6];
-    if (i === 5) {
-      // East (+x, right) flat wall facing the fountain: split around the centered doorway
-      const minY = Math.min(y0, y1), maxY = Math.max(y0, y1);
-      const g0 = cy - TREASURY_DOOR_GAP / 2;
-      const g1 = cy + TREASURY_DOOR_GAP / 2;
-      if (g0 > minY) segs.push([x0, minY, x0, g0]);
-      if (g1 < maxY) segs.push([x0, g1, x0, maxY]);
-    } else {
-      segs.push([x0, y0, x1, y1]);
-    }
-  }
+  const w = toWorld(cx, cy, [0, 0, BANK_SPEC.w, BANK_SPEC.d]);
+  const door = cx + BANK_SPEC.door * k;
+  const segs: number[][] = [
+    [w.x0, w.y0, w.x1, w.y0],
+    [w.x0, w.y0, w.x0, w.y1],
+    [w.x1, w.y0, w.x1, w.y1]
+  ];
+  const g0 = door - TREASURY_DOOR_GAP / 2, g1 = door + TREASURY_DOOR_GAP / 2;
+  if (g0 > w.x0) segs.push([w.x0, w.y1, g0, w.y1]);
+  if (g1 < w.x1) segs.push([g1, w.y1, w.x1, w.y1]);
   return segs;
 }
