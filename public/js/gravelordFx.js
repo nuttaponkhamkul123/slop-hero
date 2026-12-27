@@ -129,11 +129,13 @@
       const fb = clamp01(progress / 0.55);
       if (fb < 1) {
         const R = r * 32 * Math.SQRT2 * z * 0.5 * out3(fb), lift = fb * 18 * z;
-        const steps = Math.max(6, Math.round(R / tex));
+        const steps = Math.min(9, Math.max(5, Math.round(R / tex)));
+        const stepPx = R / steps;
+        const sz = Math.max(1, Math.round(stepPx / tex));
         for (let y = -steps; y <= steps; y++) for (let x = -steps; x <= steps; x++) {
           const d = Math.hypot(x, y * 1.4) / steps;
           if (d > 1 || hash(x * 31 + y * 17 + Math.floor(time * 20)) > (1 - fb) * (1.1 - d * 0.6)) continue;
-          P(c.x + x * tex, c.y - lift + y * tex * 0.7, K(G, 6 - d * 3 - fb * 2.5));
+          P(c.x + x * stepPx, c.y - lift + y * stepPx * 0.7, K(G, 6 - d * 3 - fb * 2.5), sz);
         }
       }
       if (progress > 0.05) M.ellipse(tx, ty, r * out3(seg(0.05, 0.6)), K(G, 5 - seg(0.05, 0.9) * 3), 2, 0.15 + progress * 0.4);

@@ -76,7 +76,7 @@
     // an arc of a world circle, from angle a0 over `span`, as a glowing ring
     const arc = (cx, cy, r, a0, span, ink, lvl, w = 1, h = 0) => {
       if (span <= 0.01 || r <= 0.02 || !seen(lvl)) return;
-      const n = Math.max(6, Math.round((r * PXW * Math.abs(span)) / (3 * tex)));
+      const n = Math.min(28, Math.max(6, Math.round((r * PXW * Math.abs(span)) / (6 * tex))));
       let prev = W(cx, cy, r, a0, h);
       if (halo(lvl)) for (let i = 1; i <= n; i++) { const q = W(cx, cy, r, a0 + span * (i / n), h); Ln(prev, q, K(ink, lvl - 3), w + 2); prev = q; }
       prev = W(cx, cy, r, a0, h);
@@ -102,14 +102,16 @@
     // a column of light rising from screen point p, `hp` px tall, `w` texels half-width
     const beam = (p, hp, w, ink, env) => {
       if (env <= 0.02 || hp < 2) return;
-      const rows = Math.round(hp / tex);
+      const rows = Math.min(24, Math.max(1, Math.round(hp / tex)));
+      const rowPx = hp / rows;
+      const sz = Math.max(1, Math.round(rowPx / tex));
       for (let r = 0; r < rows; r++) {
         const t = r / rows;
         if (hash(r * 3 + Math.floor(time * 30)) > env * (1 - t * 0.85)) continue;
         const half = Math.max(0, Math.round(w * (1 - t * 0.5)));
         for (let i = -half; i <= half; i++) {
           const e = half ? Math.abs(i) / half : 0;
-          P(p.x + i * tex, p.y - r * tex, K(ink, e < 0.35 ? 6 : e < 0.7 ? 5 : 3));
+          P(p.x + i * tex, p.y - r * rowPx, K(ink, e < 0.35 ? 6 : e < 0.7 ? 5 : 3), sz);
         }
       }
     };
