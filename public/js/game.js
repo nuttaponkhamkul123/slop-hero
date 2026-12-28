@@ -6197,7 +6197,8 @@ document.addEventListener('DOMContentLoaded', () => {
       g.imageSmoothingEnabled = false;
       // feet on the preview's floor line (y 66), whatever the sprite frame's height
       const frame = renderer.heroFrameFor(localPlayer, 'S', 'idle', PixelHeroes.loopIndex(localPlayer.characterClass, 'idle', ts / 1000));
-      g.drawImage(frame, PixelHeroes.AX - (frame.ax || PixelHeroes.AX), 66 - (frame.ay || PixelHeroes.AY));
+      const aside = PixelHeroes.nudge ? PixelHeroes.nudge(renderer.heroFrameFor(localPlayer, 'S', 'idle', 0)) : 0;
+      g.drawImage(frame, PixelHeroes.AX - (frame.ax || PixelHeroes.AX) + aside, 66 - (frame.ay || PixelHeroes.AY));
       invPreviewRaf = requestAnimationFrame(step);
     };
     invPreviewRaf = requestAnimationFrame(step);

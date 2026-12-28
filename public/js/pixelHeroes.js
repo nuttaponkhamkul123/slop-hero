@@ -4312,44 +4312,19 @@
       for (const a of ACTIONS) sheet[a] = raw[a].map(toCanvas);
       return sheet;
     };
-    // ---- Blender-rendered heroes (blenderWarrior.js, blenderMage.js, blenderRogue.js)
-    // and lazy-loaded Blender SP card skins (js/sp/<cardId>.js -> window.BlenderSP[cardId]).
-    // The body, helmet and weapon are separate layers, stacked here by the equipped item ids (or
-    // the SP card's bespoke look); the weapon's stance picks the bodies that carry it that way.
-    // Their frames are larger than W x H and carry their own anchor (canvas.ax / .ay).
+    // ---- Blender-rendered heroes (blenderWarrior.js, blenderMage.js, blenderRogue.js, made by hero_modular/hero_game.py).
+    // They replace the drawn plain and geared looks. An SP card listed in blenderCards.js has its costume
+    // in a file of its own (js/cards/<card id>.json), fetched the first time somebody wears it; the drawn
+    // costume stands in until it is ready. The other cards stay drawn here.
+    // The body, every helmet and every weapon are separate layers, stacked here by the equipped
+    // item ids; the weapon's stance picks the bodies that carry it that way. Their frames are
+    // larger than W x H and carry their own anchor (canvas.ax / .ay).
+    // Take a class out of this list to get its drawn hero back.
     const BLENDER = { warrior: root.BlenderWarrior, mage: root.BlenderMage, rogue: root.BlenderRogue };
-    const BLENDER_SP_IDS = new Set([
-      'sp_gravelord',
-      'sp_crusader', 'sp_berserker', 'sp_frost_templar', 'sp_storm_herald', 'sp_dread_lord',
-      'sp_dragoon', 'sp_reaver', 'sp_runeknight', 'sp_sentinel', 'sp_duskblade', 'sp_titan', 'sp_bannerman', 'sp_warchief', 'sp_phoenix_oath',
-      'sp_pyromancer', 'sp_cryo_sage', 'sp_tempest', 'sp_chronomancer', 'sp_void_archon',
-      'sp_nightblade', 'sp_venom_lord', 'sp_blade_dancer', 'sp_frost_shade', 'sp_eclipse_reaper'
-    ]);
-    const spLoading = new Set();
-    const requestSpBundle = (key) => {
-      if (!key || !BLENDER_SP_IDS.has(key)) return;
-      const store = root.BlenderSP;
-      if ((store && store[key]) || spLoading.has(key)) return;
-      spLoading.add(key);
-      if (typeof document !== 'undefined' && document.head) {
-        const s = document.createElement('script');
-        s.src = 'js/sp/' + key + '.js?v=2';
-        s.async = true;
-        s.onerror = () => { spLoading.delete(key); };
-        document.head.appendChild(s);
-      }
-    };
-    const blenderSp = (key) => (key && root.BlenderSP && root.BlenderSP[key]) || null;
-    const blenderOf = (cls, key) => {
-      if (key && BLENDER_SP_IDS.has(key)) {
-        const b = blenderSp(key);
-        if (b) return b;
-        requestSpBundle(key);
-        return null;
-      }
-      return (!key || key.startsWith('g|')) ? (BLENDER[cls] || null) : null;
-    };
-    const usesBlender = (cls, key) => !!blenderOf(cls, key);
+    const CARDS = root.BlenderCards || {};              // card id -> { file, back, face }, plus data and ready once fetched
+    const isCard = key => !!key && !key.startsWith('g|');
+    const blData = (cls, key) => isCard(key) ? CARDS[key].data : BLENDER[cls];
+    const usesBlender = (cls, key) => isCard(key) ? !!CARDS[key] && !!CARDS[key].ready : !!BLENDER[cls];
     // A layer's text decoded on first use: one character per byte from '#' up, without the backslash.
     // { bytes, at: start offset of every frame }
     const blLayer = (B, view, id) => {
@@ -4368,7 +4343,7 @@
     };
     // Weapon and helmet of a look: the item's own model, else the class's starting weapon and headgear
     const blGear = (B, key) => {
-      const ids = key && key.startsWith('g|') ? key.split('|')[2].split(',') : [];
+      const ids = key && !isCard(key) ? key.split('|')[2].split(',') : [];
       const weapon = B.stance[ids[0]] ? ids[0] : Object.keys(B.stance)[0], stance = B.stance[weapon];
       const set = stance === '-' ? '' : stance + '/', helmet = set + 'Helm_' + ids[2];
       return { weapon, stance, set, layers: [set + 'Wpn_' + weapon, B.views.S.layers[helmet] ? helmet : set + B.helm] };
@@ -4394,25 +4369,19 @@
     const blPalettes = new Map();
     const blPalette = (cls, key) => {
       if (blPalettes.has(key || cls)) return blPalettes.get(key || cls);
-      const B = blenderOf(cls, key);
-      let out;
-      if (key && blenderSp(key)) {
-        // SP card Blender skins carry their own bespoke palette without gear recolouring
-        out = B.palette.map(hexRgb);
-      } else {
-        const ids = key ? key.split('|')[2].split(',') : [], seen = {};
-        const armor = ARMOR_TONES[ids[1]] || {}, element = key && ELEM_GLOW[key.split('|')[3]];
-        const swap = BL_SWAP[cls]({
-          main: armor.main, accent: armor.accent, cloth: armor.cloth, element, glow: element || armor.glow,
-          hand: GLOVE_MAT[ids[3]], boot: BOOT_MAT[ids[4]], cape: CAPES[ids[5]] && CAPES[ids[5]].mat
-        });
-        out = B.palette.map((hex, i) => {
-          const g = B.groups[i], n = seen[g] = (seen[g] === undefined ? -1 : seen[g]) + 1;
-          return (swap[g] && swap[g][n]) || hexRgb(hex);
-        });
-      }
-      // colour of the light on the staff head, blades, or SP card weapon
-      const lit = B.groups.findIndex(g => g === 'MG_GlowDk' || g === 'RG_GlowDk' || g === 'GR_Glow' || g === 'Glow');
+      if (isCard(key)) { blPalettes.set(key, blData(cls, key).palette.map(hexRgb)); return blPalettes.get(key); }
+      const B = BLENDER[cls], ids = key ? key.split('|')[2].split(',') : [], seen = {};
+      const armor = ARMOR_TONES[ids[1]] || {}, element = key && ELEM_GLOW[key.split('|')[3]];
+      const swap = BL_SWAP[cls]({
+        main: armor.main, accent: armor.accent, cloth: armor.cloth, element, glow: element || armor.glow,
+        hand: GLOVE_MAT[ids[3]], boot: BOOT_MAT[ids[4]], cape: CAPES[ids[5]] && CAPES[ids[5]].mat
+      });
+      const out = B.palette.map((hex, i) => {
+        const g = B.groups[i], n = seen[g] = (seen[g] === undefined ? -1 : seen[g]) + 1;
+        return (swap[g] && swap[g][n]) || hexRgb(hex);
+      });
+      // colour of the light on the staff head and the blades
+      const lit = B.groups.findIndex(g => g === 'MG_GlowDk' || g === 'RG_GlowDk');
       if (lit >= 0) out.glow = '#' + out[lit].map(v => v.toString(16).padStart(2, '0')).join('');
       blPalettes.set(key || cls, out);
       return out;
@@ -4433,7 +4402,7 @@
     };
     // One frame: body bodyN under the gear and light of action frame n, which move down dy pixels
     const blFrame = (cls, key, view, n, { bodyN = n, dy = 0, weapon = true, tip = true } = {}) => {
-      const B = blenderOf(cls, key), { w, h } = B, V = B.views[view], gear = blGear(B, key), ix = new Uint8Array(w * h).fill(BL_CLEAR);
+      const B = blData(cls, key), { w, h } = B, V = B.views[view], gear = blGear(B, key), ix = new Uint8Array(w * h).fill(BL_CLEAR);
       const m = V.meta[gear.stance][n], fx = V.fx[gear.stance][n];
       const stack = weapon ? gear.layers : gear.layers.slice(1);
       if (m[4]) stack.reverse();                      // the weapon passes in front of the head
@@ -4455,7 +4424,10 @@
         // m: hand and a point 1 m up the weapon, then (from 5 on) the same for the off hand
         const reach = B.reach[gear.weapon], along = (o, r) => [m[o] + (m[o + 2] - m[o]) * r, m[o + 1] + (m[o + 3] - m[o + 1]) * r + dy];
         if (cls === 'mage') f.meta.orb = along(0, reach[0]);
-        else if (cls === 'warrior') Object.assign(f.meta, { hand: along(0, 0), tip: along(0, reach[0]) });
+        else if (cls === 'warrior') {
+          Object.assign(f.meta, { hand: along(0, 0), tip: along(0, reach[0]) });
+          if (reach[1]) Object.assign(f.meta, { handB: along(5, 0), tipB: along(5, reach[1]) });
+        }
         else {
           Object.assign(f.meta, { handF: along(0, 0), tipF: along(0, reach[0]) });
           if (reach[1]) Object.assign(f.meta, { handB: along(5, 0), tipB: along(5, reach[1]) });
@@ -4463,55 +4435,111 @@
       }
       return f;
     };
-    const blSheet = (cls, key, view) => {
-      const out = {}, frames = blenderOf(cls, key).frames;
-      let n = 0;
-      for (const a of Object.keys(frames)) {
-        out[a] = [];
-        for (let i = 0; i < frames[a]; i++) out[a].push(blFrame(cls, key, view, n++, { tip: a !== 'death' || i < 5 }));   // the weapon has been dropped
+    // The frames of one view as [action, function that makes the frame]
+    const blJobs = (cls, key, view) => {
+      const frames = blData(cls, key).frames, jobs = [];
+      for (const a of Object.keys(frames)) for (let i = 0; i < frames[a]; i++) {
+        const n = jobs.length;
+        jobs.push([a, () => blFrame(cls, key, view, n, { tip: a !== 'death' || i < 5 })]);   // the weapon has been dropped
       }
+      return jobs;
+    };
+    const blSheet = (cls, key, view) => {
+      const out = {};
+      for (const [a, make] of blJobs(cls, key, view)) (out[a] = out[a] || []).push(make());
       return out;
     };
     // The swing-while-running bodies follow the plain actions: attack, attack2 x swing frame x run phase
     const blRunAttack = (cls, key, view, action, ai, ri, runFrames) => {
-      const B = blenderOf(cls, key), names = Object.keys(B.frames), sum = list => list.reduce((s, a) => s + B.frames[a], 0);
+      const B = blData(cls, key), names = Object.keys(B.frames), sum = list => list.reduce((s, a) => s + B.frames[a], 0);
       const k = ((action === 'attack2' ? B.frames.attack : 0) + ai) * B.runPhases + Math.floor(ri / runFrames * B.runPhases);
       return blFrame(cls, key, view, sum(names.slice(0, names.indexOf(action))) + ai,
         { bodyN: sum(names) + k, dy: B.views[view].lift[blGear(B, key).stance][k] });
     };
     // Head without the weapon (which may rise above it): name-tag height, icons and portraits
-    const blHead = (cls, key, view) => {
-      const f = blFrame(cls, key, view, 0, { weapon: false });
+    const blHead = (cls, key, view, weapon = false) => {
+      const f = blFrame(cls, key, view, 0, { weapon });
       let top = 0;
       while (top < f.h && !f.data.subarray(top * f.w * 4, (top + 1) * f.w * 4).some(Boolean)) top++;
       return { canvas: toCanvas(f), top };
     };
     const blTops = new Map();
-    const blHeadTop = (cls, key) => {
-      const k = key || cls;
-      if (!blTops.has(k)) blTops.set(k, blHead(cls, key, 'E').top - blenderOf(cls, key).ay + AY);
+    const blHeadTop = (cls, key, weapon = false) => {
+      const k = (key || cls) + (weapon ? '+' : '');
+      if (!blTops.has(k)) blTops.set(k, blHead(cls, key, 'E', weapon).top - blData(cls, key).ay + AY);
       return blTops.get(k);
     };
     const blHeadShot = (cls, key, size, crop) => {
-      const B = blenderOf(cls, key), { canvas, top } = blHead(cls, key, 'S'), c = document.createElement('canvas');
+      const { canvas, top } = blHead(cls, key, 'S'), c = document.createElement('canvas');
       c.width = c.height = size;
       const g = c.getContext('2d');
       g.imageSmoothingEnabled = false;
-      g.drawImage(canvas, B.ax - crop / 2, Math.max(0, top - 2), crop, crop, 0, 0, size, size);
+      g.drawImage(canvas, blData(cls, key).ax - crop / 2, Math.max(0, top - 2), crop, crop, 0, 0, size, size);
       return c;
+    };
+    // A costume frame cut down to what is on it, so that a costume takes a fifth of the memory; the feet anchor
+    // (from which the frame's points are counted) stays inside
+    const trimmed = f => {
+      const px = new Uint32Array(f.data.buffer, f.data.byteOffset, f.w * f.h);
+      let l = f.ax - 1, t = f.ay - 1, r = f.ax, b = f.ay;
+      for (let y = 0, i = 0; y < f.h; y++) for (let x = 0; x < f.w; x++, i++) if (px[i]) {
+        if (x < l) l = x; else if (x >= r) r = x + 1;
+        if (y < t) t = y; else if (y >= b) b = y + 1;
+      }
+      const w = r - l, h = b - t, out = new Uint32Array(w * h);
+      for (let y = 0; y < h; y++) out.set(px.subarray((y + t) * f.w + l, (y + t) * f.w + r), y * w);
+      return { data: new Uint8ClampedArray(out.buffer), w, h, ax: f.ax - l, ay: f.ay - t, meta: f.meta };
+    };
+    // Fetch a card's costume once and draw all its frames in idle time, a few milliseconds at a go;
+    // then it takes the place of the drawn one
+    const idly = root.requestIdleCallback ? f => root.requestIdleCallback(f, { timeout: 200 }) : f => setTimeout(f, 30);
+    const loadCard = key => {
+      const card = isCard(key) && CARDS[key];
+      if (!card || card.asked) return;
+      card.asked = true;
+      fetch(card.file).then(r => r.ok ? r.json() : Promise.reject(new Error(card.file + ' ' + r.status))).then(data => {
+        card.data = data;
+        const built = {}, jobs = [];
+        for (const view of Object.keys(data.views)) for (const [a, make] of blJobs(data.cls, key, view)) jobs.push([view, a, make]);
+        const step = idle => {
+          const until = performance.now() + Math.max(6, idle ? idle.timeRemaining() - 2 : 0);
+          while (jobs.length && performance.now() < until) {
+            const [view, a, make] = jobs.shift(), sheet = built[view] = built[view] || {};
+            (sheet[a] = sheet[a] || []).push(toCanvas(trimmed(make())));
+          }
+          if (jobs.length) { idly(step); return; }
+          for (const view of Object.keys(built)) sheets.set(key + '|' + view, built[view]);
+          for (const k of [...runAttacks.keys()]) if (k.startsWith(key + '|')) runAttacks.delete(k);
+          card.ready = true;
+        };
+        idly(step);
+      }).catch(e => { console.warn('SP costume not loaded:', e.message); setTimeout(() => { card.asked = false; }, 15000); });
+    };
+    // The face for a card's icon comes with blenderCards.js: an icon does not fetch the costume
+    const cardFace = (key, size) => {
+      const { size: n, palette, text } = CARDS[key].face, pal = palette.map(hexRgb);
+      const f = { data: new Uint8ClampedArray(n * n * 4), w: n, h: n }, c = document.createElement('canvas'), g = c.getContext('2d');
+      for (let i = 0; i < text.length; i++) if (text[i] !== '.') f.data.set([...pal[text.charCodeAt(i) - 48], 255], i * 4);
+      c.width = c.height = size;
+      g.imageSmoothingEnabled = false;
+      g.drawImage(toCanvas(f), 0, 0, size, size);
+      return c;
+    };
+    // Pixels from the feet up to the shoulder blades (where the SP wings join) and to the crown of a
+    // Blender costume; null for a drawn one
+    api.cardFit = (cls, key) => isCard(key) && usesBlender(cls, key) ? { back: CARDS[key].back, top: AY - blHeadTop(cls, key) } : null;
+    // How far a W wide picture (the inventory's figure) has to move a frame aside to show all of a weapon held out wide
+    api.nudge = c => {
+      if (c.nudge === undefined) {
+        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, ax = c.ax === undefined ? AX : c.ax;
+        let l = c.width, r = 0;
+        for (let i = 3; i < d.length; i += 4) if (d[i]) { const x = (i >> 2) % c.width; l = Math.min(l, x); r = Math.max(r, x); }
+        c.nudge = Math.min(Math.max(0, ax - l - AX), W - 1 - AX - (r - ax));
+      }
+      return c.nudge;
     };
     api.ready = true;
     api.init = () => { };
-    api.isSpPending = (key) => !!(key && BLENDER_SP_IDS.has(key) && !blenderSp(key));
-    api._onSpLoaded = (key) => {
-      spLoading.delete(key);
-      for (const k of [...sheets.keys()]) if (k.startsWith(key + '|')) sheets.delete(k);
-      for (const k of [...runAttacks.keys()]) if (k.startsWith(key + '|')) runAttacks.delete(k);
-      blTops.delete(key);
-      blPalettes.delete(key);
-      delete tops[key];
-      if (root.PixelIcons && root.PixelIcons._invalidateCardFace) root.PixelIcons._invalidateCardFace(key);
-    };
     api.frame = (cls, view, action, idx) => {
       if (!CLASS_ANIMS[cls]) cls = 'warrior';
       if (!VIEW_DEF[view]) view = 'E';
@@ -4525,6 +4553,8 @@
     };
     // Optional key: an SP card id, whose costume may stand taller (horns, halo)
     api.headTop = (cls, key) => {
+      loadCard(key);
+      if (isCard(key) && usesBlender(cls, key)) return blHeadTop(cls, key, true);     // the name tag clears a weapon held over the head
       if (usesBlender(cls, key)) return blHeadTop(cls, key);
       if (key && tops[key] === undefined) api.variantFrame(cls, key, null, 'E', 'idle', 0);
       if (key && tops[key] !== undefined) return tops[key];
@@ -4535,6 +4565,7 @@
     const palettes = new Map();
     api.variantFrame = (cls, key, palette, view, action, idx) => {
       if (palette) palettes.set(key, palette);
+      loadCard(key);
       if (!VIEW_DEF[view]) view = 'E';
       const k = key + '|' + view;
       if (!sheets.has(k)) {
@@ -4555,7 +4586,8 @@
       const k = (key || cls) + '|' + view + '|' + action + '|' + ai + '|' + ri;
       let c = runAttacks.get(k);
       if (!c) {
-        c = toCanvas(usesBlender(cls, key) ? blRunAttack(cls, key, view, action, ai, ri, m)
+        const bl = usesBlender(cls, key) && blRunAttack(cls, key, view, action, ai, ri, m);
+        c = toCanvas(bl ? isCard(key) ? trimmed(bl) : bl
           : buildRunAttack(cls, key ? palettes.get(key) : null, key, view, action, ai, ri));
         runAttacks.set(k, c);
       }
@@ -4565,6 +4597,7 @@
     // size x size canvas: the face on SP card item icons
     api.face = (cls, key, palette, size) => {
       if (!CLASS_ANIMS[cls]) cls = 'warrior';
+      if (isCard(key) && CARDS[key]) return cardFace(key, size || 40);
       if (usesBlender(cls, key)) return blHeadShot(cls, key, size || 40, 34);
       const src = key ? api.variantFrame(cls, key, palette, 'S', 'idle', 0) : api.frame(cls, 'S', 'idle', 0);
       // find the head from the pixels: the first opaque row, and the middle of what is opaque
