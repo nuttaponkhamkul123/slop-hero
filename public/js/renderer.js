@@ -1721,9 +1721,11 @@ class IsometricRenderer {
     const phi = SP_WING_PHI[pose.view] !== undefined ? SP_WING_PHI[pose.view] : Math.PI / 2;
     const mirror = pose.flip ? -1 : 1;
     const c = Math.cos(phi), sn = Math.sin(phi);
-    // the wings join between the shoulder blades (on the short chibi body, 18 sprite px up),
-    // a little behind the body when side-on
-    const rootX = x - mirror * c * 3 * s, rootY = y - 18 * s;
+    // the wings join between the shoulder blades (on the short chibi body, 18 sprite px up; a
+    // Blender costume tells its own height), a little behind the body when side-on
+    const PH = window.PixelHeroes;
+    const fit = PH && PH.cardFit ? PH.cardFit(player.characterClass, card.id) : null;
+    const rootX = x - mirror * c * 3 * s, rootY = y - (fit ? fit.back : 18) * s;
     // Each wing spreads out sideways and sweeps back: its span on screen is the
     // sideways part (sin phi) plus the backward sweep seen side-on (cos phi). Its
     // depth (toward the camera) decides whether it goes behind the body or over it.
@@ -1768,7 +1770,7 @@ class IsometricRenderer {
     if (wantFront) {
       // +20: a golden halo over the head
       if (tier >= 10) {
-        const hy = y - 49 * s + Math.sin(t * 2) * 1.2 * s;   // just over the big chibi head
+        const hy = y - (fit ? fit.top + 3 : 49) * s + Math.sin(t * 2) * 1.2 * s;   // just over the big chibi head
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         ctx.lineWidth = 2 * s;
