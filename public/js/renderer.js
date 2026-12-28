@@ -36,7 +36,7 @@ const SHOPKEEPERS = {
 };
 const SMITH_BLOW_S = 1.3;   // Brom's hammer cycle; the blow lands at 68% of it
 // Furthest a mob body is drawn from its anchor, in unscaled pixels (drawMob)
-const MOB_BODY_EXTENT = { slime: 24, goblin: 38, skeleton: 38, golem: 72, frost_wolf: 38, ice_elemental: 32, frost_titan: 80 };
+const MOB_BODY_EXTENT = { slime: 24, goblin: 38, skeleton: 38, golem: 72, frost_wolf: 38, ice_elemental: 32, frost_titan: 80, skeleton_archer: 42, cultist: 44, volatile_imp: 38, dire_boar: 46, shield_knight: 48 };
 // Other tinted props animate; their cached picture is redrawn this often
 const ANIMATED_TINT_REFRESH_MS = 120;
 // Basic swings closer together than this (after the previous one ends) chain
@@ -11769,6 +11769,11 @@ class IsometricRenderer {
           }
           continue;
         }
+        // Town water (tile 3) is baked with Blender 3D canal water in TownLife; only paint gentle shimmer on top
+        if (this.currentTheme === 'town' && tileType === 3 && window.TownLife && window.TownLife.groundTexture(map, 0)) {
+          animatedTiles.push({ x, y, tileType, depth: x + y, shimmer: true });
+          continue;
+        }
         const overlay = !!(pal && OVERLAY_TILE_DETAILS.has(pal.detail));
         // (matches drawFieldTileDetail: only every third sparkle tile has a sparkle)
         if (overlay && pal.detail === 'sparkle' && ((x * 73 + y * 151) % 97) % 3 !== 0) continue;
@@ -12810,11 +12815,12 @@ class IsometricRenderer {
         leftSideColor = '#6a432e';
         rightSideColor = '#503222';
         break;
-      case 3: // Water
-        const wave = Math.sin(this.animations.time * 2 + x * 0.5 + y * 0.5) * 15;
-        topColor = `rgb(14, ${116 + Math.round(wave)}, 144)`;
-        leftSideColor = '#0e7490';
-        rightSideColor = '#155e75';
+      case 3: // Crystal Sapphire River / Pond Water
+        const wave = Math.sin(this.animations.time * 2.2 + x * 0.65 + y * 0.55) * 14;
+        const depthTint = Math.sin(x * 0.45 - y * 0.35) * 8;
+        topColor = `rgb(${16 + Math.round(depthTint * 0.3)}, ${128 + Math.round(wave + depthTint)}, ${168 + Math.round(wave * 0.7)})`;
+        leftSideColor = '#0c5c75';
+        rightSideColor = '#09475c';
         break;
       case 4: // Dungeon Room Flagstone
         const dThemeTile = DUNGEON_THEME_TILES[this.currentTheme];
@@ -12927,13 +12933,21 @@ class IsometricRenderer {
       const detail = FIELD_TILE_PALETTE[tileType].detail;
       if (!(view && OVERLAY_TILE_DETAILS.has(detail))) this.drawFieldTileDetail(ctx, detail, screen, hw, hh, x, y);
     } else if (tileType === 3) {
-      // Water Shimmer Highlights
+      // Crystal River Water: layered turquoise depth shimmer & sun-caustic ripples
+      const tAnim = this.animations.time;
+      const w1 = Math.sin(tAnim * 2.4 + x * 0.9 + y * 0.7) * (hw * 0.24);
+      const w2 = Math.cos(tAnim * 1.9 + x * 0.6 - y * 0.8) * (hw * 0.18);
       ctx.beginPath();
-      const waveShift = Math.sin(this.animations.time * 3 + x + y) * (hw * 0.3);
-      ctx.moveTo(screen.x - hw * 0.3 + waveShift, screen.y);
-      ctx.lineTo(screen.x + hw * 0.3 + waveShift, screen.y);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-      ctx.lineWidth = 1.5;
+      ctx.moveTo(screen.x - hw * 0.34 + w1, screen.y - hh * 0.16);
+      ctx.quadraticCurveTo(screen.x + w1 * 0.4, screen.y - hh * 0.26, screen.x + hw * 0.26 + w1, screen.y - hh * 0.14);
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.48)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(screen.x - hw * 0.22 + w2, screen.y + hh * 0.2);
+      ctx.quadraticCurveTo(screen.x + w2 * 0.3, screen.y + hh * 0.12, screen.x + hw * 0.32 + w2, screen.y + hh * 0.22);
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.30)';
+      ctx.lineWidth = 1.2;
       ctx.stroke();
     } else if (tileType === 4) {
       // Dungeon Flagstone subtle mortar seams
@@ -13661,7 +13675,7 @@ class IsometricRenderer {
     if (obs.type === 'market_stall' && obs.y > 20.5) variant = (variant % 4) + 4;
     const spr = PP.sprite(obs.type, variant);
     if (!spr) return;
-    const P = 1.3 * z, t = this.animations.time;
+    const P = 1.3 * z * (spr.scale || 1), t = this.animations.time;
     const x0 = Math.round(screen.x - spr.ax * P), y0 = Math.round(screen.y - spr.ay * P);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
@@ -15148,9 +15162,12 @@ class IsometricRenderer {
 
     if (window.PixelIcons) {
       const iconName = item.type === 'gold' ? 'coin' : PixelIcons.item({ itemId: item.itemId, ...(item.customItemData || {}), type: item.customItemData ? item.customItemData.type : item.type });
-      const size = Math.round(12 * Math.max(2, Math.round(z * 2)));
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(PixelIcons.image(iconName), Math.round(screen.x - size / 2), Math.round(screen.y - 12 * z + bounce - size / 2), size, size);
+      const iconImg = PixelIcons.image(iconName);
+      const is3d = iconImg && iconImg.naturalWidth >= 48;
+      const size = Math.round((is3d ? 16 : 12) * Math.max(2, Math.round(z * 2)));
+      ctx.imageSmoothingEnabled = !!is3d;
+      if (is3d && ctx.imageSmoothingQuality) ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(iconImg, Math.round(screen.x - size / 2), Math.round(screen.y - 12 * z + bounce - size / 2), size, size);
     }
 
     // Glowing Halo
@@ -17966,35 +17983,23 @@ class IsometricRenderer {
       };
 
       if (mob.type === 'training_dummy') {
-        // --- Stylized Armored Wooden/Iron Town DPS Training Dummy ---
+        // --- True 2:1 Isometric 3D Blender Training Dummy ---
         ctx.save();
         const sway = Math.sin(time * 2.5) * 0.03;
         ctx.rotate(sway);
-        // Base oak stand
-        ctx.fillStyle = '#451a03';
-        ctx.fillRect(-10 * z, -4 * z, 20 * z, 5 * z);
-        // Center post
-        ctx.fillStyle = '#78350f';
-        ctx.fillRect(-3 * z, -42 * z, 6 * z, 40 * z);
-        // Crossbar arms
-        ctx.fillStyle = '#92400e';
-        ctx.fillRect(-16 * z, -30 * z, 32 * z, 4.5 * z);
-        // Straw-stuffed torso tunic
-        ctx.fillStyle = '#d97706';
-        ctx.fillRect(-9 * z, -34 * z, 18 * z, 22 * z);
-        ctx.strokeStyle = '#451a03';
-        ctx.lineWidth = Math.max(1, 1.5 * z);
-        ctx.strokeRect(-9 * z, -34 * z, 18 * z, 22 * z);
-        // Painted bullseye target on chest
-        ctx.beginPath(); ctx.arc(0, -23 * z, 6 * z, 0, Math.PI * 2); ctx.fillStyle = '#dc2626'; ctx.fill();
-        ctx.beginPath(); ctx.arc(0, -23 * z, 3.6 * z, 0, Math.PI * 2); ctx.fillStyle = '#fef3c7'; ctx.fill();
-        ctx.beginPath(); ctx.arc(0, -23 * z, 1.6 * z, 0, Math.PI * 2); ctx.fillStyle = '#dc2626'; ctx.fill();
-        // Steel training helm on top
-        ctx.fillStyle = '#94a3b8';
-        ctx.beginPath(); ctx.arc(0, -41 * z, 7.5 * z, Math.PI, 0); ctx.lineTo(7.5 * z, -35 * z); ctx.lineTo(-7.5 * z, -35 * z); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = '#1e293b'; ctx.stroke();
-        ctx.fillStyle = '#facc15';
-        ctx.fillRect(-1.5 * z, -49 * z, 3 * z, 5 * z);
+        const dummySpr = window.PixelProps && window.PixelProps.blenderProp && window.PixelProps.blenderProp('training_dummy');
+        if (dummySpr && dummySpr.img) {
+          const ds = 1.12 * z * (dummySpr.scale || 0.56);
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(dummySpr.img, Math.round(-dummySpr.ax * ds), Math.round(-dummySpr.ay * ds), Math.round(dummySpr.img.width * ds), Math.round(dummySpr.img.height * ds));
+        } else {
+          ctx.fillStyle = '#451a03';
+          ctx.fillRect(-10 * z, -4 * z, 20 * z, 5 * z);
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(-3 * z, -42 * z, 6 * z, 40 * z);
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(-9 * z, -34 * z, 18 * z, 22 * z);
+        }
         ctx.restore();
       } else if (mob.type === 'slime') {
         // --- 8-AXIS 3D Volumetric Gelatin Slime ---
@@ -21479,6 +21484,10 @@ class IsometricRenderer {
         if (buffs.includes('frostbite')) icons.push({ icon: 'snow', color: '#41a6f6' });
         if (buffs.includes('venomous')) icons.push({ icon: 'poison', color: '#38b764' });
         if (buffs.includes('ignited')) icons.push({ icon: 'fire', color: '#ef7d57' });
+        if (buffs.includes('hasted')) icons.push({ icon: 'whirl', color: '#facc15' });
+        if (buffs.includes('shielded')) icons.push({ icon: 'shield', color: '#67e8f9' });
+        if (buffs.includes('vampiric')) icons.push({ icon: 'skull', color: '#f43f5e' });
+        if (buffs.includes('molten')) icons.push({ icon: 'fire', color: '#fb923c' });
         if (buffs.includes('splitter')) icons.push({ icon: 'burst', color: '#a7f070' });
         if (buffs.includes('blinker')) icons.push({ icon: 'whirl', color: '#9a5bd6' });
         if (buffs.includes('warden')) icons.push({ icon: 'shield', color: '#41a6f6' });

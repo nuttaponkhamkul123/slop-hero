@@ -1745,8 +1745,46 @@
   // these read obs.variant as is (awning colours, house roofs, district banners) instead of a 0-2 hash
   const RAW_VARIANT = new Set(['house', 'house_interior', 'crates', 'flower_bed', 'market_stall', 'town_banner']);
 
+  // True 2:1 isometric 3D Blender prop sprites replacing flat front-facing 2D props
+  const BLENDER_PROP_SPECS = {
+    town_banner:     { count: 4, ax: 32.0, ay: 94.0, scale: 0.56 },
+    weapon_rack:     { count: 2, ax: 44.0, ay: 65.9, scale: 0.48 },
+    forge_hearth:    { count: 1, ax: 48.0, ay: 62.2, scale: 0.46, flameY: 30 },
+    coal_pile:       { count: 1, ax: 42.0, ay: 43.6, scale: 0.44 },
+    hanging_lantern: { count: 2, ax: 33.0, ay: 86.0, scale: 0.54 },
+    barrel_stack:    { count: 2, ax: 44.0, ay: 61.0, scale: 0.46 },
+    brazier:         { count: 1, ax: 34.0, ay: 61.8, scale: 0.48, flameY: 38 },
+    training_dummy:  { count: 1, ax: 40.0, ay: 86.4, scale: 0.56 }
+  };
+  const BLENDER_PROPS = {};
+  if (typeof Image !== 'undefined') {
+    Object.entries(BLENDER_PROP_SPECS).forEach(([type, spec]) => {
+      for (let i = 0; i < spec.count; i++) {
+        const key = spec.count > 1 ? `${type}_${i}` : type;
+        const im = new Image();
+        im.src = `assets/props/${key}.png?v=1`;
+        BLENDER_PROPS[key] = {
+          img: im,
+          ax: spec.ax,
+          ay: spec.ay,
+          scale: spec.scale,
+          ...(spec.flameY !== undefined ? { flameY: spec.flameY } : {})
+        };
+      }
+    });
+  }
+  function blenderProp(type, variant = 0) {
+    const spec = BLENDER_PROP_SPECS[type];
+    if (!spec) return null;
+    const key = spec.count > 1 ? `${type}_${((variant | 0) % spec.count + spec.count) % spec.count}` : type;
+    const entry = BLENDER_PROPS[key];
+    return entry && entry.img && entry.img.complete && entry.img.naturalWidth > 0 ? entry : null;
+  }
+
   const cache = new Map();
   function sprite(type, variant = 0) {
+    const bp = blenderProp(type, variant);
+    if (bp) return bp;
     const key = `${type}|${variant}`;
     if (!cache.has(key)) cache.set(key, BUILD[type] ? BUILD[type](RAW_VARIANT.has(type) ? variant : variant % 3) : null);
     return cache.get(key);
@@ -1781,7 +1819,7 @@
 
   window.PixelProps = {
     TYPES: new Set(Object.keys(BUILD)),
-    sprite, flame, hash2, WATER, isoTree, portalGate, caveMouth
+    sprite, blenderProp, flame, hash2, WATER, isoTree, portalGate, caveMouth
   };
 
   // The 3D props take a few ms each to ray-cast (oaks ~80 ms): build them one
