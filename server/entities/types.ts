@@ -386,6 +386,9 @@ export interface Mob {
   scale?: number;
   isBoss?: boolean;
   isElite?: boolean;
+  archetype?: string;
+  respawnSec?: number;
+  maxShield?: number;
   exp?: number;
   gold?: number;
   element?: string;

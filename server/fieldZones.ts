@@ -16,39 +16,42 @@ const FIELD_TILES = {
 };
 
 // Mob stats scale with level so every zone feels the same at its own level.
-// EXP comes from progression.js (kills-per-level curve).
+// Tuned for lower-density, higher-impact encounters: tougher mobs with proportionally
+// richer EXP and gold so progression stays brisk while every pack feels meaningful.
 function mobStats(level: any, isBoss: any) {
   const base = {
-    maxHp: Math.round((140 + level * 55 + Math.pow(level, 1.35) * 6) * mobHpMult(level)),
-    dmg: Math.round(14 + level * 3.0),
-    def: Math.round(10 + level * 1.7),
-    exp: mobExp(level),
-    gold: Math.round(5 + level * 3)
+    maxHp: Math.round((140 + level * 55 + Math.pow(level, 1.35) * 6) * mobHpMult(level) * 1.5),
+    dmg: Math.round((14 + level * 3.0) * 1.3),
+    def: Math.round((10 + level * 1.7) * 1.15),
+    exp: Math.round(mobExp(level) * 1.65),
+    gold: Math.round((5 + level * 3) * 1.75)
   };
   if (!isBoss) return base;
   return {
-    maxHp: base.maxHp * 6,
-    dmg: Math.round(base.dmg * 1.6),
+    maxHp: Math.round(base.maxHp * 5.6),
+    dmg: Math.round(base.dmg * 1.55),
     def: Math.round(base.def * 1.5),
-    exp: mobExp(level, 'boss'),
+    exp: Math.round(mobExp(level, 'boss') * 1.6),
     gold: Math.round(base.gold * 4)
   };
 }
 
-// Mob "type" picks the body drawn by the renderer; hue tints it per zone.
+// Mob "type" picks the body drawn by the renderer (12 distinct pixel-art bodies);
+// "archetype" controls tactical AI (brawler / archer / caster / charger / bomber / tank).
 const FIELD_ZONES: any[] = [
   {
-    // Just outside the city's north gate: the starter monsters that used to roam the town
+    // Just outside the city's north gate: varied starter roster teaching dodge, range, and charge
     id: 'meadow', name: 'Greenmeadow Outskirts', minLevel: 1, maxLevel: 5, gateLevel: 1,
     theme: 'wildwood', color: '#86efac',
     tiles: { ground: 13, path: 14, liquid: 15, cliff: 16 },
     decor: [{ type: 'oak_tree', weight: 5 }, { type: 'pine_tree', weight: 2 }, { type: 'boulder', weight: 1 }, { type: 'stone_pillar', weight: 1 }],
     mobs: [
-      { type: 'slime', name: 'Meadow Slime', level: 1, count: 7, speed: 2.3, element: 'earth', elementResist: { fire: -0.4, ice: 0.1, earth: 0.3 }, stats: { maxHp: 120, def: 5, dmg: 14, gold: 15 } },
-      { type: 'goblin', name: 'Goblin Scout', level: 3, count: 6, speed: 3.2, element: 'earth', elementResist: { fire: -0.3, ice: 0.1, earth: 0.2 }, stats: { maxHp: 260, def: 10, dmg: 22, gold: 35 } },
-      { type: 'skeleton', name: 'Ancient Skeleton', level: 5, count: 5, speed: 2.8, element: 'dark', elementResist: { holy: -0.6, fire: -0.2, dark: 0.4 }, stats: { maxHp: 440, def: 16, dmg: 32, gold: 75 } }
+      { type: 'slime', archetype: 'brawler', name: 'Meadow Slime', level: 1, count: 5, speed: 2.3, element: 'earth', elementResist: { fire: -0.4, ice: 0.1, earth: 0.3 }, stats: { maxHp: 175, def: 6, dmg: 18, gold: 26 } },
+      { type: 'goblin', archetype: 'brawler', name: 'Goblin Raider', level: 2, count: 4, speed: 3.1, element: 'earth', elementResist: { fire: -0.3, ice: 0.1, earth: 0.2 }, stats: { maxHp: 320, def: 11, dmg: 26, gold: 52 } },
+      { type: 'skeleton_archer', archetype: 'archer', name: 'Briar Marksman', level: 4, count: 4, speed: 2.7, element: 'dark', elementResist: { holy: -0.5, fire: -0.2, dark: 0.3 }, stats: { maxHp: 360, def: 11, dmg: 30, gold: 78 } },
+      { type: 'dire_boar', archetype: 'charger', name: 'Tusked Briarboar', level: 5, count: 3, speed: 3.5, element: 'earth', elementResist: { fire: -0.2, earth: 0.35 }, stats: { maxHp: 560, def: 17, dmg: 38, gold: 110 } }
     ],
-    boss: { type: 'golem', name: 'Titan Stone Golem', level: 8, element: 'earth', elementResist: { lightning: -0.5, earth: 0.5, holy: 0.2 }, stats: { maxHp: 1400, def: 26, dmg: 52, gold: 300 } }
+    boss: { type: 'golem', name: 'Titan Stone Golem', level: 8, element: 'earth', elementResist: { lightning: -0.5, earth: 0.5, holy: 0.2 }, stats: { maxHp: 2100, def: 30, dmg: 64, gold: 480 } }
   },
   {
     id: 'frostfell', name: 'Frostfell Peaks', minLevel: 6, maxLevel: 15, gateLevel: 4,
@@ -57,10 +60,12 @@ const FIELD_ZONES: any[] = [
     tiles: { ground: 9, path: 11, liquid: 10, cliff: 12 },
     decor: [{ type: 'pine_tree', weight: 4 }, { type: 'ice_crystal', weight: 3 }, { type: 'frost_monolith', weight: 2 }, { type: 'boulder', weight: 1 }],
     mobs: [
-      { type: 'frost_wolf', name: 'Frostbite Wolf', level: 6, count: 6, speed: 3.8, buffs: ['frostbite'], element: 'ice', elementResist: { fire: -0.5, ice: 0.5 }, stats: { maxHp: 550, def: 15, dmg: 38, gold: 90 } },
-      { type: 'ice_elemental', name: 'Glacial Elemental', level: 8, count: 6, speed: 2.5, buffs: ['frostbite'], element: 'ice', elementResist: { fire: -0.6, ice: 0.6 }, stats: { maxHp: 750, def: 20, dmg: 48, gold: 140 } }
+      { type: 'frost_wolf', archetype: 'charger', name: 'Frostbite Wolf', level: 6, count: 4, speed: 3.8, buffs: ['frostbite'], element: 'ice', elementResist: { fire: -0.5, ice: 0.5 }, stats: { maxHp: 780, def: 17, dmg: 46, gold: 145 } },
+      { type: 'skeleton_archer', archetype: 'archer', name: 'Glacial Ranger', level: 8, count: 4, hue: 185, speed: 2.8, buffs: ['frostbite'], element: 'ice', elementResist: { fire: -0.5, ice: 0.45 }, stats: { maxHp: 820, def: 18, dmg: 52, gold: 175 } },
+      { type: 'ice_elemental', archetype: 'caster', name: 'Glacial Elemental', level: 10, count: 4, speed: 2.5, buffs: ['frostbite'], element: 'ice', elementResist: { fire: -0.6, ice: 0.6 }, stats: { maxHp: 1040, def: 22, dmg: 58, gold: 220 } },
+      { type: 'shield_knight', archetype: 'tank', name: 'Rimebound Vanguard', level: 12, count: 3, hue: 190, speed: 2.3, buffs: ['frostbite'], element: 'ice', elementResist: { fire: -0.4, ice: 0.55 }, stats: { maxHp: 1480, def: 30, dmg: 64, gold: 270 } }
     ],
-    boss: { type: 'frost_titan', name: 'Frost Titan Ymir', level: 12, buffs: ['frostbite', 'fortified'], element: 'ice', elementResist: { fire: -0.5, ice: 0.4, holy: -0.2 }, stats: { maxHp: 2800, def: 35, dmg: 75, gold: 750 } }
+    boss: { type: 'frost_titan', name: 'Frost Titan Ymir', level: 12, buffs: ['frostbite', 'fortified'], element: 'ice', elementResist: { fire: -0.5, ice: 0.4, holy: -0.2 }, stats: { maxHp: 4000, def: 40, dmg: 92, gold: 1150 } }
   },
   {
     id: 'wildwood', name: 'Verdant Wildwood', minLevel: 16, maxLevel: 27,
@@ -68,9 +73,10 @@ const FIELD_ZONES: any[] = [
     tiles: { ground: 13, path: 14, liquid: 15, cliff: 16 },
     decor: [{ type: 'oak_tree', weight: 5 }, { type: 'pine_tree', weight: 3 }, { type: 'giant_mushroom', weight: 2, hue: 0 }, { type: 'boulder', weight: 1 }],
     mobs: [
-      { type: 'goblin', name: 'Wildwood Bandit', level: 17, count: 7, hue: 90 },
-      { type: 'frost_wolf', name: 'Dire Timberwolf', level: 21, count: 6, hue: 160, buffs: [] },
-      { type: 'golem', name: 'Mossback Treant', level: 25, count: 4, hue: 70 }
+      { type: 'goblin', archetype: 'brawler', name: 'Wildwood Bandit', level: 17, count: 4, hue: 90 },
+      { type: 'skeleton_archer', archetype: 'archer', name: 'Thornwood Bowman', level: 19, count: 4, hue: 95 },
+      { type: 'volatile_imp', archetype: 'bomber', name: 'Sporeburst Imp', level: 22, count: 4, hue: 110, buffs: ['venomous'] },
+      { type: 'dire_boar', archetype: 'charger', name: 'Ironhide Direboar', level: 25, count: 3, hue: 65 }
     ],
     boss: { type: 'golem', name: 'Elder Treant Oakheart', level: 28, hue: 80, scale: 1.25 }
   },
@@ -80,9 +86,10 @@ const FIELD_ZONES: any[] = [
     tiles: { ground: 17, path: 18, liquid: 19, cliff: 20 },
     decor: [{ type: 'cactus', weight: 4 }, { type: 'boulder', weight: 3, hue: 20 }, { type: 'stone_pillar', weight: 1, hue: 30 }, { type: 'dead_tree', weight: 1 }],
     mobs: [
-      { type: 'slime', name: 'Quicksand Ooze', level: 29, count: 7, hue: 35 },
-      { type: 'skeleton', name: 'Sun-Bleached Revenant', level: 33, count: 6, hue: 25 },
-      { type: 'golem', name: 'Sandstone Sentinel', level: 37, count: 4, hue: 30 }
+      { type: 'skeleton', archetype: 'brawler', name: 'Sun-Bleached Revenant', level: 29, count: 4, hue: 25 },
+      { type: 'skeleton_archer', archetype: 'archer', name: 'Dune Deadeye', level: 32, count: 4, hue: 35 },
+      { type: 'cultist', archetype: 'caster', name: 'Sunfire Heretic', level: 35, count: 4, hue: 35, buffs: ['ignited'] },
+      { type: 'golem', archetype: 'tank', name: 'Sandstone Sentinel', level: 38, count: 3, hue: 30 }
     ],
     boss: { type: 'frost_titan', name: 'Pharaoh Colossus Sekhmar', level: 40, hue: 200, scale: 1.1 }
   },
@@ -92,9 +99,10 @@ const FIELD_ZONES: any[] = [
     tiles: { ground: 21, path: 22, liquid: 23, cliff: 24 },
     decor: [{ type: 'dead_tree', weight: 4 }, { type: 'giant_mushroom', weight: 3, hue: 220 }, { type: 'oak_tree', weight: 2, hue: 40 }],
     mobs: [
-      { type: 'slime', name: 'Bog Slime', level: 41, count: 7, hue: 60, buffs: ['venomous'] },
-      { type: 'ice_elemental', name: 'Will-o-Wisp', level: 45, count: 6, hue: 260, buffs: ['venomous'] },
-      { type: 'goblin', name: 'Mire Troll', level: 49, count: 4, hue: 120, scale: 1.3 }
+      { type: 'slime', archetype: 'brawler', name: 'Bog Slime', level: 41, count: 4, hue: 60, buffs: ['venomous'] },
+      { type: 'volatile_imp', archetype: 'bomber', name: 'Blight Sporeling', level: 44, count: 4, hue: 95, buffs: ['venomous'] },
+      { type: 'cultist', archetype: 'caster', name: 'Mire Witchdoctor', level: 47, count: 4, hue: 120, buffs: ['venomous'] },
+      { type: 'shield_knight', archetype: 'tank', name: 'Drowned Templar', level: 50, count: 3, hue: 115, buffs: ['venomous'] }
     ],
     boss: { type: 'frost_titan', name: 'Bog Behemoth Grulmoss', level: 52, hue: 270, scale: 1.15, buffs: ['venomous'] }
   },
@@ -104,9 +112,10 @@ const FIELD_ZONES: any[] = [
     tiles: { ground: 25, path: 26, liquid: 27, cliff: 28 },
     decor: [{ type: 'boulder', weight: 3, hue: 330 }, { type: 'dead_tree', weight: 2 }, { type: 'ice_crystal', weight: 2, hue: 175 }],
     mobs: [
-      { type: 'frost_wolf', name: 'Cinder Hellhound', level: 53, count: 7, hue: 175, buffs: ['ignited'] },
-      { type: 'ice_elemental', name: 'Magma Elemental', level: 57, count: 6, hue: 170, buffs: ['ignited'] },
-      { type: 'golem', name: 'Obsidian Golem', level: 61, count: 4, hue: 250 }
+      { type: 'volatile_imp', archetype: 'bomber', name: 'Cinder Bomber', level: 53, count: 4, hue: 0, buffs: ['ignited'] },
+      { type: 'dire_boar', archetype: 'charger', name: 'Hellfire Tusker', level: 56, count: 4, hue: 345, buffs: ['ignited'] },
+      { type: 'cultist', archetype: 'caster', name: 'Pyre Acolyte', level: 59, count: 4, hue: 350, buffs: ['ignited'] },
+      { type: 'golem', archetype: 'tank', name: 'Obsidian Golem', level: 62, count: 3, hue: 250 }
     ],
     boss: { type: 'frost_titan', name: 'Ember Titan Pyrrhus', level: 64, hue: 165, scale: 1.2, buffs: ['ignited', 'fortified'] }
   },
@@ -116,9 +125,10 @@ const FIELD_ZONES: any[] = [
     tiles: { ground: 29, path: 30, liquid: 31, cliff: 32 },
     decor: [{ type: 'ice_crystal', weight: 5, hue: 70 }, { type: 'frost_monolith', weight: 1, hue: 70 }, { type: 'boulder', weight: 2, hue: 240 }],
     mobs: [
-      { type: 'ice_elemental', name: 'Prism Sprite', level: 65, count: 7, hue: 75 },
-      { type: 'frost_wolf', name: 'Shardfang Stalker', level: 69, count: 6, hue: 80, buffs: ['frostbite'] },
-      { type: 'golem', name: 'Amethyst Golem', level: 73, count: 4, hue: 250 }
+      { type: 'ice_elemental', archetype: 'caster', name: 'Prism Sprite', level: 65, count: 4, hue: 75 },
+      { type: 'skeleton_archer', archetype: 'archer', name: 'Quartz Sniper', level: 68, count: 4, hue: 270 },
+      { type: 'frost_wolf', archetype: 'charger', name: 'Shardfang Stalker', level: 71, count: 4, hue: 80, buffs: ['frostbite'] },
+      { type: 'shield_knight', archetype: 'tank', name: 'Amethyst Warden', level: 74, count: 3, hue: 275 }
     ],
     boss: { type: 'frost_titan', name: 'Crystal Colossus Prismara', level: 76, hue: 75, scale: 1.2, buffs: ['frostbite', 'fortified'] }
   },
@@ -128,9 +138,10 @@ const FIELD_ZONES: any[] = [
     tiles: { ground: 33, path: 34, liquid: 35, cliff: 36 },
     decor: [{ type: 'stone_pillar', weight: 3, hue: 240 }, { type: 'dead_tree', weight: 3 }, { type: 'frost_monolith', weight: 1, hue: 90 }],
     mobs: [
-      { type: 'skeleton', name: 'Shadow Knight', level: 77, count: 7, hue: 250 },
-      { type: 'ice_elemental', name: 'Wailing Wraith', level: 81, count: 6, hue: 90, buffs: ['venomous'] },
-      { type: 'goblin', name: 'Shade Stalker', level: 85, count: 4, hue: 230, scale: 1.2 }
+      { type: 'skeleton', archetype: 'brawler', name: 'Shadow Reaver', level: 77, count: 4, hue: 250 },
+      { type: 'cultist', archetype: 'caster', name: 'Void Ritualist', level: 80, count: 4, hue: 265, buffs: ['venomous'] },
+      { type: 'volatile_imp', archetype: 'bomber', name: 'Dread Wisp Imp', level: 83, count: 4, hue: 275 },
+      { type: 'shield_knight', archetype: 'tank', name: 'Dread Knight', level: 86, count: 3, hue: 255 }
     ],
     boss: { type: 'frost_titan', name: 'Lich King Morvath', level: 88, hue: 95, scale: 1.2, buffs: ['venomous', 'fortified'] }
   },
@@ -140,9 +151,10 @@ const FIELD_ZONES: any[] = [
     tiles: { ground: 37, path: 38, liquid: 39, cliff: 40 },
     decor: [{ type: 'stone_pillar', weight: 3, hue: 0 }, { type: 'ice_crystal', weight: 3, hue: 230 }, { type: 'frost_monolith', weight: 1, hue: 230 }],
     mobs: [
-      { type: 'ice_elemental', name: 'Star Seraph', level: 89, count: 7, hue: 220 },
-      { type: 'frost_wolf', name: 'Astral Lion', level: 93, count: 6, hue: 230 },
-      { type: 'golem', name: 'Celestial Guardian', level: 97, count: 4, hue: 200 }
+      { type: 'ice_elemental', archetype: 'caster', name: 'Star Seraph', level: 89, count: 4, hue: 220 },
+      { type: 'skeleton_archer', archetype: 'archer', name: 'Astral Huntsman', level: 92, count: 4, hue: 48 },
+      { type: 'dire_boar', archetype: 'charger', name: 'Solaris Charger', level: 95, count: 4, hue: 45 },
+      { type: 'shield_knight', archetype: 'tank', name: 'Celestial Paladin', level: 98, count: 3, hue: 50 }
     ],
     boss: { type: 'frost_titan', name: 'Aether Sovereign Solaris', level: 100, hue: 220, scale: 1.3, buffs: ['fortified', 'ignited'] }
   }
@@ -175,7 +187,7 @@ const DECOR_RADIUS = {
 // branching loops/switchbacks/chokepoints, Boss Arena, Waypoint Camp, and rewarding side
 // alcoves (Chests & Shrines) packed with dense monster groups and Rare Elite guardians.
 const FIELD_SIZE = 112;
-const FIELD_MOB_MULT = 10;
+const FIELD_MOB_MULT = 4;
 const FIELD_MID = Math.floor(FIELD_SIZE / 2);
 const SOUTH_PORTAL = { x: FIELD_MID, y: FIELD_SIZE - 6 };   // back to the previous zone
 const SOUTH_ARRIVAL = { x: FIELD_MID, y: FIELD_SIZE - 9 };
@@ -769,37 +781,83 @@ function buildFieldMobs(zone: any, map: any) {
     }
   }
 
+  const ELITE_AFFIX_POOL = ['hasted', 'shielded', 'vampiric', 'molten', 'fortified'];
+  const ELITE_TITLES: Record<string, string> = {
+    hasted: 'Swift',
+    shielded: 'Aegis',
+    vampiric: 'Blood',
+    molten: 'Molten',
+    fortified: 'Iron'
+  };
+
   const defs: any[] = [];
   const makeMobDef = (m: any, s: { x: number; y: number }, isElite = false, patrol = 2.6) => {
     const level = m.level + (isElite ? 2 : Math.floor(rand() * 3));
     const baseStats = { ...mobStats(level, false), ...(m.stats || {}) };
     if (m.stats && m.stats.maxHp) baseStats.maxHp = Math.round(m.stats.maxHp * mobHpMult(level));
-    if (isElite) {
-      baseStats.maxHp = Math.round(baseStats.maxHp * 2.5);
-      baseStats.dmg = Math.round(baseStats.dmg * 1.35);
+    const arch = m.archetype || (m.type === 'golem' || m.type === 'shield_knight' ? 'tank'
+      : m.type === 'skeleton_archer' ? 'archer'
+      : m.type === 'cultist' || m.type === 'ice_elemental' ? 'caster'
+      : m.type === 'volatile_imp' ? 'bomber'
+      : m.type === 'dire_boar' || m.type === 'frost_wolf' ? 'charger' : 'brawler');
+
+    // Archetype stat identity: tanks are beefy with a guard shield; archers/casters/bombers are nimbler
+    if (arch === 'tank') {
+      baseStats.maxHp = Math.round(baseStats.maxHp * 1.25);
       baseStats.def = Math.round(baseStats.def * 1.2);
-      baseStats.gold = Math.round(baseStats.gold * 3);
+    } else if (arch === 'bomber') {
+      baseStats.maxHp = Math.round(baseStats.maxHp * 0.85);
+      baseStats.dmg = Math.round(baseStats.dmg * 1.15);
+    } else if (arch === 'archer' || arch === 'caster') {
+      baseStats.maxHp = Math.round(baseStats.maxHp * 0.9);
+      baseStats.dmg = Math.round(baseStats.dmg * 1.1);
     }
+
+    const buffs = [...(m.buffs || [])];
+    let displayName = m.name;
+    let shield = arch === 'tank' ? Math.round(baseStats.maxHp * 0.25) : 0;
+
+    if (isElite) {
+      baseStats.maxHp = Math.round(baseStats.maxHp * 2.8);
+      baseStats.dmg = Math.round(baseStats.dmg * 1.45);
+      baseStats.def = Math.round(baseStats.def * 1.25);
+      baseStats.exp = Math.round(baseStats.exp * 3.5);
+      baseStats.gold = Math.round(baseStats.gold * 3.5);
+      const affix1 = ELITE_AFFIX_POOL[Math.floor(rand() * ELITE_AFFIX_POOL.length)];
+      if (!buffs.includes(affix1)) buffs.push(affix1);
+      if (level >= 15 && rand() < 0.5) {
+        const affix2 = ELITE_AFFIX_POOL[Math.floor(rand() * ELITE_AFFIX_POOL.length)];
+        if (!buffs.includes(affix2)) buffs.push(affix2);
+      }
+      if (buffs.includes('shielded')) shield = Math.max(shield, Math.round(baseStats.maxHp * 0.35));
+      if (buffs.includes('fortified')) baseStats.def = Math.round(baseStats.def * 1.25);
+      displayName = `★ ${ELITE_TITLES[affix1] || 'Rare'} ${m.name}`;
+    }
+
     return {
       type: m.type,
-      name: isElite ? `★ ${m.name}` : m.name,
+      archetype: arch,
+      name: displayName,
       level,
       hue: m.hue,
-      scale: isElite ? +((m.scale || 1) * 1.28).toFixed(2) : m.scale,
+      scale: isElite ? +((m.scale || 1) * 1.3).toFixed(2) : m.scale,
       isElite,
-      buffs: m.buffs || [],
+      buffs,
       element: m.element,
       elementResist: m.elementResist,
       ...baseStats,
-      speed: m.speed || (m.type === 'golem' ? 2.2 : m.type === 'frost_wolf' ? 3.8 : 3.0),
+      ...(shield > 0 ? { shield, maxShield: shield } : {}),
+      respawnSec: isElite ? 45 : 28,
+      speed: m.speed || (arch === 'tank' ? 2.2 : arch === 'charger' ? 3.6 : arch === 'bomber' ? 3.5 : arch === 'archer' ? 2.8 : 2.9),
       zone: { minX: s.x - patrol, maxX: s.x + patrol, minY: s.y - patrol, maxY: s.y + patrol },
       spawn: { x: s.x + 0.5, y: s.y + 0.5 }
     };
   };
 
-  // Track pack anchors across species so packs space evenly along the carved lanes & chokepoints
+  // Track pack anchors across species so packs space cleanly along the carved lanes & chokepoints
   const packAnchors: Array<{ x: number; y: number }> = [];
   const chokeWaypoints: Array<{ x: number; y: number; choke?: boolean }> = (map._lanePoints || []).filter((p: any) => p.choke);
+  let lanePackIndex = 0;
 
   zone.mobs.forEach((m: any, mi: any) => {
     // Each species keeps to its own north-south progression band (south -> north = weaker -> stronger)
@@ -811,39 +869,40 @@ function buildFieldMobs(zone: any, map: any) {
     const total = m.count * FIELD_MOB_MULT;
     let placed = 0;
 
-    // Seed chokepoint ambush packs first inside this species' band
+    // Seed chokepoint ambush packs first inside this species' band (2-4 mobs, lead can be Rare)
     const bandChokes = chokeWaypoints.filter(c => c.y >= bandMinY && c.y <= bandMaxY);
     for (const ch of bandChokes) {
       if (placed >= total) break;
-      const nearby = pool.filter(s => Math.hypot(s.x - ch.x, s.y - ch.y) <= 3.2);
+      const nearby = pool.filter(s => Math.hypot(s.x - ch.x, s.y - ch.y) <= 3.0);
       if (!nearby.length) continue;
-      const packSize = Math.min(total - placed, 5 + Math.floor(rand() * 3));
+      const packSize = Math.min(total - placed, 2 + Math.floor(rand() * 3));
+      const promoteLead = (lanePackIndex++ % 4 === 2);
       packAnchors.push({ x: ch.x, y: ch.y });
       for (let k = 0; k < packSize; k++) {
         const s = nearby[Math.floor(rand() * nearby.length)];
-        defs.push(makeMobDef(m, s, false, 2.4));
+        defs.push(makeMobDef(m, s, promoteLead && k === 0, 2.2));
         placed++;
       }
     }
 
-    // ~85% of the band spawns in tight PoE2-style packs of 4-7 along the carved lanes
+    // ~85% of the band spawns in deliberate PoE2-style packs of 2-4 spaced >= 8.5 tiles apart
     const packTarget = Math.floor(total * 0.85);
     while (placed < packTarget && pool.length) {
       let anchor = pool[Math.floor(rand() * pool.length)];
-      // Prefer anchors spaced at least 5.5 tiles apart from prior pack centers for crisp encounter pacing
-      for (let tries = 0; tries < 8; tries++) {
+      for (let tries = 0; tries < 10; tries++) {
         const cand = pool[Math.floor(rand() * pool.length)];
-        if (packAnchors.every(a => Math.hypot(a.x - cand.x, a.y - cand.y) >= 5.5)) {
+        if (packAnchors.every(a => Math.hypot(a.x - cand.x, a.y - cand.y) >= 8.5)) {
           anchor = cand;
           break;
         }
       }
       packAnchors.push(anchor);
-      const packSize = Math.min(packTarget - placed, 4 + Math.floor(rand() * 4));
-      const nearby = pool.filter(s => Math.hypot(s.x - anchor.x, s.y - anchor.y) <= 2.9);
+      const packSize = Math.min(packTarget - placed, 2 + Math.floor(rand() * 3));
+      const promoteLead = (lanePackIndex++ % 4 === 2);
+      const nearby = pool.filter(s => Math.hypot(s.x - anchor.x, s.y - anchor.y) <= 2.7);
       for (let k = 0; k < packSize; k++) {
         const s = nearby.length ? nearby[Math.floor(rand() * nearby.length)] : anchor;
-        defs.push(makeMobDef(m, s, false, 2.5));
+        defs.push(makeMobDef(m, s, promoteLead && k === 0, 2.3));
         placed++;
       }
     }
@@ -851,7 +910,7 @@ function buildFieldMobs(zone: any, map: any) {
     // Remaining ~15% patrol the lanes & pockets as roaming scouts
     while (placed < total && pool.length) {
       const s = pool[Math.floor(rand() * pool.length)];
-      defs.push(makeMobDef(m, s, false, 3.0));
+      defs.push(makeMobDef(m, s, false, 2.8));
       placed++;
     }
   });
@@ -871,24 +930,24 @@ function buildFieldMobs(zone: any, map: any) {
     return best;
   };
 
-  // Rare Elite guardians (+ 3 tight escorts) defending each side alcove (Chests & Shrines)
+  // Rare Elite guardians (+ 2 escorts) defending each side alcove (Chests & Shrines)
   const pois = map.pois || [];
   pois.forEach((p: any, idx: number) => {
     const species = zone.mobs[Math.min(zone.mobs.length - 1, Math.floor((idx / Math.max(1, pois.length)) * zone.mobs.length))] || zone.mobs[0];
     const eliteSpot = findValidNear(p.x + (p.x < FIELD_MID ? 1.6 : -1.6), p.y + 1.4, 4);
-    if (eliteSpot) defs.push(makeMobDef(species, eliteSpot, true, 2.8));
-    for (const [dx, dy] of [[-1.8, 1.2], [1.8, -1.0], [0, -1.8]]) {
+    if (eliteSpot) defs.push(makeMobDef(species, eliteSpot, true, 2.6));
+    for (const [dx, dy] of [[-1.8, 1.1], [1.8, -1.0]]) {
       const escSpot = findValidNear(p.x + dx, p.y + dy, 3);
-      if (escSpot) defs.push(makeMobDef(species, escSpot, false, 2.4));
+      if (escSpot) defs.push(makeMobDef(species, escSpot, false, 2.3));
     }
   });
 
-  // Zone Boss staged in the center of the carved Boss Arena
+  // Zone Boss staged in the center of the carved Boss Arena (75s respawn)
   const b = zone.boss;
   defs.push({
     type: b.type, name: `${b.name} [Boss]`, level: b.level, hue: b.hue, scale: b.scale, buffs: b.buffs || [],
     element: b.element, elementResist: b.elementResist,
-    isBoss: true, ...mobStats(b.level, true), ...(b.stats || {}), speed: 2.2,
+    isBoss: true, ...mobStats(b.level, true), ...(b.stats || {}), speed: 2.2, respawnSec: 75,
     ...(b.stats && b.stats.maxHp ? { maxHp: Math.round(b.stats.maxHp * mobHpMult(b.level)) } : {}),
     zone: { minX: arena.x - 4, maxX: arena.x + 4, minY: arena.y - 4, maxY: arena.y + 4 }, spawn: { x: arena.x, y: arena.y }
   });

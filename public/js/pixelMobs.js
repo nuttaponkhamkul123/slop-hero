@@ -40,6 +40,12 @@
     armor: mat('#05070d', '#0f172a', '#1e293b', '#475569', '#94a3b8'),
     frostSkin: mat('#082f49', '#0284c7', '#38bdf8', '#7dd3fc'),
     dark: mat('#05070d', '#0f172a', '#0f172a', '#1e293b'),
+    // new monster variant materials
+    impSkin: mat('#2b0907', '#7f1d1d', '#b91c1c', '#ef4444', '#fca5a5'),
+    magmaCore: mat('#451a03', '#ea580c', '#f97316', '#fde047', '#ffffff'),
+    boarHide: mat('#1c120d', '#4a3225', '#6b4938', '#8c6550', '#b5917a'),
+    cultRobe: mat('#12081c', '#2e1640', '#4c1d6e', '#6b2f94', '#9a5bd6'),
+    cloakGreen: mat('#0a1f14', '#1b4332', '#2d6a4f', '#40916c', '#74c69d'),
     // shopkeepers
     skinOlaf: mat('#3a1d12', '#c98a66', '#e9b48f', '#f6cfae'),
     skinBrom: mat('#3a1d12', '#b5774f', '#d79b72', '#ebbb94'),
@@ -659,7 +665,286 @@
     }
   };
 
-  // ---------------------------------------------------------------- shopkeepers
+  // Hooded skeleton ranger with quiver and recurve bow
+  MOBS.skeleton_archer = {
+    W: 64, H: 60, AX: 32, AY: 54,
+    frames: { idle: 4, walk: 6, attack: 5, hurt: 1 },
+    draw(S, p) {
+      const { action, t } = p;
+      const moving = action === 'walk';
+      const w = t * Math.PI * 2;
+      const bob = moving ? Math.abs(Math.cos(w)) * 1.3 : Math.sin(w) * 0.45;
+      const swing = moving ? Math.sin(w) : 0;
+      const drawPull = action === 'attack' ? (t < 0.65 ? t / 0.65 : Math.max(0, 1 - (t - 0.65) / 0.25)) : 0;
+      const lean = action === 'hurt' ? -3 : action === 'attack' ? -1.5 * drawPull : (moving ? 1.2 : 0);
+      const hipY = -15 + bob;
+      const feet = walkFeet(t, 5, 2.5, 3, moving);
+      for (const [i, foot] of feet.entries()) {
+        const hip = [0, hipY, i ? 2.8 : -2.8];
+        const knee = joint(hip, foot, 16, [1, 0, 0]);
+        S.bone2(hip, knee, [foot[0], foot[1] - 1, foot[2]], 1.3, 1.5, 1.2, M.bone);
+        S.ball([foot[0] + 1.4, foot[1] - 1, foot[2]], 2.1, M.boots, { sy: 0.6 });
+      }
+      // quiver slung behind back
+      S.limb([lean - 5.5, -29 + bob, -3.5], [lean - 3.5, -18 + bob, 2.5], 2.2, 2.0, M.leather, { bias: -2 });
+      for (const q of [-1.2, 0.5, 2.1]) {
+        S.limb([lean - 6.5, -33 + bob, -4 + q], [lean - 5.2, -29 + bob, -3.5 + q], 0.55, 0.55, M.feather, { bias: -1.8 });
+      }
+      // ribcage + ranger cloak
+      const chest = [lean + 0.5, -24 + bob, 0];
+      S.limb([0, hipY, 0], chest, 4.2, 5.2, M.cloakGreen);
+      S.shape([[lean - 3, -27 + bob, -5], [lean - 3, -27 + bob, 5], [lean - 6, -11 + bob, 4], [lean - 6, -11 + bob, -4]], M.cloakGreen, { bias: -1 });
+      S.ball([0.5, hipY - 0.5, 0], 4.8, M.leather, { sy: 0.32, bias: 1 });
+      // hooded skull
+      const head = [lean + 1.5, -32.5 + bob, 0];
+      S.ball(head, 5.3, M.bone, { spec: true });
+      S.ball(V3(head, [-1.4, -1.5, 0], 1), 6.2, M.cloakGreen, { sy: 0.95, bias: 0.5 });
+      for (const sz of [-1, 1]) {
+        S.ball(V3(head, [3.9, -0.3, 2 * sz], 1), 1.3, M.dark, { rim: false, tone: 'm', bias: 2 });
+        S.px(V3(head, [4.2, -0.5, 2 * sz], 1), C.yellow, { bias: 3 });
+      }
+      // bow arm (far) & string arm (near)
+      const bowHand = action === 'attack' ? [12, -25 + bob, -3] : [8 + swing * 2, -22 + bob, -4.5];
+      const strHand = action === 'attack' ? [5 - drawPull * 7.5, -25 + bob, 4] : [3 - swing * 2.5, -19 + bob, 5.5];
+      for (const [sz, hand] of [[-1, bowHand], [1, strHand]]) {
+        const sh = [lean, -26.5 + bob, 5 * sz];
+        const h2 = reach(sh, hand, 14);
+        const el = joint(sh, h2, 14, [-0.6, 0.3, 0.3 * sz]);
+        S.bone2(sh, el, h2, 1.4, 1.4, 1.3, M.bone);
+        S.ball(h2, 1.6, M.bone, { bias: 0.1 });
+        if (sz < 0) {
+          // recurve bow arc + string + nocked arrow
+          const topTip = V3(h2, [-2.5 - drawPull * 1.8, -11, 0], 1);
+          const botTip = V3(h2, [-2.5 - drawPull * 1.8, 11, 0], 1);
+          S.limb(h2, topTip, 1.4, 0.9, M.wood, { bias: 1 });
+          S.limb(h2, botTip, 1.4, 0.9, M.wood, { bias: 1 });
+          const pullPt = action === 'attack' ? V3(h2, [-3 - drawPull * 6.5, 0, 0], 1) : V3(h2, [-2.5, 0, 0], 1);
+          S.limb(topTip, pullPt, 0.45, 0.45, M.bone, { tone: 'l', rim: false, bias: 1.2 });
+          S.limb(botTip, pullPt, 0.45, 0.45, M.bone, { tone: 'l', rim: false, bias: 1.2 });
+          if (action === 'attack' && t < 0.72) {
+            S.limb(pullPt, V3(h2, [9, 0, 0], 1), 0.65, 0.65, M.wood, { bias: 1.5 });
+            S.px(V3(h2, [9.5, 0, 0], 1), C.yellow, { w: 2, h: 2, bias: 2 });
+          }
+        }
+      }
+    }
+  };
+
+  // Hooded dark cultist / hexer with glowing rune staff
+  MOBS.cultist = {
+    W: 64, H: 64, AX: 32, AY: 58,
+    frames: { idle: 4, walk: 6, attack: 5, hurt: 1 },
+    draw(S, p) {
+      const { action, t } = p;
+      const moving = action === 'walk';
+      const w = t * Math.PI * 2;
+      const hover = Math.sin(w) * 1.4;
+      const castRaise = action === 'attack' ? Math.sin(Math.min(1, t * 1.35) * Math.PI) : 0;
+      const lean = action === 'hurt' ? -3 : castRaise * 2;
+      // flowing dark robe body
+      S.limb([0, -24 + hover, 0], [lean * 0.4, -4 + hover * 0.4, 0], 6.0, 9.2, M.cultRobe);
+      S.ball([0.5, -4 + hover * 0.4, 0], 9.2, M.robeDark, { sy: 0.28, bias: 0.2 });
+      // ornate gold stole & belt
+      S.shape([[4.6, -25 + hover, -2.5], [4.6, -25 + hover, 2.5], [7.2, -7 + hover * 0.5, 3.2], [7.2, -7 + hover * 0.5, -3.2]], M.gold, { bias: 2 });
+      S.ball([0.4, -17 + hover, 0], 7.0, M.leather, { sy: 0.28, bias: 1.5 });
+      // shoulder mantle
+      S.ball([lean, -27 + hover, 0], 7.4, M.cultRobe, { sy: 0.55, bias: 1.2 });
+      // deep shadowed hood & glowing eyes
+      const head = [lean + 1, -35 + hover, 0];
+      S.ball(head, 6.2, M.cultRobe, { spec: false });
+      S.shape([V3(head, [-4, -3, -5], 1), V3(head, [-4, -3, 5], 1), V3(head, [-9, -8.5, 0], 1)], M.cultRobe, { bias: 0.4 });
+      S.ball(V3(head, [2.6, 0.5, 0], 1), 4.0, M.dark, { rim: false, tone: 'o', bias: 1.4 });
+      for (const sz of [-1, 1]) {
+        S.px(V3(head, [5.0, 0, 1.9 * sz], 1), castRaise > 0.3 ? C.yellow : C.violet, { w: 2, bias: 3 });
+      }
+      // arms + rune staff
+      const staffHand = [6 + castRaise * 4, -22 - castRaise * 11 + hover, 6.5];
+      const offHand = [5 + castRaise * 5, -20 - castRaise * 8 + hover, -6.5];
+      for (const [sz, hand] of [[-1, offHand], [1, staffHand]]) {
+        const sh = [lean, -27 + hover, 6 * sz];
+        const h2 = reach(sh, hand, 13);
+        const el = joint(sh, h2, 13, [-0.5, 0.4, 0.2 * sz]);
+        S.bone2(sh, el, h2, 2.4, 2.1, 1.8, M.cultRobe);
+        S.ball(h2, 1.8, M.bone, { bias: 0.2 });
+        if (sz > 0) {
+          const top = V3(h2, [1.5, -18, 0], 1);
+          S.limb(V3(h2, [-1, 15, 0], 1), top, 1.2, 1.1, M.wood, { bias: 0.3 });
+          S.ball(V3(top, [0, -2.5, 0], 1), 3.2 + castRaise * 1.5, M.magmaCore, { spec: true, bias: 0.8 });
+          if (castRaise > 0.25) {
+            S.px(V3(top, [2, -4, 3], 1), C.yellow, { w: 2, bias: 1.2 });
+            S.px(V3(top, [-2, -5, -3], 1), C.violet, { w: 2, bias: 1.2 });
+          }
+        }
+      }
+    }
+  };
+
+  // Winged volatile imp / magma bomber with glowing unstable belly core
+  MOBS.volatile_imp = {
+    W: 58, H: 54, AX: 29, AY: 48,
+    frames: { idle: 4, walk: 6, attack: 5, hurt: 1 },
+    draw(S, p) {
+      const { action, t } = p;
+      const w = t * Math.PI * 2;
+      const flap = Math.sin(w * (action === 'walk' ? 2 : 1));
+      const hover = -5 - Math.abs(Math.sin(w)) * 4;
+      const swell = action === 'attack' ? 1 + Math.sin(t * Math.PI) * 0.32 : 1;
+      const body = [0, -18 + hover, 0];
+      // flapping bat wings behind back
+      for (const sz of [-1, 1]) {
+        const wy = -23 + hover - flap * 7;
+        S.shape([
+          [-2, -20 + hover, 3 * sz],
+          [-6, wy - 4, 15 * sz],
+          [-11, wy + 5, 13 * sz],
+          [-3, -15 + hover, 5 * sz]
+        ], M.impSkin, { bias: -2 });
+        S.limb([-2, -20 + hover, 3 * sz], [-6, wy - 4, 15 * sz], 1.1, 0.7, M.dark, { bias: -1.5 });
+      }
+      // barbed tail
+      S.limb([-4, -13 + hover, 0], [-12, -8 + hover + flap * 2, 0], 1.3, 0.8, M.impSkin, { bias: -1 });
+      S.gem([-13, -8 + hover + flap * 2, 0], 3.5, 2.2, M.magmaCore, { bias: -0.8 });
+      // hunched torso + pulsing unstable core belly
+      S.ball(body, 7.2 * swell, M.impSkin, { spec: true });
+      S.ball(V3(body, [3.2, 1.0, 0], 1), 4.8 * swell, M.magmaCore, { spec: true, bias: 1.5 });
+      // dangling legs
+      for (const sz of [-1, 1]) {
+        S.limb([0, -12 + hover, 3 * sz], [2, -4 + hover + flap * 1.5 * sz, 3.8 * sz], 1.8, 1.2, M.impSkin);
+      }
+      // horned head & wicked grin
+      const head = [3.5, -27 + hover, 0];
+      S.ball(head, 5.4, M.impSkin, { spec: true });
+      for (const sz of [-1, 1]) {
+        S.limb(V3(head, [-1, -3.5, 3 * sz], 1), V3(head, [-4, -10, 6.5 * sz], 1), 1.6, 0.6, M.dark, { bias: 1 });
+        S.px(V3(head, [4.2, -0.8, 2 * sz], 1), C.yellow, { w: 2, bias: 3 });
+      }
+      S.limb(V3(head, [4.2, 2.6, -2.2], 1), V3(head, [4.2, 2.6, 2.2], 1), 0.7, 0.7, M.magmaCore, { bias: 3 });
+      // clawed arms
+      for (const sz of [-1, 1]) {
+        S.limb([2, -20 + hover, 5.5 * sz], [8 + swell * 2, -16 + hover, 7.5 * sz], 1.7, 1.2, M.impSkin);
+      }
+    }
+  };
+
+  // Heavy tusked dire boar / armored charger beast
+  MOBS.dire_boar = {
+    W: 78, H: 54, AX: 39, AY: 48,
+    frames: { idle: 4, walk: 6, attack: 5, hurt: 1 },
+    draw(S, p) {
+      const { action, t } = p;
+      const moving = action === 'walk' || action === 'attack';
+      const w = t * Math.PI * 2;
+      const lunge = action === 'attack' ? Math.sin(t * Math.PI) * 6 : 0;
+      const bob = moving ? Math.abs(Math.sin(w)) * 1.6 : Math.sin(w) * 0.4;
+      // 4 sturdy hooves
+      const legs = [
+        [10 + lunge, 1, 5.2, 0],
+        [10 + lunge, -1, 5.2, Math.PI],
+        [-10 + lunge, 1, 5.0, Math.PI],
+        [-10 + lunge, -1, 5.0, 0]
+      ];
+      for (const [lx, sz, lz, ph] of legs) {
+        const stride = moving ? Math.sin(w + ph) * 5.2 : 0;
+        const lift = moving ? Math.max(0, -Math.cos(w + ph)) * 3.0 : 0;
+        const hip = [lx, -13 + bob, lz * sz];
+        const hoof = [lx + stride, -lift, lz * sz];
+        S.limb(hip, hoof, 2.8, 2.0, M.boarHide);
+        S.ball([hoof[0] + 0.8, hoof[1] - 1, hoof[2]], 2.1, M.dark, { sy: 0.7 });
+      }
+      // massive barrel body + armored spine ridge
+      S.limb([-12 + lunge, -15 + bob, 0], [11 + lunge, -16.5 + bob, 0], 9.2, 10.6, M.boarHide, { spec: true });
+      S.limb([-9 + lunge, -24 + bob, 0], [10 + lunge, -26 + bob, 0], 2.5, 3.0, M.armor, { bias: 1.5 });
+      // spiked ridge bristles along back
+      for (let i = -8; i <= 8; i += 4) {
+        S.gem([i + lunge, -28 + bob, 0], 3.8, 1.8, M.bone, { bias: 1.8 });
+      }
+      // lowered head, snout, glowing eyes, twin curved ivory tusks
+      const head = [16 + lunge, -15 + bob + (action === 'attack' ? 2.5 : 0), 0];
+      S.ball(head, 7.6, M.boarHide, { spec: true, bias: 1 });
+      S.ball(V3(head, [6.5, 1.8, 0], 1), 3.6, M.boarHide, { sy: 0.85, bias: 1.8 });
+      for (const sz of [-1, 1]) {
+        S.px(V3(head, [4.2, -1.8, 3.6 * sz], 1), C.red, { w: 2, bias: 3 });
+        // curved ivory tusks sweeping forward & up
+        const tBase = V3(head, [5.5, 2.2, 3.4 * sz], 1);
+        const tMid = V3(head, [11.0, 1.0, 4.6 * sz], 1);
+        const tTip = V3(head, [13.2, -4.5, 4.2 * sz], 1);
+        S.bone2(tBase, tMid, tTip, 1.7, 1.3, 0.5, M.bone, M.bone, { bias: 2.5 });
+        // ears
+        S.ball(V3(head, [-2, -5.5, 4.5 * sz], 1), 2.3, M.boarHide, { sy: 0.7, bias: 1.2 });
+      }
+    }
+  };
+
+  // Heavy plated vanguard knight with tower shield and halberd
+  MOBS.shield_knight = {
+    W: 72, H: 72, AX: 36, AY: 66,
+    frames: { idle: 4, walk: 6, attack: 5, hurt: 1 },
+    draw(S, p) {
+      const { action, t } = p;
+      const moving = action === 'walk';
+      const w = t * Math.PI * 2;
+      const bob = moving ? Math.abs(Math.cos(w)) * 1.2 : Math.sin(w) * 0.4;
+      const swing = moving ? Math.sin(w) : 0;
+      const slam = action === 'attack' ? Math.sin(t * Math.PI) : 0;
+      const lean = action === 'hurt' ? -3 : slam * 3;
+      const hipY = -17 + bob;
+      const feet = walkFeet(t, 4.5, 2.2, 4.2, moving);
+      for (const [i, foot] of feet.entries()) {
+        const hip = [0, hipY, i ? 3.8 : -3.8];
+        const knee = joint(hip, foot, 18, [1, 0, 0]);
+        S.bone2(hip, knee, [foot[0], foot[1] - 1.5, foot[2]], 3.2, 3.0, 2.8, M.armor);
+        S.ball([foot[0] + 1.5, foot[1] - 1.5, foot[2]], 3.2, M.steel, { sy: 0.65 });
+      }
+      // armored cuirass + red/gold tabard + heavy pauldrons
+      const chest = [lean, -31 + bob, 0];
+      S.limb([0, hipY, 0], chest, 7.2, 8.6, M.armor, { spec: true });
+      S.shape([[6.5 + lean, -31 + bob, -3.2], [6.5 + lean, -31 + bob, 3.2], [5.8, hipY + 5, 2.6], [5.8, hipY + 5, -2.6]], M.gold, { bias: 2 });
+      for (const sz of [-1, 1]) {
+        S.ball([lean, -32 + bob, 8.5 * sz], 4.6, M.steel, { spec: true, bias: 1.5 });
+      }
+      // horned greathelm + glowing visor slit
+      const head = [lean + 1, -41 + bob, 0];
+      S.ball(head, 6.4, M.armor, { spec: true, bias: 1.2 });
+      S.limb(V3(head, [5.6, -0.5, -3.2], 1), V3(head, [5.6, -0.5, 3.2], 1), 0.9, 0.9, M.iceCore, { bias: 3 });
+      for (const sz of [-1, 1]) {
+        S.limb(V3(head, [0, -4, 4.5 * sz], 1), V3(head, [-2, -11, 8.5 * sz], 1), 1.8, 0.7, M.gold, { bias: 2 });
+      }
+      // tower shield on far arm + halberd on near arm
+      const shHand = [7 + slam * 5, -25 + bob, -8.5];
+      const wpnHand = action === 'attack' ? [10 + slam * 4, -22 - (1 - slam) * 12 + bob, 8.5] : [4 - swing * 3, -22 + bob, 8.5];
+      for (const [sz, hand] of [[-1, shHand], [1, wpnHand]]) {
+        const sh = [lean, -30 + bob, 8.5 * sz];
+        const h2 = reach(sh, hand, 15);
+        const el = joint(sh, h2, 15, [-0.6, 0.4, 0.3 * sz]);
+        S.bone2(sh, el, h2, 2.6, 2.4, 2.2, M.armor);
+        if (sz < 0) {
+          // tall iron tower shield with gold trim
+          S.shape([
+            V3(h2, [3.5, -13, -5], 1),
+            V3(h2, [3.5, -13, 5], 1),
+            V3(h2, [4.0, 9, 4], 1),
+            V3(h2, [4.2, 14, 0], 1),
+            V3(h2, [4.0, 9, -4], 1)
+          ], M.armor, { spec: true, bias: 3 });
+          S.limb(V3(h2, [4.4, -10, 0], 1), V3(h2, [4.6, 10, 0], 1), 1.0, 1.0, M.gold, { bias: 3.4 });
+          S.limb(V3(h2, [4.4, -2, -3.5], 1), V3(h2, [4.4, -2, 3.5], 1), 1.0, 1.0, M.gold, { bias: 3.4 });
+        } else {
+          // heavy steel halberd
+          const ang = action === 'attack' ? lerp(-1.8, 0.6, slam) : -1.05 - swing * 0.15;
+          const dir = [Math.cos(ang), Math.sin(ang), 0];
+          const tip = V3(h2, dir, 22);
+          S.limb(V3(h2, dir, -8), tip, 1.2, 1.2, M.wood, { bias: 0.4 });
+          const perp = [-dir[1], dir[0], 0];
+          S.shape([
+            V3(tip, dir, -6),
+            V3(tip, dir, 4),
+            V3(V3(tip, dir, -1), perp, 7),
+            V3(V3(tip, dir, -5), perp, 5)
+          ], M.steel, { spec: true, bias: 0.9 });
+        }
+      }
+    }
+  };
   // Chibi proportions, as the heroes: the body (heights, limb lengths, hand targets) at
   // BODY_CB, the head and everything on it (hair, hats, beards, faces) at HEAD_CB
   const BODY_CB = 0.7, HEAD_CB = 1.45;
