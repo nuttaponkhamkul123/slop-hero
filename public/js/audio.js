@@ -921,6 +921,197 @@ class SoundFX {
     osc.start(t);
     osc.stop(t + 0.15);
   }
+
+  // ---- Rich Elemental Skill SFX Suite (Fire / Ice / Lightning / Void / Eclipse / Holy / Earth) ----
+  _ensureNoiseBuffer() {
+    if (this._sweepBuffer || !this.ctx) return this._sweepBuffer;
+    const len = Math.floor(this.ctx.sampleRate * 0.35);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this._sweepBuffer = buf;
+    return buf;
+  }
+
+  playElementSkill(element, shape) {
+    if (this.muted || !this._canStartVoice(2) || !this._canPlay('elem_' + element, 45)) return;
+    this.init();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const el = (element || 'physical').toLowerCase();
+
+    if (el === 'eclipse') {
+      // Metallic scythe ring + deep void gong + crimson shimmer
+      const gong = this.ctx.createOscillator(), gGain = this.ctx.createGain();
+      gong.type = 'sawtooth';
+      gong.frequency.setValueAtTime(145, t);
+      gong.frequency.exponentialRampToValueAtTime(42, t + 0.34);
+      const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(520, t);
+      gGain.gain.setValueAtTime(0.24, t); gGain.gain.exponentialRampToValueAtTime(0.004, t + 0.36);
+      gong.connect(lp); lp.connect(gGain); gGain.connect(this.dest);
+      this._trackVoice(gong, lp, gGain); gong.start(t); gong.stop(t + 0.38);
+
+      const ring = this.ctx.createOscillator(), rGain = this.ctx.createGain();
+      ring.type = 'triangle';
+      ring.frequency.setValueAtTime(1320, t); ring.frequency.exponentialRampToValueAtTime(540, t + 0.22);
+      rGain.gain.setValueAtTime(0.14, t); rGain.gain.exponentialRampToValueAtTime(0.003, t + 0.24);
+      ring.connect(rGain); rGain.connect(this.dest);
+      this._trackVoice(ring, rGain); ring.start(t); ring.stop(t + 0.25);
+      return;
+    }
+
+    if (el === 'fire') {
+      // Roaring low-pass flame whoosh + warm sub-bass boom
+      const nb = this._ensureNoiseBuffer();
+      if (nb) {
+        const ns = this.ctx.createBufferSource(); ns.buffer = nb;
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(680, t); bp.frequency.exponentialRampToValueAtTime(180, t + 0.30); bp.Q.value = 1.6;
+        const ng = this.ctx.createGain(); ng.gain.setValueAtTime(0.32, t); ng.gain.exponentialRampToValueAtTime(0.005, t + 0.32);
+        ns.connect(bp); bp.connect(ng); ng.connect(this.dest);
+        this._trackVoice(ns, bp, ng); ns.start(t);
+      }
+      const sub = this.ctx.createOscillator(), sg = this.ctx.createGain();
+      sub.type = 'sine'; sub.frequency.setValueAtTime(150, t); sub.frequency.exponentialRampToValueAtTime(38, t + 0.26);
+      sg.gain.setValueAtTime(0.26, t); sg.gain.exponentialRampToValueAtTime(0.004, t + 0.28);
+      sub.connect(sg); sg.connect(this.dest);
+      this._trackVoice(sub, sg); sub.start(t); sub.stop(t + 0.29);
+      return;
+    }
+
+    if (el === 'ice') {
+      // Crystalline dual-harmonic ice chime + brittle frost shatter
+      [1568, 2349].forEach((freq, idx) => {
+        const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = idx === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq, t + idx * 0.02);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.72, t + 0.26);
+        g.gain.setValueAtTime(0.14 - idx * 0.03, t + idx * 0.02);
+        g.gain.exponentialRampToValueAtTime(0.003, t + 0.28);
+        osc.connect(g); g.connect(this.dest);
+        this._trackVoice(osc, g); osc.start(t + idx * 0.02); osc.stop(t + 0.29);
+      });
+      return;
+    }
+
+    if (el === 'lightning' || el === 'storm') {
+      // High-voltage arc crack + punchy thunder drop
+      const nb = this._ensureNoiseBuffer();
+      if (nb) {
+        const ns = this.ctx.createBufferSource(); ns.buffer = nb;
+        const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(2400, t);
+        const ng = this.ctx.createGain(); ng.gain.setValueAtTime(0.30, t); ng.gain.exponentialRampToValueAtTime(0.004, t + 0.14);
+        ns.connect(hp); hp.connect(ng); ng.connect(this.dest);
+        this._trackVoice(ns, hp, ng); ns.start(t);
+      }
+      const sub = this.ctx.createOscillator(), sg = this.ctx.createGain();
+      sub.type = 'sawtooth'; sub.frequency.setValueAtTime(220, t); sub.frequency.exponentialRampToValueAtTime(48, t + 0.24);
+      const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 340;
+      sg.gain.setValueAtTime(0.22, t); sg.gain.exponentialRampToValueAtTime(0.004, t + 0.26);
+      sub.connect(lp); lp.connect(sg); sg.connect(this.dest);
+      this._trackVoice(sub, lp, sg); sub.start(t); sub.stop(t + 0.28);
+      return;
+    }
+
+    if (el === 'holy') {
+      // Radiant cathedral fifth chord swell
+      [523.25, 783.99, 1046.5].forEach((freq, i) => {
+        if (!this._canStartVoice(1)) return;
+        const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.002, t);
+        g.gain.linearRampToValueAtTime(0.11 - i * 0.02, t + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.002, t + 0.34);
+        osc.connect(g); g.connect(this.dest);
+        this._trackVoice(osc, g); osc.start(t); osc.stop(t + 0.36);
+      });
+      return;
+    }
+
+    if (el === 'dark' || el === 'void') {
+      // Reverse-envelope gravity suction -> deep sub bass drop
+      const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(95, t); osc.frequency.exponentialRampToValueAtTime(260, t + 0.11);
+      osc.frequency.exponentialRampToValueAtTime(36, t + 0.34);
+      const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(480, t);
+      g.gain.setValueAtTime(0.04, t); g.gain.linearRampToValueAtTime(0.24, t + 0.11); g.gain.exponentialRampToValueAtTime(0.003, t + 0.35);
+      osc.connect(lp); lp.connect(g); g.connect(this.dest);
+      this._trackVoice(osc, lp, g); osc.start(t); osc.stop(t + 0.36);
+      return;
+    }
+
+    if (el === 'earth' || el === 'venom') {
+      // Tectonic rumble crunch / caustic splash
+      const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(shape === 'nova' ? 190 : 120, t);
+      osc.frequency.exponentialRampToValueAtTime(34, t + 0.28);
+      g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.004, t + 0.30);
+      osc.connect(g); g.connect(this.dest);
+      this._trackVoice(osc, g); osc.start(t); osc.stop(t + 0.31);
+      return;
+    }
+
+    this.playSweepingEdge();
+  }
+
+  // Urgent warning tone when an Elite or Boss telegraphs an attack
+  playTelegraphWarning(isBoss) {
+    if (this.muted || !this._canStartVoice(1) || !this._canPlay('telegraph_warn', 180)) return;
+    this.init();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+    osc.type = isBoss ? 'sawtooth' : 'triangle';
+    const f0 = isBoss ? 310 : 580;
+    const f1 = isBoss ? 465 : 780;
+    osc.frequency.setValueAtTime(f0, t);
+    osc.frequency.setValueAtTime(f1, t + 0.07);
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400;
+    g.gain.setValueAtTime(isBoss ? 0.16 : 0.11, t);
+    g.gain.exponentialRampToValueAtTime(0.003, t + 0.22);
+    osc.connect(lp); lp.connect(g); g.connect(this.dest);
+    this._trackVoice(osc, lp, g); osc.start(t); osc.stop(t + 0.24);
+  }
+
+  // Dramatic armor-shatter boom when a Boss Stagger Bar breaks!
+  playBossStagger() {
+    if (this.muted || !this._canStartVoice(2) || !this._canPlay('boss_stagger', 300)) return;
+    this.init();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const boom = this.ctx.createOscillator(), bg = this.ctx.createGain();
+    boom.type = 'sine'; boom.frequency.setValueAtTime(170, t); boom.frequency.exponentialRampToValueAtTime(32, t + 0.42);
+    bg.gain.setValueAtTime(0.34, t); bg.gain.exponentialRampToValueAtTime(0.003, t + 0.45);
+    boom.connect(bg); bg.connect(this.dest);
+    this._trackVoice(boom, bg); boom.start(t); boom.stop(t + 0.46);
+
+    [880, 1318, 1760].forEach((f, idx) => {
+      if (!this._canStartVoice(1)) return;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(f, t + idx * 0.03);
+      g.gain.setValueAtTime(0.14, t + idx * 0.03); g.gain.exponentialRampToValueAtTime(0.002, t + 0.36);
+      o.connect(g); g.connect(this.dest);
+      this._trackVoice(o, g); o.start(t + idx * 0.03); o.stop(t + 0.38);
+    });
+  }
+
+  // Mystical harmonic chime when a Build-Defining Unique effect procs!
+  playUniqueProc() {
+    if (this.muted || !this._canStartVoice(2) || !this._canPlay('unique_proc', 140)) return;
+    this.init();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [659.25, 987.77, 1318.5].forEach((f, i) => {
+      if (!this._canStartVoice(1)) return;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f, t + i * 0.035);
+      g.gain.setValueAtTime(0.11, t + i * 0.035); g.gain.exponentialRampToValueAtTime(0.002, t + 0.28 + i * 0.035);
+      o.connect(g); g.connect(this.dest);
+      this._trackVoice(o, g); o.start(t + i * 0.035); o.stop(t + 0.30 + i * 0.035);
+    });
+  }
 }
 
 window.soundEngine = new SoundFX();
