@@ -203,6 +203,25 @@
       }
       body += `<div class="tip-flavour">${esc(item.desc)}</div>`;
       body += `<div class="tip-line" style="color: #94a3b8; font-size: 11px;"><span>Usage</span><i>Socket into ${forArmor ? 'armor, helmet, gloves, boots or capes' : 'weapons'} at Valka's Rune Forge</i></div>`;
+    } else if (item.type === 'support_gem') {
+      const cat = window.SupportGemsCatalog && window.SupportGemsCatalog.gems && window.SupportGemsCatalog.gems[item.gemId || item.id];
+      const col = (cat && cat.color) || item.color || '#c084fc';
+      const tier = (cat && cat.tier) ? cat.tier.toUpperCase() : 'SUPPORT';
+      body += `<div class="tip-sub" style="color:${col};">Support Gem · ${esc(tier)}</div>`;
+      if (cat && Array.isArray(cat.pros)) {
+        for (const p of cat.pros) body += `<div class="tip-line"><span style="color:#4ade80;">+ ${esc(p)}</span></div>`;
+      }
+      if (cat && Array.isArray(cat.cons)) {
+        for (const c of cat.cons) body += `<div class="tip-line"><span style="color:#f87171;">- ${esc(c)}</span></div>`;
+      }
+      if (cat && cat.desc) body += `<div class="tip-flavour">${esc(cat.desc)}</div>`;
+      else if (item.desc) body += `<div class="tip-flavour">${esc(item.desc)}</div>`;
+      body += `<div class="tip-line" style="color:#94a3b8; font-size:11px;"><span>Rule</span><i>Socket in Skills [K] · Max 1 per build · Free unsocket</i></div>`;
+    } else if (item.type === 'jeweller_orb') {
+      const isGreat = item.id === 'greater_jeweller_orb';
+      body += `<div class="tip-line" style="color:${isGreat ? '#f59e0b' : '#38bdf8'};"><span>Skill Socket Orb</span><b>${isGreat ? 'Unlocks Socket #3' : 'Unlocks Socket #2'}</b></div>`;
+      body += `<div class="tip-flavour">${esc(item.desc)}</div>`;
+      body += `<div class="tip-line" style="color:#94a3b8; font-size:11px;"><span>Usage</span><i>Open Skills [K] and click a locked socket</i></div>`;
     } else if (item.id === 'socket_expander') {
       body += `<div class="tip-line" style="color: #f59e0b;"><span>Titan Relic</span><b>Drill +1 Socket (Max 4)</b></div>`;
       body += `<div class="tip-flavour">${esc(item.desc)}</div>`;

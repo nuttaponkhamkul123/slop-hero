@@ -109,6 +109,8 @@ export class SpCardSystem {
         ...this.gs.spLoadout(player, card),
         runes: player.baseEquippedSkills.runes || { slot1: 'none', slot2: 'none', slot3: 'none', dash: 'none' }
       };
+      if (player.baseEquippedSkills.gemSockets) player.equippedSkills.gemSockets = player.baseEquippedSkills.gemSockets;
+      if (player.baseEquippedSkills.supportGems) player.equippedSkills.supportGems = player.baseEquippedSkills.supportGems;
       player.spTransformed = true;
     } else {
       if (player.baseEquippedSkills) player.equippedSkills = player.baseEquippedSkills;
