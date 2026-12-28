@@ -249,6 +249,7 @@
         </div>
       </div>
       ${body ? `<div class="tip-body">${body}</div>` : ''}
+      ${item.uniqueEffect ? `<div class="tip-unique-fx"><strong>✦ ${esc(item.uniqueEffect.name)}:</strong> ${esc(item.uniqueEffect.desc)}</div>` : ''}
       ${footer.length ? `<div class="tip-foot">${footer.join(' &middot; ')}</div>` : ''}`;
   }
 

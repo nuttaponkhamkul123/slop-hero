@@ -1146,6 +1146,26 @@
             </div>
             <span id="invCapacityText" class="inv-capacity">0 / 30</span>
           </div>
+          <div class="loot-filter-bar" id="lootFilterBar">
+            <label>Loot Labels:
+              <select id="lootHideSelect">
+                <option value="0">Show All</option>
+                <option value="1">Uncommon+</option>
+                <option value="2">Rare+</option>
+                <option value="3">Epic+</option>
+                <option value="4">Legendary+</option>
+              </select>
+            </label>
+            <label>Auto-Salvage:
+              <select id="lootAutoSalvageSelect">
+                <option value="0">Off</option>
+                <option value="1">Common → Gold</option>
+                <option value="2">Uncommon &amp; Below</option>
+                <option value="3">Rare &amp; Below</option>
+              </select>
+            </label>
+            <button type="button" class="inv-sort" id="btnPerfHudToggle" title="Toggle live FPS &amp; p99 frame-time HUD (F3)">FPS HUD (F3)</button>
+          </div>
           <div class="inventory-grid-compact" id="invItemsGrid"></div>
           <div class="inv-hint">Click gear to equip, potions to drink. Right-click to favorite (favorites can't be sold). Hover any item for details.</div>
         </section>
@@ -1705,12 +1725,13 @@
   <script src="js/pixelProps.js?v=3"></script>
   <script src="js/trails.js"></script>
   <script src="js/slashFx.js"></script>
-  <script src="js/renderer.js?v=8"></script>
+  <script src="js/renderer.js?v=10"></script>
   <script src="js/frostTemplarFx.js"></script>
   <script src="js/dragoonFx.js"></script>
   <script src="js/runeKnightFx.js"></script>
   <script src="js/gravelordFx.js"></script>
-  <script src="js/blenderVfxEngine.js?v=1"></script>
+  <script src="js/webglVfxLayer.js?v=1"></script>
+  <script src="js/blenderVfxEngine.js?v=2"></script>
   <script src="js/fpIsoFx.js"></script>
   <script src="js/firstPerson.js"></script>
   <script src="js/rift.js"></script>
@@ -1721,6 +1742,6 @@
   <script src="js/forgeFx.js"></script>
   <script src="js/loginUi.js"></script>
   <script src="js/ux.js"></script>
-  <script src="js/game.js?v=9"></script>
+  <script src="js/game.js?v=10"></script>
 </body>
 </html>

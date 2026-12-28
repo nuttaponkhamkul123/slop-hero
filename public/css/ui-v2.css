@@ -81,10 +81,78 @@
 .ks-count { font-family: var(--font-display); font-size: 20px; line-height: 1; color: var(--white); }
 .ks-bonus { font-size: 10px; color: var(--steel); letter-spacing: 0.4px; }
 .ks-bar { height: 5px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.3); overflow: hidden; }
-.ks-fill { height: 100%; width: 100%; background: #38bdf8; transition: width 0.08s linear; }
+.ks-fill { height: 100%; width: 100%; background: #38bdf8; transform-origin: left center; will-change: transform; }
 .killstreak-hud.ks-t2 .ks-fill { background: #fb923c; }
 .killstreak-hud.ks-t3 .ks-fill { background: #f43f5e; }
 .killstreak-hud.ks-t4 .ks-fill { background: #facc15; }
+
+/* ---------- Zero-Reflow GPU Cooldown Overlays & Live Perf HUD ---------- */
+.slot-cooldown-overlay, .m-cd-overlay {
+  height: 100% !important;
+  transform-origin: bottom center;
+  transform: scaleY(0);
+  will-change: transform;
+}
+#slopPerfHud {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9500;
+  pointer-events: none;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  background: rgba(8, 12, 22, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  color: #e2e8f0;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+#slopPerfHud.is-visible { display: flex; }
+#slopPerfHud .perf-fps { font-weight: 700; color: #4ade80; }
+#slopPerfHud .perf-fps.warn { color: #facc15; }
+#slopPerfHud .perf-fps.bad { color: #f87171; }
+#slopPerfHud .perf-gl { color: #38bdf8; font-weight: 700; }
+
+/* ---------- Smart Loot Filter Bar ---------- */
+.loot-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(250, 204, 21, 0.25);
+  border-radius: 4px;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+.loot-filter-bar label { display: inline-flex; align-items: center; gap: 5px; }
+.loot-filter-bar select {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.tip-unique-fx {
+  margin-top: 6px;
+  padding: 5px 7px;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.16), rgba(168, 85, 247, 0.12));
+  border-left: 2px solid #fbbf24;
+  color: #fde68a;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.tip-unique-fx strong { color: #fef08a; }
 
 .tip-foot { margin-top: 7px; padding-top: 5px; border-top: 2px dashed var(--night); color: var(--gold); font-size: 11px; }
 .tip-shift-hint { color: var(--cyan, #38bdf8); }

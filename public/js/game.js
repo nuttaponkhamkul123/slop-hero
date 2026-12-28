@@ -2398,38 +2398,77 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // SP card skills: pick a sound from the skill's shape and element
+  // SP card skills: rich elemental + shape SFX dispatch
   function playSpSkillSound(fx) {
     const se = window.soundEngine;
-    // variant warrior signature shapes
-    const VARIANT = {
-      fault: 'playEarthshaker', spear: 'playShuriken', jump: 'playBlink', wall: 'playFireball', rune: 'playTargetLock',
-      invoke: 'playExplosion', ricochet: 'playShuriken', phantom: 'playShadowDash', hurl: 'playEarthshaker',
-      banner: 'playShield', rally: 'playBladeCharge', boomerang: 'playSweepingEdge', firebird: 'playFireball', sacrifice: 'playExplosion'
-    };
-    if (VARIANT[fx.shape] && se[VARIANT[fx.shape]]) return se[VARIANT[fx.shape]]();
+    if (!se) return;
+    if (fx.cardId === 'sp_eclipse_reaper') return se.playElementSkill('eclipse', fx.shape);
+    if (fx.element && se.playElementSkill) {
+      se.playElementSkill(fx.element, fx.shape);
+      return;
+    }
     if (fx.shape === 'aura') return fx.off ? se.playSkillWhoosh() : se.playBerserk();
-    if (fx.skillId === 'wpn_riftwalker_edge') { se.playBlink(); return se.playExplosion(); }
+    if (fx.skillId === 'wpn_riftwalker_edge') { se.playBlink(); return se.playElementSkill('void', 'blink'); }
     if (fx.shape === 'blink') return se.playBlink();
     if (fx.shape === 'dash') return se.playBladeCharge();
     if (fx.shape === 'pull') return se.playSingularity();
     if (fx.shape === 'buff') return se.playShield();
-    if (fx.element === 'lightning') return se.playThunder();
-    if (fx.element === 'ice') return se.playFrostNova();
-    if (fx.element === 'earth') return se.playToxicBomb();
-    if (fx.shape === 'volley' || fx.shape === 'chain') return se.playFanOfKnives();
-    if (fx.element === 'fire' || fx.shape === 'blast' || fx.shape === 'rain') return se.playExplosion();
-    if (fx.shape === 'nova' || fx.shape === 'pulse') return se.playEarthshaker();
-    return se.playSkillWhoosh();
+    return se.playElementSkill('physical', fx.shape);
   }
 
-  // Boss attack telegraphs (server/bossMechanics.ts): paint the danger zone, boom when it lands
+  // Boss & Elite attack telegraphs: crisp warning chime + impact boom when it lands
   socket.on('boss_telegraph', (t) => {
     if (!renderer) return;
     renderer.addBossTelegraph(t);
-    if (!t.quiet) setTimeout(() => { if (window.soundEngine) window.soundEngine.playExplosion(); }, t.delay || 1000);
+    if (!t.quiet && window.soundEngine) {
+      if (window.soundEngine.playTelegraphWarning) window.soundEngine.playTelegraphWarning(!!t.isBoss);
+      setTimeout(() => { if (window.soundEngine) window.soundEngine.playExplosion(); }, t.delay || 1000);
+    }
   });
   socket.on('boss_telegraph_cancel', (d) => { if (renderer && d) renderer.cancelBossTelegraphs(d.bossId); });
+  socket.on('boss_stagger', () => {
+    if (window.soundEngine && window.soundEngine.playBossStagger) window.soundEngine.playBossStagger();
+    if (renderer && renderer.triggerScreenShake) renderer.triggerScreenShake(12, 0.30);
+  });
+  socket.on('unique_proc', () => {
+    if (window.soundEngine && window.soundEngine.playUniqueProc) window.soundEngine.playUniqueProc();
+  });
+
+  // ---- Smart Loot Filter & Auto-Salvage Persistence ----
+  window.slopLootHideBelow = 0;
+  let _autoSalvageBelow = 0;
+  try {
+    window.slopLootHideBelow = Math.max(0, Math.min(4, parseInt(localStorage.getItem('slop_loot_hide') || '0', 10) || 0));
+    _autoSalvageBelow = Math.max(0, Math.min(3, parseInt(localStorage.getItem('slop_auto_salvage') || '0', 10) || 0));
+  } catch (_) {}
+  function syncLootFilterToServer() {
+    if (socket && socket.connected) {
+      socket.emit('set_loot_filter', { autoSalvageBelow: _autoSalvageBelow });
+    }
+  }
+  const _lootHideEl = document.getElementById('lootHideSelect');
+  const _lootSalvEl = document.getElementById('lootAutoSalvageSelect');
+  const _perfBtnEl = document.getElementById('btnPerfHudToggle');
+  if (_lootHideEl) {
+    _lootHideEl.value = String(window.slopLootHideBelow);
+    _lootHideEl.addEventListener('change', () => {
+      window.slopLootHideBelow = Math.max(0, Math.min(4, parseInt(_lootHideEl.value, 10) || 0));
+      try { localStorage.setItem('slop_loot_hide', String(window.slopLootHideBelow)); } catch (_) {}
+    });
+  }
+  if (_lootSalvEl) {
+    _lootSalvEl.value = String(_autoSalvageBelow);
+    _lootSalvEl.addEventListener('change', () => {
+      _autoSalvageBelow = Math.max(0, Math.min(3, parseInt(_lootSalvEl.value, 10) || 0));
+      try { localStorage.setItem('slop_auto_salvage', String(_autoSalvageBelow)); } catch (_) {}
+      syncLootFilterToServer();
+    });
+  }
+  if (_perfBtnEl) {
+    _perfBtnEl.addEventListener('click', () => { if (window.toggleSlopPerfHud) window.toggleSlopPerfHud(); });
+  }
+  socket.on('connect', syncLootFilterToServer);
+  socket.on('init_game', syncLootFilterToServer);
 
   socket.on('skill_fx', (fx) => {
     if (renderer) renderer.addSkillEffect(fx);
@@ -8852,11 +8891,65 @@ document.addEventListener('DOMContentLoaded', () => {
   // Prevent DOM layout thrashing by caching height percentage
   function setElementHeightPct(el, pct) {
     if (!el) return;
-    const rounded = Math.round(pct * 10) / 10;
+    // GPU-composited scaleY avoids CSS Layout/Reflow every frame during skill cooldowns!
+    const rounded = Math.round(Math.max(0, Math.min(100, pct)) * 10) / 10;
     if (el._lastPct !== rounded) {
       el._lastPct = rounded;
-      el.style.height = `${rounded}%`;
+      el.style.transform = `scaleY(${(rounded * 0.01).toFixed(3)})`;
     }
+  }
+
+  // ---- Live FPS / Frame-Time p99 Performance HUD (Toggle with F3) ----
+  const _perfSamples = new Float32Array(120);
+  let _perfIdx = 0, _perfCount = 0, _perfLastPaint = 0, _perfHudEl = null, _perfVisible = false;
+  try { _perfVisible = localStorage.getItem('slop_perf_hud') === '1'; } catch (_) {}
+  function ensurePerfHud() {
+    if (_perfHudEl || typeof document === 'undefined') return _perfHudEl;
+    const el = document.createElement('div');
+    el.id = 'slopPerfHud';
+    if (_perfVisible) el.classList.add('is-visible');
+    el.innerHTML = '<span class="perf-fps">60 FPS</span><span class="perf-avg">avg 16.6ms</span><span class="perf-p99">p99 16.6ms</span><span class="perf-gl">GL2</span>';
+    document.body.appendChild(el);
+    _perfHudEl = el;
+    return el;
+  }
+  window.toggleSlopPerfHud = function () {
+    _perfVisible = !_perfVisible;
+    try { localStorage.setItem('slop_perf_hud', _perfVisible ? '1' : '0'); } catch (_) {}
+    const el = ensurePerfHud();
+    if (el) el.classList.toggle('is-visible', _perfVisible);
+  };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'F3') { e.preventDefault(); window.toggleSlopPerfHud(); }
+  });
+  function updatePerfHud(now, dtSec) {
+    const ms = Math.max(0.1, Math.min(250, dtSec * 1000));
+    _perfSamples[_perfIdx] = ms;
+    _perfIdx = (_perfIdx + 1) % _perfSamples.length;
+    if (_perfCount < _perfSamples.length) _perfCount++;
+    if (!_perfVisible || now - _perfLastPaint < 250 || _perfCount < 4) return;
+    _perfLastPaint = now;
+    const el = ensurePerfHud();
+    if (!el) return;
+    let sum = 0;
+    const sorted = [];
+    for (let i = 0; i < _perfCount; i++) { sum += _perfSamples[i]; sorted.push(_perfSamples[i]); }
+    sorted.sort((a, b) => a - b);
+    const avg = sum / _perfCount;
+    const p99 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.98))];
+    const fps = Math.round(1000 / Math.max(1, avg));
+    const glOn = !!(window.BlenderVfxEngine && window.BlenderVfxEngine.getGlLayer && window.BlenderVfxEngine.getGlLayer());
+    const fpsEl = el.querySelector('.perf-fps');
+    if (fpsEl) {
+      fpsEl.textContent = fps + ' FPS';
+      fpsEl.className = 'perf-fps' + (fps < 42 ? ' bad' : (fps < 55 ? ' warn' : ''));
+    }
+    const avgEl = el.querySelector('.perf-avg');
+    if (avgEl) avgEl.textContent = 'avg ' + avg.toFixed(1) + 'ms';
+    const p99El = el.querySelector('.perf-p99');
+    if (p99El) p99El.textContent = 'p99 ' + p99.toFixed(1) + 'ms';
+    const glEl = el.querySelector('.perf-gl');
+    if (glEl) glEl.textContent = glOn ? 'WebGL2' : '2D';
   }
 
   // Cached state for hot-loop aura toggle & contextual prompt throttling
@@ -8888,6 +8981,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const dt = Math.min(0.1, (currentTime - lastFrameTime) / 1000);
     lastFrameTime = currentTime;
+    updatePerfHud(currentTime, dt);
     trackFrameRate(currentTime);
     updateAimFacing(currentTime);
     updateAutoPotion(currentTime);
@@ -8898,7 +8992,8 @@ document.addEventListener('DOMContentLoaded', () => {
         _ksVisible = false;
         _ksActive = 0;
       } else if (_ksFill) {
-        setWidth(_ksFill, Math.max(0, Math.min(100, (rem / _ksDuration) * 100)));
+        const ksScale = Math.max(0, Math.min(1, rem / _ksDuration));
+        _ksFill.style.transform = `scaleX(${ksScale.toFixed(3)})`;
       }
     }
 
