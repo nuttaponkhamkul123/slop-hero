@@ -8,6 +8,8 @@ import { calculateElementalMultiplier } from '../elements';
 import * as SP from '../spCards';
 import { SKILL_DAMAGE_SCALE } from '../config/constants';
 import type { Mob, Player } from '../entities/types';
+import { onPerfectDodgeUnique, onPlayerLowHpUnique } from '../uniqueEffects';
+import { tickBossPhases, tickTrainingDummy } from '../bossStagger';
 
 export class MobAISystem {
   constructor(private readonly gs: GameServer) {}
@@ -42,6 +44,11 @@ export class MobAISystem {
     };
 
     for (const mob of mobsMap.values()) {
+      // Town Training Dummy stays stationary and updates its idle DPS timer
+      if ((mob as any).isTrainingDummy) {
+        tickTrainingDummy(mob);
+        continue;
+      }
       if (mob.state === 'dead') {
         if (zone === 'dungeon' || (mob.id && mob.id.startsWith('dungeon_'))) {
           // Dungeon mobs NEVER respawn during an active run! Must leave and re-enter.
@@ -221,6 +228,11 @@ export class MobAISystem {
           continue;
         }
 
+        // Multi-Phase Boss Arena Mechanics (Phase 2 Safe Ring + Phase 3 Cataclysm Meteors)
+        if (mob.isBoss && (this.gs as any).tickInterval) {
+          tickBossPhases(this.gs, mob, zone, dt, zonePlayers, instanceId);
+        }
+
         // Reactive mob & Elite archetypes (charger / bomber / caster) derived deterministically from mob.id
         // Uses boss_telegraph danger zones so players actively dodge & trigger Perfect Dodge!
         if (!mob.mechanics && !mob.isBoss && !mob.isMiniboss && !mob.riftMob) {
@@ -396,6 +408,7 @@ export class MobAISystem {
       if (pSock) pSock.emit('player_updated', targetPlayer);
       this.gs.emitZone(zone, 'floating_text', { x: targetPlayer.x, y: targetPlayer.y - 1.1, text: '⚡ PERFECT DODGE! (+1.75x CRIT)', color: '#67e8f9', size: 19, crit: true });
       this.gs.emitZone(zone, 'combo_burst', { x: targetPlayer.x, y: targetPlayer.y, kind: 'overload', color: '#67e8f9', r: 2.2 });
+      onPerfectDodgeUnique(this.gs, targetPlayer);
       return;
     }
 
@@ -471,7 +484,10 @@ export class MobAISystem {
     damageDealt = this.gs.absorbIncomingDamage(targetPlayer, damageDealt, zone);
 
     targetPlayer.hp -= damageDealt;
-    if (damageDealt > 0) this.gs.checkSecondWind(targetPlayer, zone);
+    if (damageDealt > 0) {
+      this.gs.checkSecondWind(targetPlayer, zone);
+      onPlayerLowHpUnique(this.gs, targetPlayer);
+    }
     if (targetPlayer.undyingTimer > 0 && targetPlayer.hp < 1) {
       targetPlayer.hp = 1;
       this.gs.emitZone(zone, 'floating_text', { x: targetPlayer.x, y: targetPlayer.y - 1.0, text: '💀 UNDYING RAGE!', color: '#c084fc', size: 18 });

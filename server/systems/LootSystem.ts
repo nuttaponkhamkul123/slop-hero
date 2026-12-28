@@ -49,6 +49,18 @@ export class LootSystem {
       // Collectible Relic / Equipment / Consumables
       const def = entry.customItemData || ITEMS[entry.itemId];
       if (def) {
+        // Smart Auto-Salvage: convert low-rarity gear directly into Gold (never salvages Chase Uniques!)
+        const filterCfg = this.gs.playerLootFilterMap && this.gs.playerLootFilterMap.get(player.id);
+        if (filterCfg && filterCfg.autoSalvageBelow > 0 && def.type === 'equipment' && !def.uniqueEffect) {
+          const rankMap: Record<string, number> = { common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythic: 6 };
+          const rank = rankMap[String(def.rarity || 'common').toLowerCase()] || 1;
+          if (rank <= filterCfg.autoSalvageBelow) {
+            const salvageGold = Math.max(10, Math.round((def.level || player.level || 1) * 4 * rank + 8));
+            player.gold += salvageGold;
+            text(`+${salvageGold}g ♻ Salvaged (${def.name})`, '#fbbf24');
+            return;
+          }
+        }
         const n = entry.amount || 1;
         const existing = player.inventory.items.find((i: any) => i.id === def.id && !def.custom);
         if (existing && def.type !== 'equipment') {
@@ -61,7 +73,7 @@ export class LootSystem {
           }
           player.inventory.items.push(ItemFactory.stack(def, def.type === 'equipment' ? 1 : n));
         }
-        text(`+${def.name}`, def.rarity === 'legendary' ? '#f59e0b' : def.rarity === 'epic' ? '#a855f7' : def.rarity === 'rare' ? '#38bdf8' : '#4ade80');
+        text(`+${def.name}`, def.uniqueEffect ? '#fef08a' : def.rarity === 'legendary' ? '#f59e0b' : def.rarity === 'epic' ? '#a855f7' : def.rarity === 'rare' ? '#38bdf8' : '#4ade80');
       }
     }
   }

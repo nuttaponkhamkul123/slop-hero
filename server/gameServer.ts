@@ -1,6 +1,7 @@
 import { calculateElementalMultiplier, ELEMENTS, ELEMENT_INFO } from './elements';
 import { MAP_WIDTH, MAP_HEIGHT, TILES, generateMap, generateFrostfellMap } from './mapData';
 import * as DF from './dungeonFeatures';
+import { createTownTrainingDummy, getBossStaggerSnap } from './bossStagger';
 import * as WINGS from './wingSkins';
 import { hitsWall } from './townHouses';
 import { generateProceduralDungeon, rollDungeonLoot, DIFFICULTIES, AFFIX_POOL, DUNGEON_FLOORS, DUNGEON_TILES, BLOCKING_FEATURES, DUNGEON_HAZARDS } from './dungeonGenerator';
@@ -212,6 +213,7 @@ class GameServer {
   dungeon: any;
   players: Map<string, Player>;
   townMobs: Map<string, Mob>;
+  playerLootFilterMap: Map<string, { autoSalvageBelow: number }>;
   frostfellMobs: Map<string, any>;
   dungeonMobs: Map<string, any>;
   townGroundItems: Map<string, any>;
@@ -251,6 +253,7 @@ class GameServer {
 
     this.players = new Map<any, any>();
     this.townMobs = new Map<any, any>();
+    this.playerLootFilterMap = new Map();
     this.frostfellMobs = frostfell.mobs;
     this.dungeonMobs = new Map<any, any>();
 
@@ -1802,8 +1805,17 @@ class GameServer {
     }
   }
 
+  handleSetLootFilter(socketId: string, data: any) {
+    const autoSalvageBelow = Math.max(0, Math.min(3, Math.floor(Number(data && data.autoSalvageBelow) || 0)));
+    this.playerLootFilterMap.set(socketId, { autoSalvageBelow });
+  }
+
   // Authoritative Game Loop
   startGameLoop() {
+    // Spawn interactive Town DPS Training Dummy on live server startup (keeps unit tests clean)
+    if (!this.townMobs.has('town_training_dummy')) {
+      this.townMobs.set('town_training_dummy', createTownTrainingDummy());
+    }
     const dt = 1 / this.TICK_RATE;
     const perfOn = !!process.env.PERF;
     const budgetMs = 1000 / this.TICK_RATE;
@@ -3119,19 +3131,36 @@ class GameServer {
       }
     }
 
-    const snapMob = (m: any) => ({
-      id: m.id, type: m.type, name: m.name, level: m.level, x: round2(m.x), y: round2(m.y),
-      facing: m.facing, hp: Math.round(m.hp), maxHp: m.maxHp, state: m.state, isBoss: m.isBoss, isMiniboss: !!m.isMiniboss,
-      buffs: m.buffs || [], isCommander: !!m.isCommander, auraRadius: m.auraRadius || 0, hasCommanderBuff: !!m.hasCommanderBuff,
-      shield: m.shield > 0 ? Math.round(m.shield) : 0, role: m.role || undefined, elite: m.isElite || undefined,
-      element: m.element || 'neutral', elementResist: m.elementResist || {},
-      hue: m.hue || 0, scale: m.scale || 1,
-      frozen: m.frozenTimer > 0 ? (m.frozenKind === 'time' ? 2 : 1) : 0, scorch: m.scorchStacks || 0, frost: m.frostStacks || 0
-    });
+    const snapMob = (m: any) => {
+      const stag = m.isBoss ? getBossStaggerSnap(m) : null;
+      return {
+        id: m.id, type: m.type, name: m.name, level: m.level, x: round2(m.x), y: round2(m.y),
+        facing: m.facing, hp: Math.round(m.hp), maxHp: m.maxHp, state: m.state, isBoss: m.isBoss, isMiniboss: !!m.isMiniboss,
+        isTrainingDummy: !!m.isTrainingDummy || undefined,
+        stagger: stag ? stag.stagger : undefined,
+        maxStagger: stag ? stag.maxStagger : undefined,
+        staggered: stag && stag.staggered ? true : undefined,
+        bossPhase: stag ? stag.bossPhase : undefined,
+        buffs: m.buffs || [], isCommander: !!m.isCommander, auraRadius: m.auraRadius || 0, hasCommanderBuff: !!m.hasCommanderBuff,
+        shield: m.shield > 0 ? Math.round(m.shield) : 0, role: m.role || undefined, elite: m.isElite || undefined,
+        element: m.element || 'neutral', elementResist: m.elementResist || {},
+        hue: m.hue || 0, scale: m.scale || 1,
+        frozen: m.frozenTimer > 0 ? (m.frozenKind === 'time' ? 2 : 1) : 0, scorch: m.scorchStacks || 0, frost: m.frostStacks || 0
+      };
+    };
     // Moving parts only; defaults (no buffs, not a commander) are left out
     const snapMobDelta = (m: any) => {
       const d: any = { id: m.id, x: round2(m.x), y: round2(m.y), facing: m.facing, hp: Math.round(m.hp), maxHp: m.maxHp, state: m.state,
         frozen: m.frozenTimer > 0 ? (m.frozenKind === 'time' ? 2 : 1) : 0, scorch: m.scorchStacks || 0, frost: m.frostStacks || 0 };
+      if (m.isTrainingDummy) d.name = m.name;
+      if (m.isBoss) {
+        const stag = getBossStaggerSnap(m);
+        if (stag) {
+          d.stagger = stag.stagger; d.maxStagger = stag.maxStagger;
+          if (stag.staggered) d.staggered = true;
+          d.bossPhase = stag.bossPhase;
+        }
+      }
       if (m.buffs && m.buffs.length) d.buffs = m.buffs;
       if (m.isCommander) { d.isCommander = true; d.auraRadius = m.auraRadius || 0; }
       if (m.isMiniboss) d.isMiniboss = true;
@@ -3140,7 +3169,7 @@ class GameServer {
       return d;
     };
     const mobDeltaSig = (d: any) =>
-      `${d.x}|${d.y}|${d.facing}|${d.hp}|${d.maxHp}|${d.state}|${d.frozen}|${d.scorch}|${d.frost}|${d.shield}|${d.isCommander ? d.auraRadius : ''}|${d.isMiniboss ? 1 : 0}|${d.hasCommanderBuff ? 1 : 0}|${d.buffs ? d.buffs.join(',') : ''}`;
+      `${d.x}|${d.y}|${d.facing}|${d.hp}|${d.maxHp}|${d.state}|${d.frozen}|${d.scorch}|${d.frost}|${d.shield}|${d.name || ''}|${d.stagger || 0}|${d.staggered ? 1 : 0}|${d.bossPhase || 0}|${d.isCommander ? d.auraRadius : ''}|${d.isMiniboss ? 1 : 0}|${d.hasCommanderBuff ? 1 : 0}|${d.buffs ? d.buffs.join(',') : ''}`;
 
     const townMobsArr = (playersByZone.has('town') && this.townMobs.size > 0)
       ? Array.from(this.townMobs.values()).map(snapMob)

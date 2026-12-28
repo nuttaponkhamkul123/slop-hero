@@ -454,6 +454,10 @@ io.on('connection', (socket: Socket) => {
     gameServer.handleSetPotionSlot(socket.id, data);
   });
 
+  socket.on('set_loot_filter', (data: any) => {
+    gameServer.handleSetLootFilter(socket.id, data);
+  });
+
   socket.on('disconnect', () => {
     console.log(`[Socket Disconnected] ID: ${socket.id}`);
     gameServer.removePlayer(socket.id);

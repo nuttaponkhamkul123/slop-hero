@@ -6,6 +6,7 @@ import { SP_SHAPE_HANDLERS, nextSpObjId } from '../skills/spShapeHandlers';
 import * as SP from '../spCards';
 import { SCORCH_MAX, SCORCH_SECONDS, FROST_TO_FREEZE, FROST_SECONDS, FREEZE_SECONDS, BOSS_FREEZE_SECONDS, CONDUCT_MAX, CONDUCT_SECONDS, CONDUCT_FORK_RANGE, CONDUCT_FORK_MAX, CONDUCT_FORK_SHARE, VOID_SOUL_MAX, VOID_SOUL_SECONDS, VOID_SOUL_BONUS, ECHO_DAMAGE, FRACTURE_MAX, FRACTURE_SECONDS, FRACTURE_STUN, HEAT_MAX, OVERHEAT_SECONDS, OVERHEAT_BONUS, RUNE_MAX, RUNE_POLL, RUNE_ARM_MS, RUNE_TRIGGER_R, COMBO_MAX, COMBO_SECONDS, COMBO_BONUS, DG_ROD_MAX, DG_ROD_SECONDS, DG_ROD_EVERY, DG_ROD_R, DG_ROD_MULT, DG_FENCE_RANGE, DG_FENCE_W, DG_FENCE_MULT, DG_OVERLOAD_R, DG_ARC_RANGE } from '../config/constants';
 import type { Player, Mob } from '../entities/types';
+import { onSkillCastUnique } from '../uniqueEffects';
 
 export class SpSkillSystem {
   constructor(private readonly gs: GameServer) {}
@@ -18,9 +19,21 @@ export class SpSkillSystem {
     // a Nightblade shadow casts from where it stands
     const px = ctx.origin ? ctx.origin.x : player.x, py = ctx.origin ? ctx.origin.y : player.y;
     const fxBase = { type: 'sp_skill', shape: skill.spShape, element: skill.element, color: skill.color, cardId: skill.cardId, rune: runeId, skillId: skill.id, name: skill.name };
-    const emit = (data: any, first: any) => this.gs.emitZone(zone, 'skill_fx', first && !isEcho && !isShadow && !ctx.quiet
-      ? { ...fxBase, ...data, skillSlot: slot, cooldown, playerId: player.id }
-      : { ...fxBase, ...data });
+    const emit = (data: any, first: any) => {
+      this.gs.emitZone(zone, 'skill_fx', first && !isEcho && !isShadow && !ctx.quiet
+        ? { ...fxBase, ...data, skillSlot: slot, cooldown, playerId: player.id }
+        : { ...fxBase, ...data });
+      if (first && !isEcho && !isShadow && !ctx.quiet) {
+        onSkillCastUnique(this.gs, player, {
+          x: data.x !== undefined ? data.x : px,
+          y: data.y !== undefined ? data.y : py,
+          radius: data.radius || skill.radius || 3.2,
+          shape: skill.spShape,
+          cardId: skill.cardId,
+          element: skill.element
+        });
+      }
+    };
     const alive = () => {
       const out: Mob[] = [];
       for (const m of mobsMap.values()) {

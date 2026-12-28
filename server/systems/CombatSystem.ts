@@ -16,6 +16,8 @@ import { SKILL_DAMAGE_SCALE, SWEEP_EXTRA_REACH, ATTACK_GRACE_S, SWEEP_ARC_DEG, F
 import { ItemFactory } from '../entities/item';
 import { createProjectile } from '../entities/world';
 import type { Mob, Player } from '../entities/types';
+import { rollUniqueEffectForGear, onComboFinisherUnique, onCritHitUnique, onMobKillUnique } from '../uniqueEffects';
+import { addBossStagger, clearBossState, getBossBreakMult, recordTrainingDummyHit } from '../bossStagger';
 
 export class CombatSystem {
   private comboMap = new Map<string, { n: number; until: number }>();
@@ -118,6 +120,14 @@ export class CombatSystem {
       this.gs.applyDamageToMob(player, mob, dmg, crit);
       meleeDealt += Math.max(0, before - Math.max(0, mob.hp));
       if (hits.length < 12) hits.push({ x: Math.round(mob.x * 100) / 100, y: Math.round(mob.y * 100) / 100, crit: !!crit });
+      // Boss stagger bonus + Chase Unique proc on 3rd Combo Finisher & Counter-Surge!
+      if (mob.isBoss) {
+        if (hasCounterSurge) addBossStagger(this.gs, mob, player, 42);
+        else if (isComboFinisher) addBossStagger(this.gs, mob, player, 28);
+      }
+      if (isComboFinisher && mob.state !== 'dead') {
+        onComboFinisherUnique(this.gs, player, mob);
+      }
     };
 
     let hasSweepTriggered = false;
@@ -453,6 +463,12 @@ export class CombatSystem {
     const mobDef = (mob.def || 0) + (mob.hasCommanderBuff ? 8 : 0);
     let damage = isDeflected ? 1 : Math.max(1, Math.round(rawDamage * MOB_DEF_K / (MOB_DEF_K + mobDef)));
 
+    // Staggered Bosses take 1.65x Break Damage!
+    if (mob.isBoss && !isDeflected) {
+      const breakMult = getBossBreakMult(mob);
+      if (breakMult > 1) damage = Math.round(damage * breakMult);
+    }
+
     // Fortified affix absorbs 30% damage
     if (mob.buffs && mob.buffs.includes('fortified')) {
       damage = Math.max(1, Math.round(damage * 0.7));
@@ -615,7 +631,28 @@ export class CombatSystem {
       }
     }
 
+    // Town DPS Training Dummy: record live DPS, display floating number, keep immortal!
+    if ((mob as any).isTrainingDummy) {
+      recordTrainingDummyHit(mob, damage);
+      this.gs.emitZone('town', 'floating_text', {
+        x: mob.x,
+        y: mob.y - 0.7,
+        text: isCritical ? `${damage}` : `${damage}`,
+        color: isCritical ? '#ff3366' : '#ffea00',
+        size: isCritical ? 24 : 18,
+        crit: !!isCritical
+      });
+      if (player && isCritical && !isEcho) onCritHitUnique(this.gs, player, mob);
+      return;
+    }
+
+    // Build Boss Stagger Gauge on every live hit
+    if (mob.isBoss && player && !isDeflected && damage > 0 && (this.gs as any).tickInterval) {
+      addBossStagger(this.gs, mob, player, isCritical ? 18 : 9);
+    }
+
     if (player && player.set4 && !isDeflected) this.gs.applySetOnHit(player, mob, damage);
+    if (player && isCritical && !isDeflected && !isEcho) onCritHitUnique(this.gs, player, mob);
 
     if (player && player.spTransformed && !isEcho && !isDeflected && damage > 0) this.gs.gainUltCharge(player, ULT_GAIN_HIT);
     if (mob.hp <= 0) {
@@ -627,7 +664,9 @@ export class CombatSystem {
   }
 
   handleMobDeath(mob: Mob, killerPlayer: Player) {
+    if (mob.isBoss) clearBossState(mob.id);
     if (killerPlayer && killerPlayer.spTransformed) this.gs.passiveOnKill(killerPlayer, mob);
+    if (killerPlayer) onMobKillUnique(this.gs, killerPlayer, mob);
     // Field raid bosses are paid out by participation rank, not ground loot:
     // give everyone their bounty, broadcast the kill, and let the schedule reset.
     if (mob.isRaidBoss) {
@@ -847,6 +886,10 @@ export class CombatSystem {
         if (reforge) {
           gear = applySkyblockReforge(gear, reforge);
         }
+        if ((this.gs as any).tickInterval) {
+          const ufx = rollUniqueEffectForGear(gear, true);
+          if (ufx) gear = { ...gear, uniqueEffect: ufx };
+        }
         this.gs.spawnGroundItem(zone, 'item', gear.id, mob.x + (Math.random() - 0.5) * 1.2, mob.y + (Math.random() - 0.5) * 1.2, 1, gear, instId);
         if (killerPlayer) {
           this.gs.broadcastSystemMessage(`👑 Boss Loot! [${mob.name}] dropped [${gear.name}] (${gear.rarity ? gear.rarity.toUpperCase() : 'RARE'})!`);
@@ -871,6 +914,10 @@ export class CombatSystem {
         if (Math.random() < 0.25) {
           const reforge = rollSkyblockReforge(gear);
           if (reforge) gear = applySkyblockReforge(gear, reforge);
+        }
+        if ((this.gs as any).tickInterval) {
+          const ufx = rollUniqueEffectForGear(gear, false);
+          if (ufx) gear = { ...gear, uniqueEffect: ufx };
         }
         this.gs.spawnGroundItem(zone, 'item', gear.id, mob.x + (Math.random() - 0.5) * 0.8, mob.y + (Math.random() - 0.5) * 0.8, 1, gear, instId);
       }
