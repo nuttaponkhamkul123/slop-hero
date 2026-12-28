@@ -21,6 +21,16 @@ const DEFAULT_ADMINS = (process.env.ADMIN_USERNAMES || 'admin,test')
   .map(s => s.trim().toLowerCase())
   .filter(Boolean);
 
+export interface CharacterEquipmentPreview {
+  id: string;
+  name?: string;
+  icon?: string;
+  rarity?: string;
+  upgradeLevel?: number;
+  element?: string;
+  slot?: string;
+}
+
 export interface CharacterSummary {
   slot: number;
   name: string;
@@ -28,6 +38,9 @@ export interface CharacterSummary {
   level: number;
   jobLevel: number;
   gold: number;
+  zone?: string;
+  wingStyle?: string;
+  equipment?: Record<string, CharacterEquipmentPreview>;
   savedAt: number | null;
 }
 
@@ -184,15 +197,37 @@ export class AccountManager {
   summaries(key: string): CharacterSummary[] {
     const acc = this.accounts[key];
     if (!acc) return [];
-    return this.normalize(acc).characters.map((c, slot) => ({
-      slot,
-      name: c.name,
-      characterClass: c.characterClass,
-      level: c.level || 1,
-      jobLevel: c.jobLevel || 1,
-      gold: c.gold || 0,
-      savedAt: c.savedAt || null
-    }));
+    const PREVIEW_SLOTS = ['weapon', 'helmet', 'armor', 'gloves', 'boots', 'cape'];
+    return this.normalize(acc).characters.map((c, slot) => {
+      const eqRaw = c.equipment || {};
+      const equipment: Record<string, CharacterEquipmentPreview> = {};
+      for (const s of PREVIEW_SLOTS) {
+        const it = eqRaw[s];
+        if (it && it.id) {
+          equipment[s] = {
+            id: it.id,
+            name: it.name,
+            icon: it.icon,
+            rarity: it.rarity,
+            upgradeLevel: it.upgradeLevel || 0,
+            element: it.element,
+            slot: it.slot || s
+          };
+        }
+      }
+      return {
+        slot,
+        name: c.name,
+        characterClass: c.characterClass,
+        level: c.level || 1,
+        jobLevel: c.jobLevel || 1,
+        gold: c.gold || 0,
+        zone: c.zone || 'town',
+        wingStyle: c.wingStyle || 'auto',
+        equipment,
+        savedAt: c.savedAt || null
+      };
+    });
   }
 
   accountPayload(key: string): AccountPayload {
