@@ -4,7 +4,7 @@
 import type { GameServer } from '../gameServer';
 import { generateProceduralDungeon, DIFFICULTIES, DUNGEON_FLOORS } from '../dungeonGenerator';
 import * as DF from '../dungeonFeatures';
-import { buildFieldMobs } from '../fieldZones';
+import { FIELD_ZONES, FIELD_ZONE_BY_ID, buildFieldMobs } from '../fieldZones';
 import * as DMODS from '../dungeonMods';
 import { mobInView, PORTAL_USE_RANGE } from '../config/constants';
 import { MobFactory } from '../entities/mob';
@@ -57,9 +57,35 @@ export class ZoneSystem {
   checkPortalAndInteractions(player: Player, socket: any) {
     if (player.portalCooldown > 0) return;
 
+    // Personal PoE2-style two-way Town Portal (works in Town, Field Zones, and Dungeons)
+    const activePortal = this.gs.playerPortals && this.gs.playerPortals.get(player.id);
+    if (activePortal) {
+      if (player.zone === 'town') {
+        if (Math.hypot(player.x - activePortal.townX, player.y - activePortal.townY) < PORTAL_USE_RANGE) {
+          this.usePlayerPortalReturn(player, socket, activePortal);
+          return;
+        }
+      } else if (player.zone === activePortal.originZone) {
+        const sameInst = player.zone === 'dungeon'
+          ? (player.dungeonInstanceId === activePortal.originDungeonInstId)
+          : (!activePortal.originFieldInstId || player.fieldInstanceId === activePortal.originFieldInstId);
+        if (sameInst && Math.hypot(player.x - activePortal.originX, player.y - activePortal.originY) < PORTAL_USE_RANGE) {
+          this.usePlayerPortalToTown(player, socket, activePortal);
+          return;
+        }
+      }
+    }
+
     if (player.zone === 'town') {
       for (const obs of this.gs.townMap.obstacles) {
-        if (Math.hypot(player.x - obs.x, player.y - obs.y) >= PORTAL_USE_RANGE) continue;
+        const range = (obs.id === 'fountain_center' || obs.type === 'fountain') ? PORTAL_USE_RANGE + 1.1 : PORTAL_USE_RANGE;
+        if (Math.hypot(player.x - obs.x, player.y - obs.y) >= range) continue;
+        // Grand Central Crystal Fountain: Field Zone Waypoint Teleporter
+        if (obs.id === 'fountain_center' || obs.type === 'fountain') {
+          player.portalCooldown = 1.0;
+          socket.emit('open_fountain_waypoint_modal', { zones: this.getFieldWaypointsFor(player) });
+          return;
+        }
         // Abyssal Dungeon Portal on the plaza
         if (obs.id === 'portal_dungeon') {
           player.portalCooldown = 2.0;
@@ -193,6 +219,218 @@ export class ZoneSystem {
     if (socket) socket.emit('floating_text', { x: player.x, y: player.y - 1.0, text: 'RETURNED TO DUNGEON', color: '#38bdf8' });
   }
 
+  getFieldWaypointsFor(player: Player) {
+    const lvl = player.level || 1;
+    return FIELD_ZONES.map((z: any) => ({
+      id: z.id,
+      name: z.name,
+      minLevel: z.minLevel,
+      maxLevel: z.maxLevel,
+      gateLevel: z.gateLevel,
+      color: z.color || '#38bdf8',
+      theme: z.theme || z.id,
+      bossName: z.boss ? z.boss.name : '',
+      bossLevel: z.boss ? z.boss.level : z.maxLevel,
+      unlocked: lvl >= z.gateLevel
+    }));
+  }
+
+  handleOpenFieldWaypoints(socketId: any) {
+    const player = this.gs.players.get(socketId);
+    const socket = this.gs.io.sockets.sockets.get(socketId);
+    if (!player || !socket || player.isDead || player.zone !== 'town') return;
+    const fountain = (this.gs.townMap && this.gs.townMap.obstacles || []).find((o: any) => o.id === 'fountain_center' || o.type === 'fountain') || { x: 20, y: 20 };
+    if (Math.hypot(player.x - fountain.x, player.y - fountain.y) > 4.2) return;
+    socket.emit('open_fountain_waypoint_modal', { zones: this.getFieldWaypointsFor(player) });
+  }
+
+  handleTeleportFieldZone(socketId: any, zoneId: any) {
+    const player = this.gs.players.get(socketId);
+    const socket = this.gs.io.sockets.sockets.get(socketId);
+    if (!player || !socket || player.isDead || player.zone !== 'town') return;
+    const zone = FIELD_ZONE_BY_ID[zoneId];
+    if (!zone) return;
+    if ((player.level || 1) < zone.gateLevel) {
+      socket.emit('floating_text', {
+        x: player.x,
+        y: player.y - 0.7,
+        text: `⛔ ${zone.name} requires Level ${zone.gateLevel}+!`,
+        color: '#ef4444'
+      });
+      return;
+    }
+    this.gs.teleportPlayerToField(player, socket, zoneId, 'south');
+  }
+
+  // PoE2-style built-in Open Town Portal skill (no scroll required, two-way return link)
+  serializePlayerPortal(portal: any) {
+    if (!portal) return null;
+    return {
+      id: portal.id,
+      originZone: portal.originZone,
+      originLabel: portal.originLabel,
+      originFieldInstId: portal.originFieldInstId,
+      originDungeonInstId: portal.originDungeonInstId,
+      originX: portal.originX,
+      originY: portal.originY,
+      townX: portal.townX,
+      townY: portal.townY
+    };
+  }
+
+  handleOpenTownPortal(socketId: any) {
+    const player = this.gs.players.get(socketId);
+    const socket = this.gs.io.sockets.sockets.get(socketId);
+    if (!player || !socket || player.isDead) return;
+
+    if (player.zone === 'town') {
+      const existing = this.gs.playerPortals && this.gs.playerPortals.get(player.id);
+      if (existing) {
+        socket.emit('floating_text', {
+          x: player.x, y: player.y - 0.8,
+          text: `🌀 Your portal to ${existing.originLabel} is open on the plaza!`,
+          color: '#38bdf8', size: 15
+        });
+      } else {
+        socket.emit('floating_text', {
+          x: player.x, y: player.y - 0.8,
+          text: '🌀 Open a portal while in a Field Zone or Dungeon!',
+          color: '#94a3b8', size: 15
+        });
+      }
+      return;
+    }
+
+    let originLabel = 'Field';
+    let originFieldInstId: string | null = null;
+    let originDungeonInstId: string | null = null;
+
+    if (player.zone === 'dungeon') {
+      const inst = this.gs.getPlayerDungeonInstance(player);
+      if (inst && inst.rift) {
+        socket.emit('floating_text', { x: player.x, y: player.y - 0.8, text: '🔒 Cannot open a Town Portal inside the Eternal Rift!', color: '#ef4444' });
+        return;
+      }
+      const dung = inst ? inst.dungeon : this.gs.dungeon;
+      const mobsMap = inst ? inst.mobs : this.gs.dungeonMobs;
+      if (dung && dung.bossRoom) {
+        const br = dung.bossRoom;
+        const inBossRoom = (player.x >= br.x - 1 && player.x <= br.x + br.w + 1 && player.y >= br.y - 1 && player.y <= br.y + br.h + 1);
+        if (inBossRoom) {
+          const bossMob = (Array.from(mobsMap.values()) as any[]).find(m => m.isBoss && m.state !== 'dead' && m.hp > 0);
+          if (bossMob) {
+            socket.emit('floating_text', { x: player.x, y: player.y - 0.8, text: '🔒 Boss chamber is sealed until the boss falls!', color: '#ef4444', size: 17 });
+            return;
+          }
+        }
+      }
+      const fl = inst ? inst.floor : (this.gs.dungeonFloor || 1);
+      const fc = DUNGEON_FLOORS[fl - 1] || { name: `Floor ${fl}` };
+      originLabel = `B${fl} ${fc.name}`;
+      originDungeonInstId = inst ? inst.id : null;
+    } else if (this.gs.fields.has(player.zone)) {
+      const base = this.gs.fields.get(player.zone);
+      originLabel = (base && base.zone && base.zone.name) || player.zone;
+      originFieldInstId = player.fieldInstanceId || null;
+    } else {
+      return;
+    }
+
+    // Replace any previous personal portal cleanly
+    if (this.gs.clearPlayerPortal) this.gs.clearPlayerPortal(player.id, false);
+
+    // Place portal slightly beside the hero so it is immediately visible & clickable
+    const px = Math.round(player.x * 10) / 10;
+    const py = Math.round(Math.max(1.5, player.y - 0.9) * 10) / 10;
+    const portal = {
+      id: `player_portal_${player.id}_${Date.now()}`,
+      ownerId: player.id,
+      ownerName: player.name,
+      originZone: player.zone,
+      originLabel,
+      originFieldInstId,
+      originDungeonInstId,
+      originX: px,
+      originY: py,
+      townX: 18.2,
+      townY: 22.0,
+      savedDungeonRun: null as any,
+      createdAt: Date.now()
+    };
+    this.gs.playerPortals.set(player.id, portal);
+
+    socket.emit('player_portal_update', { portal: this.serializePlayerPortal(portal) });
+    socket.emit('floating_text', {
+      x: px, y: py - 1.0,
+      text: '🌀 Town Portal Opened!',
+      color: '#38bdf8', size: 18
+    });
+    this.gs.sendDirectMessage(player.id, `🌀 Opened a Town Portal in ${originLabel}. Step through to return to Town anytime.`);
+  }
+
+  handleUsePlayerPortal(socketId: any) {
+    const player = this.gs.players.get(socketId);
+    const socket = this.gs.io.sockets.sockets.get(socketId);
+    if (!player || !socket || player.isDead || player.portalCooldown > 0) return;
+    const portal = this.gs.playerPortals && this.gs.playerPortals.get(player.id);
+    if (!portal) return;
+
+    if (player.zone === 'town') {
+      if (Math.hypot(player.x - portal.townX, player.y - portal.townY) <= PORTAL_USE_RANGE + 0.6) {
+        this.usePlayerPortalReturn(player, socket, portal);
+      }
+    } else if (player.zone === portal.originZone) {
+      if (Math.hypot(player.x - portal.originX, player.y - portal.originY) <= PORTAL_USE_RANGE + 0.6) {
+        this.usePlayerPortalToTown(player, socket, portal);
+      }
+    }
+  }
+
+  usePlayerPortalToTown(player: Player, socket: any, portal: any) {
+    if (player.zone === 'dungeon') {
+      // Preserve dungeon run & instance while hero visits Town (PoE 2 style!)
+      portal.savedDungeonRun = player.dungeonRun || null;
+      player.dungeonRun = null;
+    }
+    this.gs.teleportPlayerToTown(player, socket, { x: portal.townX + 1.0, y: portal.townY + 0.4 });
+    player.portalCooldown = 1.8;
+    socket.emit('player_portal_update', { portal: this.serializePlayerPortal(portal) });
+    socket.emit('floating_text', {
+      x: portal.townX, y: portal.townY - 1.1,
+      text: `🌀 Return Portal → ${portal.originLabel}`,
+      color: '#38bdf8', size: 16
+    });
+  }
+
+  usePlayerPortalReturn(player: Player, socket: any, portal: any) {
+    if (portal.originZone === 'dungeon') {
+      const inst = portal.originDungeonInstId ? this.gs.dungeonInstances.get(portal.originDungeonInstId) : null;
+      if (!inst) {
+        if (this.gs.clearPlayerPortal) this.gs.clearPlayerPortal(player.id, true);
+        socket.emit('floating_text', { x: player.x, y: player.y - 0.8, text: '🌀 That dungeon instance has collapsed.', color: '#ef4444' });
+        return;
+      }
+      if (portal.savedDungeonRun) {
+        player.dungeonRun = portal.savedDungeonRun;
+        portal.savedDungeonRun = null;
+      }
+      this.gs.recalculatePlayerStats(player);
+      this.gs.teleportPlayerToDungeon(player, socket, inst, { x: portal.originX, y: portal.originY + 0.6 });
+      this.gs.emitDungeonRunUpdate(player, socket);
+      player.portalCooldown = 1.8;
+      socket.emit('player_portal_update', { portal: this.serializePlayerPortal(portal) });
+      return;
+    }
+
+    if (this.gs.fields.has(portal.originZone)) {
+      this.gs.teleportPlayerToField(player, socket, portal.originZone, 'south', { x: portal.originX, y: portal.originY + 0.6 }, portal.originFieldInstId);
+      player.portalCooldown = 1.8;
+      socket.emit('player_portal_update', { portal: this.serializePlayerPortal(portal) });
+    } else if (this.gs.clearPlayerPortal) {
+      this.gs.clearPlayerPortal(player.id, true);
+    }
+  }
+
   handleEnterDungeon(socketId: any, options: any = {}) {
     const player = this.gs.players.get(socketId);
     if (!player || player.zone !== 'town' || player.isDead) return;
@@ -232,6 +470,12 @@ export class ZoneSystem {
     if (partyInst) {
       socket.emit('floating_text', { x: player.x, y: player.y - 0.7, text: `⚔️ Joining your party in B${inst.floor}!`, color: '#4ade80' });
     }
+    if (player.fieldInstanceId) {
+      const prevField = player.fieldInstanceId;
+      player.fieldInstanceId = null;
+      if (this.gs.cleanupFieldInstanceIfEmpty) this.gs.cleanupFieldInstanceIfEmpty(prevField);
+    }
+    if (this.gs.clearPlayerPortal) this.gs.clearPlayerPortal(player.id, true);
     player.dungeonInstanceId = inst.id;
     player.dungeonRun = this.gs.newDungeonRun(inst);
     this.gs.recalculatePlayerStats(player);
@@ -274,6 +518,7 @@ export class ZoneSystem {
 
     const prevInstanceId = player.dungeonInstanceId;
     player.dungeonInstanceId = null;
+    if (this.gs.clearPlayerPortal) this.gs.clearPlayerPortal(player.id, true);
     if (prevInstanceId) {
       this.gs.cleanupDungeonInstanceIfEmpty(prevInstanceId);
     }
@@ -284,6 +529,12 @@ export class ZoneSystem {
     if (!inst) {
       inst = this.gs.getPlayerDungeonInstance(player) || this.gs.getOrCreateDungeonInstance(player);
     }
+    if (player.fieldInstanceId) {
+      const prevField = player.fieldInstanceId;
+      player.fieldInstanceId = null;
+      if (this.gs.cleanupFieldInstanceIfEmpty) this.gs.cleanupFieldInstanceIfEmpty(prevField);
+    }
+    if (this.gs.clearPlayerPortal) this.gs.clearPlayerPortal(player.id, true);
     player.dungeonInstanceId = inst.id;
     player.portalCooldown = 4.0;
     player.zone = 'dungeon';
@@ -317,16 +568,24 @@ export class ZoneSystem {
     this.gs.sendDirectMessage(player.id, `🌀 [${player.name}] entered ${floorConfig.name} (B${inst.floor} - ${diffName})!`);
   }
 
-  // Move a player into a field zone, arriving at its south (from the previous
-  // zone) or north (coming back from the next zone) portal.
-  teleportPlayerToField(player: Player, socket: any, zoneId: any, arrive = 'south', at: any = null) {
-    const field = this.gs.fields.get(zoneId);
-    if (!field) return;
-    const zone = field.zone;
+  // Move a player into an isolated solo (or shared party) field zone instance.
+  teleportPlayerToField(player: Player, socket: any, zoneId: any, arrive = 'south', at: any = null, forcedInstId: string | null = null) {
+    const baseField = this.gs.fields.get(zoneId);
+    if (!baseField) return;
+    const zone = baseField.zone;
     if ((player.level || 1) < zone.gateLevel) {
       player.portalCooldown = 2.0;
       socket.emit('floating_text', { x: player.x, y: player.y - 0.7, text: `⛔ ${zone.name} requires Level ${zone.gateLevel}+!`, color: '#ef4444' });
       return;
+    }
+
+    const prevFieldInstId = player.fieldInstanceId || null;
+    const inst = this.gs.getOrCreateFieldInstance ? this.gs.getOrCreateFieldInstance(player, zoneId, forcedInstId) : null;
+    const field = inst || baseField;
+    if (inst) player.fieldInstanceId = inst.id;
+    else if (prevFieldInstId) player.fieldInstanceId = null;
+    if (prevFieldInstId && prevFieldInstId !== player.fieldInstanceId && this.gs.cleanupFieldInstanceIfEmpty) {
+      this.gs.cleanupFieldInstanceIfEmpty(prevFieldInstId);
     }
 
     const spot = at || (field.map.arrivals && field.map.arrivals[arrive]) || field.map.spawnPoint || { x: 21, y: 32 };
@@ -337,13 +596,23 @@ export class ZoneSystem {
     player.targetX = null;
     player.targetY = null;
 
+    if (socket && inst) {
+      if (player._room) socket.leave(player._room);
+      player._room = `field:${inst.id}`;
+      socket.join(player._room);
+    }
+
+    const playersInInst = inst
+      ? Array.from(this.gs.players.values()).filter(p => p.zone === zoneId && p.fieldInstanceId === inst.id)
+      : Array.from(this.gs.players.values()).filter(p => p.zone === zoneId);
+
     socket.emit('zone_change', {
       zone: zoneId,
       zoneName: zone.name,
       zoneLevel: `Lv. ${zone.minLevel}-${zone.maxLevel}`,
       map: field.map,
       player,
-      players: Array.from(this.gs.players.values()).filter(p => p.zone === zoneId),
+      players: playersInInst,
       // the living mobs in view; game_tick adds the rest as they come into view
       mobs: (Array.from(field.mobs.values()) as any[]).filter(m => m.state !== 'dead' && (m.isBoss || mobInView(m, player))),
       groundItems: Array.from(field.groundItems.values()),
@@ -363,6 +632,11 @@ export class ZoneSystem {
       player.dungeonInstanceId = null;
       if (prevInstId) this.gs.cleanupDungeonInstanceIfEmpty(prevInstId);
       this.gs.endDungeonRun(player, socket);
+    }
+    if (player.fieldInstanceId) {
+      const prevField = player.fieldInstanceId;
+      player.fieldInstanceId = null;
+      if (this.gs.cleanupFieldInstanceIfEmpty) this.gs.cleanupFieldInstanceIfEmpty(prevField);
     }
     player.portalCooldown = 4.0; // 4 second cooldown prevents bounce-back
     player.zone = 'town';

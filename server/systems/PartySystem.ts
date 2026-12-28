@@ -168,7 +168,7 @@ export class PartySystem {
       const member = this.gs.players.get(memberId);
       const memberSocket = this.gs.io.sockets.sockets.get(memberId);
       if (!member || !memberSocket) continue;
-      if (member.zone === player.zone && member.dungeonInstanceId === player.dungeonInstanceId) continue;
+      if (member.zone === player.zone && member.dungeonInstanceId === player.dungeonInstanceId && member.fieldInstanceId === player.fieldInstanceId) continue;
       member.pendingSummon = { fromId: player.id, expiresAt };
       memberSocket.emit('party_summon_received', { fromId: player.id, fromName: player.name, where, isDungeon: !!inst });
       sent++;
@@ -219,7 +219,11 @@ export class PartySystem {
       this.gs.teleportPlayerToDungeon(player, socket, inst, at);
       this.gs.emitDungeonRunUpdate(player, socket);
     } else if (field) {
-      this.gs.teleportPlayerToField(player, socket, summoner.zone, 'south', at);
+      if (summoner.fieldInstanceId) {
+        this.gs.teleportPlayerToField(player, socket, summoner.zone, 'south', at, summoner.fieldInstanceId);
+      } else {
+        this.gs.teleportPlayerToField(player, socket, summoner.zone, 'south', at);
+      }
     } else {
       this.gs.teleportPlayerToTown(player, socket, at);
     }
@@ -261,6 +265,11 @@ export class PartySystem {
     const partyId = player.partyId;
     const party = this.gs.parties.get(partyId);
     player.partyId = null;
+    // If leaving a party while inside a shared party field instance, move straight to a fresh solo instance
+    if (player.fieldInstanceId && String(player.fieldInstanceId).startsWith('party_') && this.gs.fields && this.gs.fields.has(player.zone) && this.gs.players.has(socketId)) {
+      const sock = this.gs.io.sockets.sockets.get(socketId);
+      if (sock) this.gs.teleportPlayerToField(player, sock, player.zone, 'south', { x: player.x, y: player.y });
+    }
 
     const socket = this.gs.io.sockets.sockets.get(socketId);
     if (socket) {
@@ -295,6 +304,7 @@ export class PartySystem {
       const m = this.gs.players.get(id);
       if (!m || m === killer || m.isDead || m.zone !== killer.zone) continue;
       if (killer.zone === 'dungeon' && m.dungeonInstanceId !== killer.dungeonInstanceId) continue;
+      if (this.gs.fields && this.gs.fields.has(killer.zone) && m.fieldInstanceId !== killer.fieldInstanceId) continue;
       if (Math.hypot(m.x - killer.x, m.y - killer.y) > PARTY_EXP_RANGE) continue;
       out.push(m);
     }

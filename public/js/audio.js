@@ -23,6 +23,8 @@ class SoundFX {
     this.currentZone = 'login';
     this._lastPlayed = Object.create(null);
     this._sweepBuffer = null;
+    this._activeVoices = 0;
+    this._maxVoices = 24;
   }
 
   _canPlay(key, minGapMs = 35) {
@@ -31,6 +33,24 @@ class SoundFX {
     if (now - prev < minGapMs) return false;
     this._lastPlayed[key] = now;
     return true;
+  }
+
+  _canStartVoice(count = 1) {
+    return (this._activeVoices + count) <= this._maxVoices;
+  }
+
+  _trackVoice(source, ...nodes) {
+    this._activeVoices++;
+    let cleaned = false;
+    source.onended = () => {
+      if (cleaned) return;
+      cleaned = true;
+      this._activeVoices = Math.max(0, this._activeVoices - 1);
+      try { source.disconnect(); } catch (_) {}
+      for (let i = 0; i < nodes.length; i++) {
+        try { if (nodes[i]) nodes[i].disconnect(); } catch (_) {}
+      }
+    };
   }
 
   init() {
@@ -121,7 +141,7 @@ class SoundFX {
 
   // Melee Sword Swing / Slash (Punchy & Meatier)
   playSlash() {
-    if (this.muted || !this._canPlay('slash', 35)) return;
+    if (this.muted || !this._canStartVoice(2) || !this._canPlay('slash', 35)) return;
     this.init();
     if (!this.ctx) return;
 
@@ -137,6 +157,7 @@ class SoundFX {
     gain1.gain.exponentialRampToValueAtTime(0.01, t + 0.16);
     osc1.connect(gain1);
     gain1.connect(this.dest);
+    this._trackVoice(osc1, gain1);
     osc1.start(t);
     osc1.stop(t + 0.17);
 
@@ -150,13 +171,14 @@ class SoundFX {
     gain2.gain.exponentialRampToValueAtTime(0.01, t + 0.14);
     osc2.connect(gain2);
     gain2.connect(this.dest);
+    this._trackVoice(osc2, gain2);
     osc2.start(t);
     osc2.stop(t + 0.15);
   }
 
   // Minecraft-Style Sweeping Edge Sword Slash / Airy Whoosh
   playSweepingEdge() {
-    if (this.muted || !this._canPlay('sweep', 35)) return;
+    if (this.muted || !this._canStartVoice(2) || !this._canPlay('sweep', 35)) return;
     this.init();
     if (!this.ctx) return;
 
@@ -190,6 +212,7 @@ class SoundFX {
       noise.connect(filter);
       filter.connect(gainNoise);
       gainNoise.connect(this.dest);
+      this._trackVoice(noise, filter, gainNoise);
       noise.start(t);
     } catch (e) {}
 
@@ -204,13 +227,14 @@ class SoundFX {
 
     osc.connect(oscGain);
     oscGain.connect(this.dest);
+    this._trackVoice(osc, oscGain);
     osc.start(t);
     osc.stop(t + 0.18);
   }
 
   // Magic Fireball Cast
   playFireball() {
-    if (this.muted || !this._canPlay('fireball', 40)) return;
+    if (this.muted || !this._canStartVoice(1) || !this._canPlay('fireball', 40)) return;
     this.init();
     if (!this.ctx) return;
 
@@ -226,6 +250,7 @@ class SoundFX {
 
     osc.connect(gain);
     gain.connect(this.dest);
+    this._trackVoice(osc, gain);
 
     osc.start();
     osc.stop(this.ctx.currentTime + 0.2);
@@ -233,7 +258,7 @@ class SoundFX {
 
   // Explosion / Impact
   playExplosion() {
-    if (this.muted || !this._canPlay('explosion', 40)) return;
+    if (this.muted || !this._canStartVoice(1) || !this._canPlay('explosion', 40)) return;
     this.init();
     if (!this.ctx) return;
 
@@ -249,6 +274,7 @@ class SoundFX {
 
     osc.connect(gain);
     gain.connect(this.dest);
+    this._trackVoice(osc, gain);
 
     osc.start();
     osc.stop(this.ctx.currentTime + 0.26);
@@ -256,7 +282,7 @@ class SoundFX {
 
   // Hit Impact
   playHit() {
-    if (this.muted || !this._canPlay('hit', 35)) return;
+    if (this.muted || !this._canStartVoice(1) || !this._canPlay('hit', 35)) return;
     this.init();
     if (!this.ctx) return;
 
@@ -272,6 +298,7 @@ class SoundFX {
 
     osc.connect(gain);
     gain.connect(this.dest);
+    this._trackVoice(osc, gain);
 
     osc.start();
     osc.stop(this.ctx.currentTime + 0.09);
@@ -355,7 +382,7 @@ class SoundFX {
 
   // Skill: Whirlwind / Dash
   playSkillWhoosh() {
-    if (this.muted) return;
+    if (this.muted || !this._canStartVoice(1) || !this._canPlay('skill_whoosh', 45)) return;
     this.init();
     if (!this.ctx) return;
 
@@ -371,6 +398,7 @@ class SoundFX {
 
     osc.connect(gain);
     gain.connect(this.dest);
+    this._trackVoice(osc, gain);
 
     osc.start();
     osc.stop(this.ctx.currentTime + 0.26);
@@ -378,7 +406,7 @@ class SoundFX {
 
   // Lock-on Target Chime
   playTargetLock() {
-    if (this.muted) return;
+    if (this.muted || !this._canStartVoice(1) || !this._canPlay('target_lock', 45)) return;
     this.init();
     if (!this.ctx) return;
 
@@ -394,6 +422,7 @@ class SoundFX {
 
     osc.connect(gain);
     gain.connect(this.dest);
+    this._trackVoice(osc, gain);
 
     osc.start();
     osc.stop(this.ctx.currentTime + 0.12);
@@ -490,7 +519,7 @@ class SoundFX {
 
   // Skill: Warrior Blade Charge (Sword Dash)
   playBladeCharge() {
-    if (this.muted) return;
+    if (this.muted || !this._canStartVoice(2) || !this._canPlay('blade_charge', 45)) return;
     this.init();
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -505,6 +534,7 @@ class SoundFX {
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
     osc.connect(gain);
     gain.connect(this.dest);
+    this._trackVoice(osc, gain);
     osc.start(t);
     osc.stop(t + 0.29);
 
@@ -518,13 +548,14 @@ class SoundFX {
     gain2.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
     osc2.connect(gain2);
     gain2.connect(this.dest);
+    this._trackVoice(osc2, gain2);
     osc2.start(t + 0.04);
     osc2.stop(t + 0.26);
   }
 
   // Skill: Warrior Earthshaker Slam
   playEarthshaker() {
-    if (this.muted) return;
+    if (this.muted || !this._canStartVoice(2) || !this._canPlay('earthshaker', 45)) return;
     this.init();
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -539,6 +570,7 @@ class SoundFX {
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
     osc.connect(gain);
     gain.connect(this.dest);
+    this._trackVoice(osc, gain);
     osc.start(t);
     osc.stop(t + 0.36);
 
@@ -552,13 +584,14 @@ class SoundFX {
     gain2.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
     osc2.connect(gain2);
     gain2.connect(this.dest);
+    this._trackVoice(osc2, gain2);
     osc2.start(t);
     osc2.stop(t + 0.43);
   }
 
   // Skill: Mage Arcane Blink (Teleport)
   playBlink() {
-    if (this.muted) return;
+    if (this.muted || !this._canStartVoice(4) || !this._canPlay('blink', 45)) return;
     this.init();
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -574,6 +607,7 @@ class SoundFX {
       gain.gain.exponentialRampToValueAtTime(0.001, st + 0.22);
       osc.connect(gain);
       gain.connect(this.dest);
+      this._trackVoice(osc, gain);
       osc.start(st);
       osc.stop(st + 0.23);
     });
@@ -581,7 +615,7 @@ class SoundFX {
 
   // Skill: Mage Frost Nova
   playFrostNova() {
-    if (this.muted) return;
+    if (this.muted || !this._canStartVoice(4) || !this._canPlay('frost_nova', 45)) return;
     this.init();
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -597,6 +631,7 @@ class SoundFX {
       gain.gain.exponentialRampToValueAtTime(0.001, st + 0.32);
       osc.connect(gain);
       gain.connect(this.dest);
+      this._trackVoice(osc, gain);
       osc.start(st);
       osc.stop(st + 0.33);
     });
@@ -604,7 +639,7 @@ class SoundFX {
 
   // Skill: Rogue Fan of Knives
   playFanOfKnives() {
-    if (this.muted) return;
+    if (this.muted || !this._canStartVoice(4) || !this._canPlay('fan_of_knives', 45)) return;
     this.init();
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -621,6 +656,7 @@ class SoundFX {
       gain.gain.exponentialRampToValueAtTime(0.001, st + 0.13);
       osc.connect(gain);
       gain.connect(this.dest);
+      this._trackVoice(osc, gain);
       osc.start(st);
       osc.stop(st + 0.14);
     });
@@ -628,7 +664,7 @@ class SoundFX {
 
   // Skill: Rogue Toxic Smoke Bomb
   playToxicBomb() {
-    if (this.muted) return;
+    if (this.muted || !this._canStartVoice(2) || !this._canPlay('toxic_bomb', 45)) return;
     this.init();
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -643,6 +679,7 @@ class SoundFX {
     gain1.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
     osc1.connect(gain1);
     gain1.connect(this.dest);
+    this._trackVoice(osc1, gain1);
     osc1.start(t);
     osc1.stop(t + 0.13);
 
@@ -656,13 +693,14 @@ class SoundFX {
     gain2.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
     osc2.connect(gain2);
     gain2.connect(this.dest);
+    this._trackVoice(osc2, gain2);
     osc2.start(t + 0.04);
     osc2.stop(t + 0.36);
   }
 
   // Skill: Rogue Shadow Dash
   playShadowDash() {
-    if (this.muted) return;
+    if (this.muted || !this._canStartVoice(1) || !this._canPlay('shadow_dash', 45)) return;
     this.init();
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -677,13 +715,14 @@ class SoundFX {
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
     osc.connect(gain);
     gain.connect(this.dest);
+    this._trackVoice(osc, gain);
     osc.start(t);
     osc.stop(t + 0.23);
   }
 
   // Skill: Thunder / War Stomp / Lightning
   playThunder() {
-    if (this.muted) return;
+    if (this.muted || !this._canStartVoice(1) || !this._canPlay('thunder', 45)) return;
     this.init();
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -696,13 +735,14 @@ class SoundFX {
     gain.gain.exponentialRampToValueAtTime(0.01, t + 0.35);
     osc.connect(gain);
     gain.connect(this.dest);
+    this._trackVoice(osc, gain);
     osc.start(t);
     osc.stop(t + 0.36);
   }
 
   // Skill: Shield / Barrier
   playShield() {
-    if (this.muted) return;
+    if (this.muted || !this._canStartVoice(1) || !this._canPlay('shield', 45)) return;
     this.init();
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -715,13 +755,14 @@ class SoundFX {
     gain.gain.exponentialRampToValueAtTime(0.01, t + 0.25);
     osc.connect(gain);
     gain.connect(this.dest);
+    this._trackVoice(osc, gain);
     osc.start(t);
     osc.stop(t + 0.26);
   }
 
   // Skill: Cosmic Singularity / Black Hole
   playSingularity() {
-    if (this.muted) return;
+    if (this.muted || !this._canStartVoice(1) || !this._canPlay('singularity', 45)) return;
     this.init();
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -734,13 +775,14 @@ class SoundFX {
     gain.gain.exponentialRampToValueAtTime(0.01, t + 0.45);
     osc.connect(gain);
     gain.connect(this.dest);
+    this._trackVoice(osc, gain);
     osc.start(t);
     osc.stop(t + 0.46);
   }
 
   // Skill: Berserk Rage
   playBerserk() {
-    if (this.muted) return;
+    if (this.muted || !this._canStartVoice(1) || !this._canPlay('berserk', 45)) return;
     this.init();
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -754,13 +796,14 @@ class SoundFX {
     gain.gain.exponentialRampToValueAtTime(0.01, t + 0.38);
     osc.connect(gain);
     gain.connect(this.dest);
+    this._trackVoice(osc, gain);
     osc.start(t);
     osc.stop(t + 0.39);
   }
 
   // Skill: Death Blossom Omnislash
   playBlossom() {
-    if (this.muted) return;
+    if (this.muted || !this._canStartVoice(4) || !this._canPlay('blossom', 45)) return;
     this.init();
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -775,6 +818,7 @@ class SoundFX {
       gain.gain.exponentialRampToValueAtTime(0.01, t + delay + 0.08);
       osc.connect(gain);
       gain.connect(this.dest);
+      this._trackVoice(osc, gain);
       osc.start(t + delay);
       osc.stop(t + delay + 0.09);
     }
@@ -809,7 +853,8 @@ class SoundFX {
 
   // Elemental status combo detonation cue
   playComboBurst(kind = 'melt') {
-    if (this.muted || !this._canPlay('combo_burst', 120)) return;
+    const needed = kind === 'shatter' ? 3 : 1;
+    if (this.muted || !this._canStartVoice(needed) || !this._canPlay('combo_burst', 120)) return;
     this.init();
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -824,6 +869,7 @@ class SoundFX {
         gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
         osc.connect(gain);
         gain.connect(this.dest);
+        this._trackVoice(osc, gain);
         osc.start(t + i * 0.025);
         osc.stop(t + 0.27);
       });
@@ -837,6 +883,7 @@ class SoundFX {
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
       osc.connect(gain);
       gain.connect(this.dest);
+      this._trackVoice(osc, gain);
       osc.start(t);
       osc.stop(t + 0.32);
     } else {
@@ -849,6 +896,7 @@ class SoundFX {
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
       osc.connect(gain);
       gain.connect(this.dest);
+      this._trackVoice(osc, gain);
       osc.start(t);
       osc.stop(t + 0.18);
     }
@@ -856,7 +904,7 @@ class SoundFX {
 
   // Skill: Venom Shurikens
   playShuriken() {
-    if (this.muted) return;
+    if (this.muted || !this._canStartVoice(1) || !this._canPlay('shuriken', 45)) return;
     this.init();
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -869,6 +917,7 @@ class SoundFX {
     gain.gain.exponentialRampToValueAtTime(0.01, t + 0.14);
     osc.connect(gain);
     gain.connect(this.dest);
+    this._trackVoice(osc, gain);
     osc.start(t);
     osc.stop(t + 0.15);
   }

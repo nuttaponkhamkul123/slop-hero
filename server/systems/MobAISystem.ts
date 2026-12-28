@@ -47,7 +47,7 @@ export class MobAISystem {
           // Dungeon mobs NEVER respawn during an active run! Must leave and re-enter.
           continue;
         }
-        mob.respawnTimer -= dt;
+        mob.respawnTimer -= dt * (mob.fieldZone ? 2.0 : 1.0);
         if (mob.respawnTimer <= 0) {
           mob.state = 'idle';
           mob.hp = mob.maxHp;
@@ -132,6 +132,13 @@ export class MobAISystem {
             mob.x += my; mob.y -= mx;
           }
           mob.facing = this.gs.calculateFacing(0, 0, mx, my);
+          // Drop sparkling gold coin trail while fleeing!
+          gAny._trailCd = (gAny._trailCd || 0.8) - dt;
+          if (gAny._trailCd <= 0) {
+            gAny._trailCd = 1.4;
+            const coinAmt = Math.max(8, Math.round(6 + (mob.level || 1) * 4));
+            this.gs.spawnGroundItem(zone, 'gold', null, mob.x, mob.y, coinAmt, null, instanceId);
+          }
         }
         continue;
       }
@@ -214,8 +221,8 @@ export class MobAISystem {
           continue;
         }
 
-        // Lightweight trash-mob archetypes (charger / bomber / caster) derived deterministically from mob.id
-        // Uses existing boss_telegraph danger zones so players dodge and move between boss fights!
+        // Reactive mob & Elite archetypes (charger / bomber / caster) derived deterministically from mob.id
+        // Uses boss_telegraph danger zones so players actively dodge & trigger Perfect Dodge!
         if (!mob.mechanics && !mob.isBoss && !mob.isMiniboss && !mob.riftMob) {
           let arch = (mob as any)._arch;
           if (arch === undefined) {
@@ -223,7 +230,11 @@ export class MobAISystem {
             let h = 0;
             for (let ci = 0; ci < idStr.length; ci++) h = (h * 31 + idStr.charCodeAt(ci)) | 0;
             const bucket = Math.abs(h) % 20;
-            arch = bucket < 3 ? 'charger' : bucket < 5 ? 'bomber' : bucket < 7 ? 'caster' : 'brawler';
+            if ((mob as any).isElite) {
+              arch = bucket < 7 ? 'bomber' : bucket < 14 ? 'charger' : 'caster';
+            } else {
+              arch = bucket < 4 ? 'charger' : bucket < 7 ? 'bomber' : bucket < 10 ? 'caster' : 'brawler';
+            }
             (mob as any)._arch = arch;
           }
           const mAny = mob as any;
@@ -233,7 +244,6 @@ export class MobAISystem {
               const act = mAny._archAction;
               mAny._archAction = null;
               if (act.kind === 'charge') {
-                // Dash to end point if unblocked and hit heroes in line
                 const steps = 4;
                 let fx = mob.x, fy = mob.y;
                 for (let s = 1; s <= steps; s++) {
@@ -248,8 +258,8 @@ export class MobAISystem {
                   const len2 = lx * lx + ly * ly || 1;
                   const t = Math.max(0, Math.min(1, ((p.x - act.x) * lx + (p.y - act.y) * ly) / len2));
                   const dx = p.x - (act.x + lx * t), dy = p.y - (act.y + ly * t);
-                  if (dx * dx + dy * dy <= 0.9 * 0.9) {
-                    this.gs.mobStrikePlayer(mob, p, zone, { mechanic: true, mult: 1.25 });
+                  if (dx * dx + dy * dy <= 0.95 * 0.95) {
+                    this.gs.mobStrikePlayer(mob, p, zone, { mechanic: true, mult: mAny.isElite ? 1.45 : 1.25 });
                   }
                 }
               } else if (act.kind === 'bomb' || act.kind === 'cast') {
@@ -258,7 +268,7 @@ export class MobAISystem {
                   const p = zonePlayers[pi];
                   const dx = p.x - act.x, dy = p.y - act.y;
                   if (dx * dx + dy * dy <= rSq) {
-                    this.gs.mobStrikePlayer(mob, p, zone, { mechanic: true, mult: act.kind === 'bomb' ? 1.3 : 1.1 });
+                    this.gs.mobStrikePlayer(mob, p, zone, { mechanic: true, mult: act.kind === 'bomb' ? (mAny.isElite ? 1.55 : 1.3) : 1.15 });
                   }
                 }
               }
@@ -266,43 +276,45 @@ export class MobAISystem {
             continue;
           }
           if (mAny._archCd > 0) mAny._archCd -= dt;
-          else if (arch === 'charger' && distToPlayerSq >= 6.25 && distToPlayerSq <= 36.0) {
+          else if (arch === 'charger' && distToPlayerSq >= 5.0 && distToPlayerSq <= 36.0) {
             const d = Math.sqrt(distToPlayerSq) || 1;
-            const len = Math.min(5.2, d + 1.2);
+            const len = Math.min(5.6, d + 1.4);
             const x2 = mob.x + (pdx / d) * len;
             const y2 = mob.y + (pdy / d) * len;
             mAny._archAction = { kind: 'charge', x: mob.x, y: mob.y, x2, y2, left: 0.85 };
-            mAny._archCd = 6.5 + Math.random() * 2.5;
+            mAny._archCd = (mAny.isElite ? 4.2 : 5.5) + Math.random() * 1.8;
             mob.facing = this.gs.calculateFacing(mob.x, mob.y, targetPlayer.x, targetPlayer.y);
             this.gs.emitZone(zone, 'boss_telegraph', {
               id: `arch_${mob.id}_${now}`,
               windup: 0.85,
               color: '#f97316',
-              label: '',
-              shapes: [{ shape: 'line', x: mob.x, y: mob.y, x2, y2, width: 1.0 }]
+              label: mAny.isElite ? 'ELITE CHARGE!' : 'CHARGE',
+              shapes: [{ shape: 'line', x: mob.x, y: mob.y, x2, y2, width: mAny.isElite ? 1.2 : 1.0 }]
             }, instanceId);
             continue;
-          } else if (arch === 'bomber' && distToPlayerSq <= 10.24) {
-            mAny._archAction = { kind: 'bomb', x: mob.x, y: mob.y, r: 2.1, left: 1.1 };
-            mAny._archCd = 7.0 + Math.random() * 2.5;
+          } else if (arch === 'bomber' && distToPlayerSq <= 11.5) {
+            const rad = mAny.isElite ? 2.55 : 2.1;
+            mAny._archAction = { kind: 'bomb', x: mob.x, y: mob.y, r: rad, left: 1.05 };
+            mAny._archCd = (mAny.isElite ? 4.5 : 6.0) + Math.random() * 2.0;
             this.gs.emitZone(zone, 'boss_telegraph', {
               id: `arch_${mob.id}_${now}`,
-              windup: 1.1,
+              windup: 1.05,
               color: '#ef4444',
-              label: '',
-              shapes: [{ shape: 'circle', x: mob.x, y: mob.y, r: 2.1 }]
+              label: mAny.isElite ? 'ELITE SLAM!' : 'NOVA',
+              shapes: [{ shape: 'circle', x: mob.x, y: mob.y, r: rad }]
             }, instanceId);
             continue;
-          } else if (arch === 'caster' && distToPlayerSq >= 6.25 && distToPlayerSq <= 36.0) {
-            mAny._archAction = { kind: 'cast', x: targetPlayer.x, y: targetPlayer.y, r: 1.45, left: 0.95 };
-            mAny._archCd = 5.5 + Math.random() * 2.0;
+          } else if (arch === 'caster' && distToPlayerSq >= 5.0 && distToPlayerSq <= 36.0) {
+            const rad = mAny.isElite ? 1.75 : 1.45;
+            mAny._archAction = { kind: 'cast', x: targetPlayer.x, y: targetPlayer.y, r: rad, left: 0.9 };
+            mAny._archCd = (mAny.isElite ? 3.8 : 4.8) + Math.random() * 1.6;
             mob.facing = this.gs.calculateFacing(mob.x, mob.y, targetPlayer.x, targetPlayer.y);
             this.gs.emitZone(zone, 'boss_telegraph', {
               id: `arch_${mob.id}_${now}`,
-              windup: 0.95,
+              windup: 0.9,
               color: '#a855f7',
-              label: '',
-              shapes: [{ shape: 'circle', x: targetPlayer.x, y: targetPlayer.y, r: 1.45 }]
+              label: mAny.isElite ? 'ARCANE BLAST!' : 'HEX',
+              shapes: [{ shape: 'circle', x: targetPlayer.x, y: targetPlayer.y, r: rad }]
             }, instanceId);
             continue;
           }
@@ -370,6 +382,23 @@ export class MobAISystem {
       this.gs.emitZone(zone, 'floating_text', { x: targetPlayer.x, y: targetPlayer.y - 0.7, text: '🛡️ IMMUNE (God Mode)', color: '#facc15' });
       return;
     }
+    // Perfect Dodge (Shift Dash timed through a monster attack or telegraph!)
+    if (this.gs.dodgeUntilMap && (this.gs.dodgeUntilMap.get(targetPlayer.id) || 0) > now) {
+      this.gs.dodgeUntilMap.delete(targetPlayer.id);
+      if (this.gs.counterSurgeMap) this.gs.counterSurgeMap.set(targetPlayer.id, now + 4000);
+      targetPlayer.mp = Math.min(targetPlayer.maxMp || 100, (targetPlayer.mp || 0) + 20);
+      if (targetPlayer.skillCooldowns) {
+        for (const sk of ['slot1', 'slot2', 'slot3']) {
+          if (targetPlayer.skillCooldowns[sk] > 0) targetPlayer.skillCooldowns[sk] = Math.max(0, targetPlayer.skillCooldowns[sk] - 1.5);
+        }
+      }
+      const pSock = this.gs.io && this.gs.io.sockets && this.gs.io.sockets.sockets && this.gs.io.sockets.sockets.get(targetPlayer.id);
+      if (pSock) pSock.emit('player_updated', targetPlayer);
+      this.gs.emitZone(zone, 'floating_text', { x: targetPlayer.x, y: targetPlayer.y - 1.1, text: '⚡ PERFECT DODGE! (+1.75x CRIT)', color: '#67e8f9', size: 19, crit: true });
+      this.gs.emitZone(zone, 'combo_burst', { x: targetPlayer.x, y: targetPlayer.y, kind: 'overload', color: '#67e8f9', r: 2.2 });
+      return;
+    }
+
     // Dragoon in the air: nothing on the ground can reach him
     if (mech && targetPlayer.airborneUntil > now) return;
     if (mech) return this.gs.landMobDamage(mob, targetPlayer, zone, Math.round((mob.dmg || 0) * (opts.mult || 1)), 0.25, true);

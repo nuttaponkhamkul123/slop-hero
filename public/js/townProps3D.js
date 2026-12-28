@@ -997,111 +997,379 @@
     return { root };
   };
 
-  // ---- Hexagon Treasury (walk-in personal storage building, styled in the town's medieval palette) ----
-  const TREASURY_R_3D = 2.4 * TILE;
-  function buildTreasuryHex(interior) {
+  // ---- Royal Bank (classic rectangular medieval bank, matching server/townHouses.ts BANK_SPEC) ----
+  function buildTreasuryBank(interior) {
     const root = new THREE.Group();
-    const R = TREASURY_R_3D;
-    const F = 6, WALL_H = 54, T = 5;
-    const plaster = HOUSE_PLASTER[0]; // '#f1e4c4' warm cream plaster
-    const roofCol = HOUSE_ROOFS[0];   // '#a8402f' warm terracotta tile roof
-    const brass = '#c9a14a';          // aged muted gold/brass trim
-
-    // Hexagonal stone plinth / floor (rotation.y = 0 aligns flat faces on +x/-x, facing right toward the fountain)
-    cyl(root, R + 3, R + 5, F, hmat(STONE_DK), 0, 0, 0, 6);
+    const W = 94, D = 68, F = 6;
+    const wallCol = '#e6dfd0', ashlar = '#c9c1b0', stoneDk = '#6f6a62';
+    const roofCol = '#3b4252', brass = '#c9a14a', woodDk = '#4a321f';
     if (interior) {
-      cyl(root, R - 1, R - 1, 1.5, hmat('#7a4e2a'), 0, F, 0, 6);
-      cyl(root, R * 0.56, R * 0.56, 0.8, hmat('#8f3326'), 0, F + 1.5, 0, 6);
-      cyl(root, R * 0.45, R * 0.45, 0.9, hmat(brass), 0, F + 1.5, 0, 6);
-    } else {
-      cyl(root, R - 1, R - 1, 1.5, hmat(STONE), 0, F, 0, 6);
-    }
-
-    // 6 hexagon vertices (pointy-top in x,z: edge 5 is +x East/right facing the fountain)
-    const verts = [];
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3 + Math.PI / 6;
-      verts.push([Math.cos(a) * R, Math.sin(a) * R]);
-    }
-    const addWallSeg = (x0, z0, x1, z1, h, col, withWindow) => {
-      const len = Math.hypot(x1 - x0, z1 - z0);
-      const ang = Math.atan2(z1 - z0, x1 - x0);
-      const g = new THREE.Group();
-      g.position.set((x0 + x1) / 2, F, (z0 + z1) / 2);
-      g.rotation.y = -ang;
-      box(g, len, h, T, hmat(col), 0, 0, 0);
-      // Stone splash band at bottom & dark oak timber beam at top & mid-wall
-      box(g, len + 0.6, 7, T + 0.8, hmat(STONE), 0, 0, 0);
-      box(g, len + 1, 3.5, T + 1, hmat(TIMBER), 0, h - 3.5, 0);
-      if (h > 20) box(g, len + 0.6, 2.6, T + 0.8, hmat(TIMBER), 0, h * 0.48, 0);
-      if (withWindow && h > 30) {
-        box(g, 14, 14, T + 1.2, hmat('#9fd3f0'), 0, 22, 0);
-        box(g, 16, 2.2, T + 1.6, hmat(TIMBER), 0, 20, 0);
-        box(g, 16, 2.2, T + 1.6, hmat(TIMBER), 0, 36, 0);
-      }
-      root.add(g);
-    };
-    // Corner oak timber posts
-    for (let i = 0; i < 6; i++) {
-      const h = interior && (i === 0 || i === 1 || i === 5) ? 14 : WALL_H + 2;
-      cyl(root, 4.2, 4.6, h, hmat(TIMBER), verts[i][0], F, verts[i][1], 6);
-    }
-    // 6 walls: in interior mode, front/street-side walls are low stubs so hero & treasurer stay visible
-    for (let i = 0; i < 6; i++) {
-      const [x0, z0] = verts[i], [x1, z1] = verts[(i + 1) % 6];
-      const isFront = i === 5;
-      const isBack = i === 2 || i === 3 || i === 4;
-      const h = interior ? (isBack ? WALL_H : 12) : WALL_H;
-      if (isFront) {
-        const doorW = 1.3 * TILE;
-        const minZ = Math.min(z0, z1), maxZ = Math.max(z0, z1);
-        const g0 = -doorW / 2, g1 = doorW / 2;
-        if (g0 > minZ) addWallSeg(x0, minZ, x0, g0, h, plaster, false);
-        if (g1 < maxZ) addWallSeg(x0, g1, x0, maxZ, h, plaster, false);
-        if (!interior) {
-          // Timber & brass archway lintel + stone step at the right (+x) doorway
-          box(root, 8, 3, doorW + 10, hmat(STONE), x0 + 3, 0, 0);
-          box(root, T + 2.5, 11, doorW + 10, hmat(TIMBER), x0, 41, 0);
-          box(root, T + 3, 5, doorW + 4, hmat(brass), x0, 44, 0);
-          box(root, 4, 8, 12, hmat(brass), x0 + 2, 44, 0);
-          box(root, 5.5, 41, 5.5, hmat(TIMBER), x0, F, g0);
-          box(root, 5.5, 41, 5.5, hmat(TIMBER), x0, F, g1);
-        }
-      } else {
-        addWallSeg(x0, z0, x1, z1, h, plaster, !interior && (i === 0 || i === 1));
-      }
-    }
-
-    if (interior) {
-      // Vault chests & gold stacks inside along the back (-x / -z) walls
-      const addMiniChest = (cx, cz, rotY) => {
-        const cg = new THREE.Group();
-        cg.position.set(cx, F + 1.5, cz);
-        cg.rotation.y = rotY;
-        box(cg, 20, 12, 14, hmat('#6d4423'), 0, 0, 0);
-        box(cg, 21, 5, 15, hmat('#8a5a32'), 0, 12, 0);
-        box(cg, 2.2, 17, 15.2, hmat(brass), -6, 0, 0);
-        box(cg, 2.2, 17, 15.2, hmat(brass), 6, 0, 0);
-        box(cg, 4, 4, 1.2, hmat(brass), 0, 10, 7.6);
-        root.add(cg);
+      const { x0, x1, z0, z1, T } = shopRoomShell(root, W, D, F, ['#b7afa0', '#968f82', '#a8a091'], wallCol, '#8f242c', brass);
+      // Grand stone vault door set into the north back wall
+      box(root, 24, 24, 4, hmat('#3d424c'), 0, F + 1.4, z0 + T + 1.8);
+      box(root, 18, 20, 4.8, hmat('#2b3038'), 0, F + 1.4, z0 + T + 2.2);
+      cyl(root, 4.2, 4.2, 2.2, hmat(brass), 0, F + 11.5, z0 + T + 4.8, 10);
+      // Marble & oak bank teller counter across the room (Aldric stands behind it)
+      box(root, 48, 12, 9, hmat('#6d4423'), 0, F + 1.4, 2);
+      box(root, 50, 2.2, 11, hmat('#d8d0c0'), 0, F + 13.4, 2);
+      // Brass teller grille bars
+      for (let gx = -20; gx <= 20; gx += 10) box(root, 1.4, 7, 1.4, hmat(brass), gx, F + 15.6, 6);
+      box(root, 44, 1.4, 1.4, hmat(brass), 0, F + 22.6, 6);
+      // Stacked gold bullion & iron-bound vault chests along back walls
+      const addChest = (cx, cz) => {
+        box(root, 18, 10, 12, hmat('#5c381c'), cx, F + 1.4, cz);
+        box(root, 19, 4, 13, hmat('#7a4e2a'), cx, F + 11.4, cz);
+        box(root, 2.2, 14, 13.4, hmat(brass), cx - 5, F + 1.4, cz);
+        box(root, 2.2, 14, 13.4, hmat(brass), cx + 5, F + 1.4, cz);
       };
-      addMiniChest(-48, -42, 0.8);
-      addMiniChest(24, -62, 0.0);
-      cyl(root, 8, 12, 6, hmat(brass), -64, F + 1.5, 14, 8);
-      cyl(root, 7, 10, 5, hmat(brass), -20, F + 1.5, -66, 8);
-    } else {
-      // Stepped medieval terracotta hexagonal roof with dark timber eave & aged brass finial
-      cyl(root, R + 12, R + 14, 4, hmat(shade(roofCol, 0.72)), 0, F + WALL_H, 0, 6);
-      cyl(root, (R + 10) * 0.72, R + 10, 16, hmat(roofCol), 0, F + WALL_H + 4, 0, 6);
-      cyl(root, (R + 10) * 0.42, (R + 10) * 0.72, 16, hmat(shade(roofCol, 0.88)), 0, F + WALL_H + 20, 0, 6);
-      cyl(root, 12, (R + 10) * 0.42, 14, hmat(roofCol), 0, F + WALL_H + 36, 0, 6);
-      cyl(root, 2, 14, 14, hmat(brass), 0, F + WALL_H + 50, 0, 6);
-      sphere(root, 4.5, hmat(brass), 0, F + WALL_H + 66, 0, 8);
+      addChest(x0 + 18, z0 + 14);
+      addChest(x1 - 18, z0 + 14);
+      // Gold bar stacks
+      for (let b = 0; b < 3; b++) box(root, 6, 3.2, 3.5, hmat(brass), x1 - 14 - b * 6.5, F + 1.4, z1 - 15);
+      box(root, 6, 3.2, 3.5, hmat('#eab308'), x1 - 17, F + 4.6, z1 - 15);
+      // Tall sunlit side window
+      box(root, 1.2, 14, 14, glow('#ffe09a', 0.85), x0 + T + 0.5, F + 11, 2);
+      const outer = new THREE.Group(); outer.add(root); outer.scale.setScalar(HOUSE_SCALE);
+      return { root: outer };
     }
-    return { root };
+    const H = 40;
+    // Stepped stone foundation plinth
+    box(root, W + 6, F, D + 6, hmat(stoneDk), 0, 0, 0);
+    box(root, W + 2, 2.2, D + 2, hmat(ashlar), 0, F, 0);
+    // Dressed limestone walls with masonry course bands & corner quoins
+    box(root, W, H, D, hmat(wallCol), 0, F, 0);
+    for (let y = F + 8; y < F + H; y += 8) box(root, W + 0.8, 1.0, D + 0.8, hmat(ashlar), 0, y, 0);
+    for (const [qx, qz] of [[-W / 2, D / 2], [W / 2, D / 2], [W / 2, -D / 2]]) {
+      box(root, 6.5, H, 6.5, hmat(stoneDk), qx, F, qz);
+    }
+    // Crown cornice band under eaves
+    box(root, W + 3.5, 3.2, D + 3.5, hmat('#d8d0c0'), 0, F + H - 3.2, 0);
+    // Grand pillared front portico on +z face (door centered at x = 0 matches BANK_SPEC)
+    houseDoor(root, 0, F, D / 2, { arch: true, color: woodDk, frame: stoneDk, w: 26, h: 25, lantern: false });
+    box(root, 42, 3, 18, hmat(ashlar), 0, F - 3, D / 2 + 8);
+    for (const px of [-18, -9, 9, 18]) {
+      cyl(root, 2.1, 2.5, 29, hmat('#f0eadb'), px, F, D / 2 + 13, 8);
+      box(root, 6, 2.6, 6, hmat('#d8d0c0'), px, F + 29, D / 2 + 13);
+    }
+    // Portico lintel + gold royal bank crest emblem
+    box(root, 44, 5, 19, hmat('#d8d0c0'), 0, F + 31.6, D / 2 + 7.5);
+    box(root, 34, 4, 2, hmat(roofCol), 0, F + 36.6, D / 2 + 16.5);
+    box(root, 20, 3.5, 2, hmat(roofCol), 0, F + 40.6, D / 2 + 16.5);
+    box(root, 8, 5, 2.5, hmat(brass), 0, F + 34, D / 2 + 17.5);
+    // Flanking hanging brass lanterns
+    for (const lx of [-24, 24]) {
+      box(root, 1.5, 4, 4, hmat('#2b2b2b'), lx, F + 23, D / 2 + 2.5);
+      box(root, 3.4, 4.4, 3.4, glow('#ffb347', 1.1), lx, F + 18.6, D / 2 + 4);
+    }
+    // Tall arched barred bank windows along front & east wall
+    houseWindow(root, -33, F + 12, D / 2 + 0.6, false, { w: 12, h: 15, arch: stoneDk, flowers: false });
+    houseWindow(root, 33, F + 12, D / 2 + 0.6, false, { w: 12, h: 15, arch: stoneDk, flowers: false });
+    houseWindow(root, W / 2 + 0.6, F + 12, -14, true, { w: 13, h: 15, arch: stoneDk, flowers: false });
+    houseWindow(root, W / 2 + 0.6, F + 12, 14, true, { w: 13, h: 15, arch: stoneDk, flowers: false });
+    // Steep slate-charcoal gable roof with burnished brass ridge cap & finials
+    const roof = gableRoof(root, 0, 0, W + 2, D + 2, F + H, 0.56, roofCol, 6.5);
+    gableEnds(roof, F + H, wallCol);
+    box(root, W + 16, 3.2, 4.6, hmat(brass), 0, F + H + roof.ridge, 0);
+    for (const fx of [-W / 2 - 4, W / 2 + 4]) sphere(root, 2.9, hmat(brass), fx, F + H + roof.ridge + 4, 0, 8);
+    // Small roof bank bell cupola / crest
+    box(root, 12, 10, 12, hmat('#d8d0c0'), 0, F + H + roof.ridge + 2, 0);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(9.5, 11, 4), hmat(brass));
+    cap.rotation.y = Math.PI / 4;
+    cap.position.set(0, F + H + roof.ridge + 17.5, 0);
+    root.add(cap);
+    const outer = new THREE.Group(); outer.add(root); outer.scale.setScalar(HOUSE_SCALE);
+    return { root: outer, info: { door: [0, (D / 2) * HOUSE_SCALE], chimney: [0, (F + H + roof.ridge + 24) * HOUSE_SCALE, 0] } };
   }
-  BUILDERS.treasury = () => buildTreasuryHex(false);
-  BUILDERS.treasury_interior = () => buildTreasuryHex(true);
+  BUILDERS.treasury = () => buildTreasuryBank(false);
+  BUILDERS.treasury_interior = () => buildTreasuryBank(true);
+
+  // ---- Themed walk-in shop buildings (exact footprints match server/townHouses.ts SHOP_SPECS) ----
+  function shopRoomShell(root, W, D, F, floorCols, wallCol, rugCol, rugTrim) {
+    const x0 = -W / 2, x1 = W / 2, z0 = -D / 2, z1 = D / 2;
+    const WALL = 32, T = 2.6;
+    box(root, W + 4, F, D + 4, hmat(STONE_DK), 0, 0, 0);
+    const planks = 7;
+    for (let i = 0; i < planks; i++) {
+      box(root, W, 1.4, D / planks - 0.35, hmat(floorCols[i % floorCols.length]), 0, F, z0 + (i + 0.5) * D / planks);
+    }
+    // back walls (north & west)
+    box(root, W, WALL, T, hmat(wallCol), 0, F, z0 + T / 2);
+    box(root, T, WALL, D, hmat(wallCol), x0 + T / 2, F, 0);
+    box(root, W, 3.2, T + 0.7, hmat(TIMBER), 0, F, z0 + T / 2);
+    box(root, T + 0.7, 3.2, D, hmat(TIMBER), x0 + T / 2, F, 0);
+    box(root, W, 2.5, T + 0.7, hmat(TIMBER), 0, F + WALL - 2.5, z0 + T / 2);
+    box(root, T + 0.7, 2.5, D, hmat(TIMBER), x0 + T / 2, F + WALL - 2.5, 0);
+    // low street-side stubs so the room stays clearly framed while keeping the hero visible
+    box(root, W, 5, T, hmat(wallCol), 0, F, z1 - T / 2);
+    box(root, T, 5, D, hmat(wallCol), x1 - T / 2, F, 0);
+    if (rugCol) {
+      box(root, W * 0.48, 0.7, D * 0.4, hmat(rugCol), 2, F + 1.4, 6);
+      if (rugTrim) box(root, W * 0.48 - 4, 0.8, D * 0.4 - 4, hmat(rugTrim), 2, F + 1.4, 6);
+    }
+    return { x0, x1, z0, z1, T };
+  }
+
+  // 1) Olaf's Trading Emporium (General Shop)
+  function buildShopGeneral(interior) {
+    const root = new THREE.Group();
+    const W = 92, D = 66, F = 6;
+    const plaster = '#f0dec0', roofCol = '#3b6e4c', trimCol = '#c9a14a', awningCol = '#2d7a4f';
+    if (interior) {
+      const { x0, x1, z0, z1, T } = shopRoomShell(root, W, D, F, ['#8b5a34', '#7a4d2a', '#98653b'], plaster, '#9a2c2c', '#c9a14a');
+      // warm sunlit back window
+      box(root, 18, 13, 1.2, glow('#ffe09a', 0.85), 14, F + 12, z0 + T + 0.3);
+      box(root, 20, 2, 2, hmat(TIMBER), 14, F + 11, z0 + T + 0.6);
+      // stocked merchant shelving along north back wall
+      box(root, 32, 24, 6, hmat('#6b4226'), -20, F, z0 + T + 3);
+      for (const sy of [7, 14, 21]) box(root, 30, 1.2, 5.4, hmat('#4a2d18'), -20, F + sy, z0 + T + 3.4);
+      const goods = ['#dc2626', '#2563eb', '#16a34a', '#eab308', '#a855f7', '#f97316'];
+      for (let i = 0; i < 6; i++) {
+        box(root, 3.4, 4.5, 3.4, hmat(goods[i]), -31 + i * 4.5, F + 8.2, z0 + T + 6.4);
+        box(root, 3.4, 4.2, 3.4, hmat(goods[(i + 2) % 6]), -31 + i * 4.5, F + 15.2, z0 + T + 6.4);
+      }
+      // oak shop counter in front of Olaf
+      box(root, 44, 12, 10, hmat('#7a4e2a'), 4, F + 1.4, 2);
+      box(root, 46, 2, 12, hmat('#a67446'), 4, F + 13.4, 2);
+      box(root, 6, 4, 4, hmat(trimCol), 18, F + 15.4, 2); // coin scales
+      box(root, 4, 5, 4, hmat('#ef4444'), -8, F + 15.4, 2); // health potion on counter
+      box(root, 4, 5, 4, hmat('#38bdf8'), -2, F + 15.4, 2); // mana potion
+      // crates & barrel in corner
+      crate(root, x1 - 12, z0 + 14, 1.0, F + 1.4);
+      barrel(root, x0 + 10, z1 - 14, 0.9);
+      const outer = new THREE.Group(); outer.add(root); outer.scale.setScalar(HOUSE_SCALE);
+      return { root: outer };
+    }
+    const H1 = 26, H2 = 22;
+    box(root, W + 4, F, D + 4, hmat(STONE_DK), 0, 0, 0);
+    box(root, W, H1, D, hmat('#e8d2ad'), 0, F, 0);
+    box(root, W + 1, 6, D + 1, hmat(STONE), 0, F, 0);
+    // jettied second floor
+    box(root, W + 4, 2.8, D + 4, hmat(TIMBER), 0, F + H1, 0);
+    box(root, W + 4, H2, D + 4, hmat(plaster), 0, F + H1 + 2.8, 0);
+    timberFrame(root, W, D, F, H1);
+    timberFrame(root, W + 4, D + 4, F + H1 + 2.8, H2);
+    // arched door on +z (-14 matches SHOP_SPECS.shop_general)
+    houseDoor(root, -14, F, D / 2, { arch: true, color: '#5c3a1f', frame: TIMBER });
+    // wide glowing shopfront window + striped emerald/cream awning
+    houseWindow(root, 20, F + 8, D / 2 + 0.6, false, { w: 28, h: 14, flowers: false });
+    for (let k = 0; k < 8; k++) {
+      const s = box(root, 4.4, 1.3, 15, hmat(k % 2 ? '#f6efe0' : awningCol), 4.5 + k * 4.4, 0, D / 2 + 7.5);
+      s.rotation.x = 0.42; s.position.y = F + 24;
+      box(root, 4.4, 3.2, 1.1, hmat(k % 2 ? '#f6efe0' : awningCol), 4.5 + k * 4.4, F + 18.8, D / 2 + 13.8);
+    }
+    // upper windows & side windows
+    for (const wx of [-22, 12, 30]) houseWindow(root, wx, F + H1 + 9, D / 2 + 2.6, false, { w: 10, h: 10, shutter: roofCol });
+    houseWindow(root, W / 2 + 0.6, F + 10, -8, true, { w: 14, h: 11, flowers: ['#ef4444', '#facc15', '#38bdf8'] });
+    houseWindow(root, W / 2 + 2.6, F + H1 + 9, 10, true, { w: 10, h: 10, shutter: roofCol });
+    // hanging brass trade sign
+    sign(root, -1, F + H1 - 1, D / 2, awningCol, false);
+    // street barrels & crates beside the front window
+    crate(root, 34, D / 2 + 9, 0.9);
+    barrel(root, 44, D / 2 + 7, 0.85);
+    const roof = gableRoof(root, 0, 0, W + 4, D + 4, F + H1 + 2.8 + H2, 0.56, roofCol, 6);
+    gableEnds(roof, F + H1 + 2.8 + H2, plaster);
+    // dormer
+    const dy = F + H1 + 2.8 + H2 + 6, dz = D / 2 - 12;
+    box(root, 16, 13, 14, hmat(plaster), -12, dy, dz);
+    houseWindow(root, -12, dy + 3, dz + 7.4, false, { w: 8, h: 8, flowers: false });
+    const dr = gableRoof(root, -12, dz, 14, 16, dy + 13, 0.68, roofCol, 3, true, 2, 3);
+    gableEnds(dr, dy + 13, plaster);
+    const ch = chimney(root, -W / 2 + 16, F + H1 + H2 + 8, -D / 5, 28, '#8a5a44');
+    const outer = new THREE.Group(); outer.add(root); outer.scale.setScalar(HOUSE_SCALE);
+    return { root: outer, info: { door: [-14 * HOUSE_SCALE, (D / 2) * HOUSE_SCALE], chimney: ch.map(v => v * HOUSE_SCALE) } };
+  }
+
+  // 2) Brom's Ironworks (Blacksmith / Reforge Hall)
+  function buildShopSmithy(interior) {
+    const root = new THREE.Group();
+    const W = 92, D = 66, F = 6;
+    const wallCol = '#6e6a64', slateRoof = '#3d4552';
+    if (interior) {
+      const { x0, x1, z0, z1, T } = shopRoomShell(root, W, D, F, ['#4f4b46', '#44413c', '#58534d'], '#5e5a54', null, null);
+      // blazing stone forge hearth on the north back wall
+      box(root, 32, 24, 14, hmat('#454340'), -16, F, z0 + T + 7);
+      box(root, 20, 12, 5, hmat('#181311'), -16, F + 2, z0 + T + 13.8);
+      box(root, 17, 6.5, 4, glow('#ff6a1a', 1.25), -16, F + 2.5, z0 + T + 15.2);
+      box(root, 13, 3.5, 3.5, glow('#fde047', 1.25), -16, F + 3.5, z0 + T + 16.0);
+      // forge hood chimney taper
+      box(root, 20, 12, 12, hmat('#383633'), -16, F + 24, z0 + T + 6);
+      // heavy anvil on oak stump near center
+      cyl(root, 5.5, 6.2, 8, hmat('#5c3c22'), 4, F + 1.4, -2, 8);
+      box(root, 14, 5, 6.5, hmat('#323740'), 4, F + 9.4, -2);
+      box(root, 6, 3, 3.8, hmat('#4b5563'), 12, F + 10.6, -2);
+      box(root, 7, 1.5, 2.2, glow('#fb923c', 1.1), 4, F + 14.5, -2); // hot blade on anvil
+      // quench barrel & weapon rack
+      barrel(root, -2, z0 + 22, 0.95);
+      cyl(root, 4.4, 4.4, 1, hmat('#2b6cb0'), -2, F + 10, z0 + 22, 8);
+      box(root, 22, 20, 4, hmat('#5a3921'), 22, F, z0 + T + 2.5);
+      for (const sx of [16, 22, 28]) box(root, 2.2, 15, 1.2, hmat('#9ca3af'), sx, F + 4, z0 + T + 5);
+      crate(root, x1 - 12, z1 - 14, 0.95, F + 1.4);
+      const outer = new THREE.Group(); outer.add(root); outer.scale.setScalar(HOUSE_SCALE);
+      return { root: outer };
+    }
+    const H = 40;
+    box(root, W + 4, F, D + 4, hmat('#3e3c39'), 0, 0, 0);
+    // heavy dark ashlar masonry base + stone upper walls
+    box(root, W, H * 0.56, D, hmat('#5a5650'), 0, F, 0);
+    for (let y = F + 6; y < F + H * 0.56; y += 6) box(root, W + 0.8, 1.0, D + 0.8, hmat('#43403c'), 0, y, 0);
+    box(root, W, H * 0.44, D, hmat('#8f8474'), 0, F + H * 0.56, 0);
+    timberFrame(root, W, D, F + H * 0.56, H * 0.44);
+    // stout iron-banded doorway on +z (-12 matches SHOP_SPECS.shop_smithy)
+    houseDoor(root, -12, F, D / 2, { arch: true, color: '#3b2c20', frame: '#47433e', w: 24, h: 25 });
+    // fiery orange forge windows!
+    box(root, 18, 12, 1.4, glow('#ff7a1a', 1.1), 20, F + 10, D / 2 + 0.6);
+    box(root, 20, 2, 2, hmat('#323740'), 20, F + 22, D / 2 + 0.8);
+    box(root, 20, 2, 2, hmat('#323740'), 20, F + 8, D / 2 + 0.8);
+    box(root, 1.6, 12, 1.8, hmat('#323740'), 20, F + 10, D / 2 + 0.9);
+    houseWindow(root, W / 2 + 0.6, F + 12, 4, true, { w: 14, h: 11, flowers: false });
+    // hanging dark iron anvil sign
+    box(root, 1.4, 1.4, 12, hmat('#26292e'), 3, F + 28, D / 2 + 6);
+    box(root, 1.2, 8, 10, hmat('#3c4149'), 3, F + 19, D / 2 + 8);
+    box(root, 1.8, 3.2, 6.2, hmat('#fb923c'), 3, F + 21.5, D / 2 + 8);
+    // steep charcoal-slate gable roof
+    const roof = gableRoof(root, 0, 0, W + 2, D + 2, F + H, 0.64, slateRoof, 7);
+    gableEnds(roof, F + H, '#7c7468');
+    // massive stone forge chimney on back-left glowing at the rim
+    box(root, 18, H + 46, 18, hmat('#4d4945'), -W / 2 + 16, F, -D / 2 + 14);
+    box(root, 22, 4, 22, hmat('#35322f'), -W / 2 + 16, F + H + 46, -D / 2 + 14);
+    box(root, 14, 2, 14, glow('#ff6a1a', 1.0), -W / 2 + 16, F + H + 48.5, -D / 2 + 14);
+    const ch = [-W / 2 + 16, F + H + 52, -D / 2 + 14];
+    // outdoor lean-to coal/ingot rack on right face
+    for (let k = 0; k < 3; k++) {
+      box(root, 5, 4, 7, hmat(k === 1 ? '#57534e' : '#323740'), W / 2 + 5, 0, -14 + k * 8);
+    }
+    barrel(root, 34, D / 2 + 8, 0.85);
+    const outer = new THREE.Group(); outer.add(root); outer.scale.setScalar(HOUSE_SCALE);
+    return { root: outer, info: { door: [-12 * HOUSE_SCALE, (D / 2) * HOUSE_SCALE], chimney: ch.map(v => v * HOUSE_SCALE) } };
+  }
+
+  // 3) Valka's Arcane Sanctum (Rune Forge / Enchanter Tower)
+  function buildShopEnchanter(interior) {
+    const root = new THREE.Group();
+    const W = 86, D = 66, F = 6;
+    const stoneCol = '#a3a8b8', roofCol = '#4c2882', trimCol = '#c9a14a', glowCol = '#c084fc';
+    if (interior) {
+      const { x0, x1, z0, z1, T } = shopRoomShell(root, W, D, F, ['#2d2f42', '#35384f', '#282a3b'], '#554d6e', null, null);
+      // luminous inlaid rune circle in the center of the floor
+      cyl(root, 19, 19, 0.6, hmat('#3b2266'), 0, F + 1.4, 4, 16);
+      cyl(root, 16, 16, 0.7, glow('#a855f7', 0.85), 0, F + 1.4, 4, 16);
+      cyl(root, 13.5, 13.5, 0.8, hmat('#2b2740'), 0, F + 1.4, 4, 16);
+      // glowing crystal altar / rune pedestal
+      cyl(root, 6, 7.5, 12, hmat('#6b6380'), 0, F + 1.4, -2, 8);
+      box(root, 5, 10, 5, glow('#e879f9', 1.2), 0, F + 15, -2);
+      // grimoire bookshelves on north back wall
+      box(root, 28, 25, 6, hmat('#473026'), -22, F, z0 + T + 3);
+      const tomes = ['#7e22ce', '#2563eb', '#dc2626', '#d97706', '#0d9488'];
+      for (const sy of [6, 13, 20]) {
+        for (let b = 0; b < 5; b++) box(root, 3.6, 4.8, 3.6, hmat(tomes[(b + sy) % tomes.length]), -31 + b * 4.6, F + sy, z0 + T + 6.4);
+      }
+      // glowing potion sconce on right back
+      box(root, 10, 12, 1.2, glow('#67e8f9', 0.9), 22, F + 12, z0 + T + 0.3);
+      const outer = new THREE.Group(); outer.add(root); outer.scale.setScalar(HOUSE_SCALE);
+      return { root: outer };
+    }
+    const H = 36;
+    box(root, W + 4, F, D + 4, hmat('#4c4f61'), 0, 0, 0);
+    box(root, W, H, D, hmat(stoneCol), 0, F, 0);
+    for (let y = F + 8; y < F + H; y += 8) box(root, W + 0.8, 1.0, D + 0.8, hmat('#7c8296'), 0, y, 0);
+    // corner buttresses
+    for (const [qx, qz] of [[-W / 2, D / 2], [W / 2, -D / 2]]) box(root, 6, H, 6, hmat('#7a8096'), qx, F, qz);
+    // arched royal-violet doorway on +z (-14 matches SHOP_SPECS.shop_enchanter)
+    houseDoor(root, -14, F, D / 2, { arch: true, color: '#3b1d61', frame: '#6e5a8f', lantern: false });
+    // glowing violet stained-glass windows
+    box(root, 11, 17, 1.4, glow('#c084fc', 1.0), 16, F + 10, D / 2 + 0.6);
+    box(root, 13, 2, 2, hmat(trimCol), 16, F + 27, D / 2 + 0.8);
+    box(root, 13, 2, 2, hmat(trimCol), 16, F + 8, D / 2 + 0.8);
+    box(root, 1.4, 17, 1.4, glow('#67e8f9', 0.95), W / 2 + 0.6, F + 10, -8);
+    // mini glowing amethyst crystal clusters framing the doorway
+    for (const cx of [-29, 0]) {
+      box(root, 3.6, 8, 3.6, glow('#c084fc', 1.05), cx, F, D / 2 + 5);
+      box(root, 2.4, 5, 2.4, glow('#67e8f9', 0.95), cx + 2.5, F, D / 2 + 6.5);
+    }
+    const roof = gableRoof(root, 0, 0, W + 2, D + 2, F + H, 0.58, roofCol, 4.5);
+    gableEnds(roof, F + H, stoneCol);
+    // tall conical wizard turret at the front-right corner crowned with floating glowing crystal orb
+    const tx = W / 2 - 2, tz = D / 2 - 2, tr = 15, th = F + H + 30;
+    cyl(root, tr, tr + 1.2, th, hmat('#9298ad'), tx, 0, tz, 12);
+    for (let y = 14; y < th; y += 14) cyl(root, tr + 0.8, tr + 0.8, 1.4, hmat('#6d728a'), tx, y, tz, 12);
+    box(root, 3, 11, 3, glow(glowCol, 1.1), tx + tr * 0.72, th - 18, tz + tr * 0.72);
+    cyl(root, tr + 3, tr + 3, 3.2, hmat(trimCol), tx, th, tz, 12);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(tr + 5, 42, 12), hmat(roofCol));
+    cone.position.set(tx, th + 3 + 21, tz);
+    root.add(cone);
+    sphere(root, 4.4, glow('#e879f9', 1.3), tx, th + 51, tz, 8);
+    const ch = [tx, th + 54, tz];
+    const outer = new THREE.Group(); outer.add(root); outer.scale.setScalar(HOUSE_SCALE);
+    return { root: outer, info: { door: [-14 * HOUSE_SCALE, (D / 2) * HOUSE_SCALE], chimney: ch.map(v => v * HOUSE_SCALE) } };
+  }
+
+  // 4) Jerry's Valor Hall (Attribute Guild)
+  function buildShopAttributes(interior) {
+    const root = new THREE.Group();
+    const W = 88, D = 66, F = 6;
+    const plaster = '#f1e4c4', roofCol = '#274d82', bannerCol = '#b91c1c', trimCol = '#c9a14a';
+    if (interior) {
+      const { x0, x1, z0, z1, T } = shopRoomShell(root, W, D, F, ['#8c5f37', '#7b502c', '#9a6b40'], plaster, '#1d4ed8', '#eab308');
+      // guild ledger desk in front of Jerry
+      box(root, 42, 12, 10, hmat('#6d4423'), 4, F + 1.4, 2);
+      box(root, 44, 2, 12, hmat('#8f5d34'), 4, F + 13.4, 2);
+      box(root, 7, 2.2, 5.5, hmat('#f1e4c4'), 0, F + 15.4, 2); // open attribute tome
+      box(root, 4, 4, 4, hmat(trimCol), 14, F + 15.4, 2);
+      // mounted gilded shield emblem on north back wall
+      box(root, 14, 16, 2, hmat(bannerCol), 0, F + 12, z0 + T + 1.2);
+      box(root, 8, 9, 2.6, hmat(trimCol), 0, F + 15.5, z0 + T + 1.5);
+      // weapon rack & training dummy in corner
+      box(root, 18, 18, 4, hmat('#5a3921'), -24, F, z0 + T + 2.5);
+      for (const sx of [-28, -24, -20]) box(root, 2, 14, 1.2, hmat('#cbd5e1'), sx, F + 3.5, z0 + T + 5);
+      cyl(root, 1.8, 1.8, 22, hmat('#6d4423'), x1 - 14, F + 1.4, z0 + 18, 8);
+      box(root, 14, 3, 3, hmat('#c9a14a'), x1 - 14, F + 16, z0 + 18);
+      sphere(root, 4, hmat('#d6b98b'), x1 - 14, F + 23, z0 + 18, 8);
+      crate(root, x0 + 12, z1 - 14, 0.9, F + 1.4);
+      const outer = new THREE.Group(); outer.add(root); outer.scale.setScalar(HOUSE_SCALE);
+      return { root: outer };
+    }
+    const H = 40;
+    box(root, W + 4, F, D + 4, hmat(STONE_DK), 0, 0, 0);
+    box(root, W, H, D, hmat(plaster), 0, F, 0);
+    box(root, W + 1, 7, D + 1, hmat(STONE), 0, F, 0);
+    timberFrame(root, W, D, F + 7, H - 7);
+    // arched door on +z (-12 matches SHOP_SPECS.shop_attributes)
+    houseDoor(root, -12, F, D / 2, { arch: true, color: '#4a321f', frame: STONE_DK, w: 23, h: 25 });
+    // pillared stone front porch over the entrance
+    box(root, 32, 3.2, 15, hmat(roofCol), -12, F + 30, D / 2 + 7);
+    for (const px of [-26, 2]) cyl(root, 1.9, 2.2, 30, hmat('#e8e0cf'), px, F, D / 2 + 12, 8);
+    // heroic crimson & gold banners flanking front wall
+    for (const bx of [-34, 18]) {
+      box(root, 9, 24, 1.2, hmat(bannerCol), bx, F + 10, D / 2 + 1.2);
+      box(root, 4, 4, 1.6, hmat(trimCol), bx, F + 22, D / 2 + 1.5);
+    }
+    houseWindow(root, 30, F + 13, D / 2 + 0.6, false, { w: 12, h: 12, shutter: roofCol });
+    houseWindow(root, W / 2 + 0.6, F + 13, -10, true, { w: 12, h: 12, shutter: roofCol });
+    houseWindow(root, W / 2 + 0.6, F + 13, 14, true, { w: 12, h: 12, shutter: roofCol });
+    // royal-blue tiled gable roof with gold ridge crest
+    const roof = gableRoof(root, 0, 0, W + 2, D + 2, F + H, 0.58, roofCol, 7);
+    gableEnds(roof, F + H, plaster);
+    for (const fx of [-W / 2 + 2, W / 2 - 2]) sphere(root, 2.8, hmat(trimCol), fx, F + H + roof.ridge + 4, 0, 8);
+    // dormer
+    const dy = F + H + 7, dz = D / 2 - 12;
+    box(root, 16, 13, 14, hmat(plaster), 10, dy, dz);
+    houseWindow(root, 10, dy + 3, dz + 7.4, false, { w: 8, h: 8, flowers: false });
+    const dr = gableRoof(root, 10, dz, 14, 16, dy + 13, 0.68, roofCol, 3, true, 2, 3);
+    gableEnds(dr, dy + 13, plaster);
+    crate(root, 35, D / 2 + 8, 0.85);
+    barrel(root, -34, D / 2 + 8, 0.85);
+    const outer = new THREE.Group(); outer.add(root); outer.scale.setScalar(HOUSE_SCALE);
+    return { root: outer, info: { door: [-12 * HOUSE_SCALE, (D / 2) * HOUSE_SCALE], chimney: [0, (F + H + roof.ridge + 4) * HOUSE_SCALE, 0] } };
+  }
+
+  BUILDERS.shop_general = () => buildShopGeneral(false);
+  BUILDERS.shop_general_interior = () => buildShopGeneral(true);
+  BUILDERS.shop_smithy = () => buildShopSmithy(false);
+  BUILDERS.shop_smithy_interior = () => buildShopSmithy(true);
+  BUILDERS.shop_enchanter = () => buildShopEnchanter(false);
+  BUILDERS.shop_enchanter_interior = () => buildShopEnchanter(true);
+  BUILDERS.shop_attributes = () => buildShopAttributes(false);
+  BUILDERS.shop_attributes_interior = () => buildShopAttributes(true);
 
   // ---- Town Signpost & Notice Board (pointing East toward Dungeon/Rift & North toward Outskirts) ----
   BUILDERS.signpost = () => {
@@ -1166,6 +1434,10 @@
   // door [x, z] on the +Z face, chimney [x, y, z]
   const houseInfoCache = new Map();
   const houseInfo = obs => {
+    if (obs.type && obs.type.startsWith('shop_') && BUILDERS[obs.type]) {
+      if (!houseInfoCache.has(obs.type)) houseInfoCache.set(obs.type, BUILDERS[obs.type](0).info);
+      return houseInfoCache.get(obs.type);
+    }
     const v = propVariant(obs);
     if (!houseInfoCache.has(v)) houseInfoCache.set(v, buildHouse(v).info);
     return houseInfoCache.get(v);

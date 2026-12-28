@@ -7272,8 +7272,8 @@
   },
   "initField": {
     "meadow": {
-      "count": 409,
-      "hash": "928a51d3bf6e3658f2f6f1ed62ea4be06c72ed49",
+      "count": 197,
+      "hash": "c095922c5a0299cfe2c9064329941d9c68c4a967",
       "keys": [
         "meadow_mob_500",
         "meadow_mob_501",
@@ -7283,17 +7283,17 @@
       "hasOld": false
     },
     "celestial": {
-      "count": 387,
-      "hash": "5166e3e461478e56722c2aaba570e4e63d7de035",
+      "count": 187,
+      "hash": "bc2c270494093a16228b202c40b866e718c8217c",
       "keys": [
-        "celestial_mob_909",
-        "celestial_mob_910",
-        "celestial_mob_911",
-        "celestial_mob_912"
+        "celestial_mob_697",
+        "celestial_mob_698",
+        "celestial_mob_699",
+        "celestial_mob_700"
       ],
       "hasOld": false
     },
-    "nextEntityId": 1296
+    "nextEntityId": 884
   },
   "initDungeon": {
     "__map": [

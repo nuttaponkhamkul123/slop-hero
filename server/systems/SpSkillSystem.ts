@@ -21,14 +21,38 @@ export class SpSkillSystem {
     const emit = (data: any, first: any) => this.gs.emitZone(zone, 'skill_fx', first && !isEcho && !isShadow && !ctx.quiet
       ? { ...fxBase, ...data, skillSlot: slot, cooldown, playerId: player.id }
       : { ...fxBase, ...data });
-    const alive = () => [...mobsMap.values()].filter(m => m.state !== 'dead');
-    const within = (cx: any, cy: any, r: any) => alive().filter(m => Math.hypot(m.x - cx, m.y - cy) <= r);
+    const alive = () => {
+      const out: Mob[] = [];
+      for (const m of mobsMap.values()) {
+        if (m.state !== 'dead') out.push(m);
+      }
+      return out;
+    };
+    const within = (cx: any, cy: any, r: any) => {
+      const out: Mob[] = [];
+      if (r < 0) return out;
+      const rSq = r * r;
+      for (const m of mobsMap.values()) {
+        if (m.state === 'dead') continue;
+        const dx = m.x - cx;
+        if (dx > r || dx < -r) continue;
+        const dy = m.y - cy;
+        if (dy > r || dy < -r) continue;
+        if (dx * dx + dy * dy <= rSq) out.push(m);
+      }
+      return out;
+    };
     const nearest = (cx: number, cy: number, r: number, exclude: any = null) => {
-      let best = null, bestD = r;
-      for (const m of alive()) {
-        if (exclude && exclude.has(m)) continue;
-        const d = Math.hypot(m.x - cx, m.y - cy);
-        if (d <= bestD) { best = m; bestD = d; }
+      if (r < 0) return null;
+      let best = null, bestDSq = r * r;
+      for (const m of mobsMap.values()) {
+        if (m.state === 'dead' || (exclude && exclude.has(m))) continue;
+        const dx = m.x - cx;
+        if (dx > r || dx < -r) continue;
+        const dy = m.y - cy;
+        if (dy > r || dy < -r) continue;
+        const dSq = dx * dx + dy * dy;
+        if (dSq <= bestDSq) { best = m; bestDSq = dSq; }
       }
       return best;
     };
@@ -198,10 +222,24 @@ export class SpSkillSystem {
       else if (!stillUp && isSoulCard) gainSouls(1);
       // Conductor: lightning forks from a marked target into the marked enemies around it
       if (skill.fork && conductNow > 0) {
-        const forks = alive()
-          .filter(o => o !== mob && o.conductTimer > 0 && (o.conduct || 0) > 0 && Math.hypot(o.x - mob.x, o.y - mob.y) <= CONDUCT_FORK_RANGE)
-          .sort((a, b) => Math.hypot(a.x - mob.x, a.y - mob.y) - Math.hypot(b.x - mob.x, b.y - mob.y))
-          .slice(0, CONDUCT_FORK_MAX);
+        const forkRSq = CONDUCT_FORK_RANGE * CONDUCT_FORK_RANGE;
+        const forks: Mob[] = [];
+        for (const o of mobsMap.values()) {
+          if (o === mob || o.state === 'dead' || !(o.conductTimer > 0) || !((o.conduct || 0) > 0)) continue;
+          const dx = o.x - mob.x;
+          if (dx > CONDUCT_FORK_RANGE || dx < -CONDUCT_FORK_RANGE) continue;
+          const dy = o.y - mob.y;
+          if (dy > CONDUCT_FORK_RANGE || dy < -CONDUCT_FORK_RANGE) continue;
+          if (dx * dx + dy * dy <= forkRSq) forks.push(o);
+        }
+        if (forks.length > 1) {
+          forks.sort((a, b) => {
+            const da = (a.x - mob.x) * (a.x - mob.x) + (a.y - mob.y) * (a.y - mob.y);
+            const db = (b.x - mob.x) * (b.x - mob.x) + (b.y - mob.y) * (b.y - mob.y);
+            return da - db;
+          });
+        }
+        if (forks.length > CONDUCT_FORK_MAX) forks.length = CONDUCT_FORK_MAX;
         if (forks.length) {
           emit({ quiet: true, shape: 'chain', x: mob.x, y: mob.y, startX: mob.x, startY: mob.y, points: forks.map(o => ({ x: o.x, y: o.y })) }, false);
           const forkDmg = Math.round(player.dmg * skill.dmgMult * mult * CONDUCT_FORK_SHARE * conductNow);
@@ -361,7 +399,8 @@ export class SpSkillSystem {
       const next = rods[i + 1];
       if (next && Math.hypot(next.x - rod.x, next.y - rod.y) <= DG_FENCE_RANGE) {
         emit({ shape: 'fence', startX: rod.x, startY: rod.y, x: next.x, y: next.y, duration: 0.55 }, false);
-        for (const m of alive()) {
+        for (const m of mobsMap.values()) {
+          if (m.state === 'dead') continue;
           if (this.gs.distToSegment(m.x, m.y, rod.x, rod.y, next.x, next.y) > DG_FENCE_W) continue;
           rodDamage(m, DG_FENCE_MULT);
           if (m.state !== 'dead') m.chillTimer = Math.max(m.chillTimer || 0, 0.8);
@@ -427,9 +466,15 @@ export class SpSkillSystem {
       const ticks = Math.round(F.dur / F.every);
       for (let i = 1; i <= ticks; i++) {
         later(i * F.every, () => {
-          const victims = line
-            ? alive().filter(m => this.gs.distToSegment(m.x, m.y, spot.x0, spot.y0, spot.x1, spot.y1) <= F.r)
-            : within(cx, cy, F.r);
+          let victims: Mob[];
+          if (line) {
+            victims = [];
+            for (const m of mobsMap.values()) {
+              if (m.state !== 'dead' && this.gs.distToSegment(m.x, m.y, spot.x0, spot.y0, spot.x1, spot.y1) <= F.r) victims.push(m);
+            }
+          } else {
+            victims = within(cx, cy, F.r);
+          }
           for (const m of victims) {
             if (F.pull) {
               const nx = cx + (m.x - cx) * (1 - F.pull), ny = cy + (m.y - cy) * (1 - F.pull);

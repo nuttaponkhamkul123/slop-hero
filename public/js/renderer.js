@@ -5,6 +5,16 @@ const RUN_DUST_OPTS = { speed: 0.6, sizeScale: 0.5 };
 // Skill effects that already play the dash animation (no separate cast pose)
 // Props that never animate, so their tinted picture can be cached (drawTinted)
 const STATIC_TINT_PROPS = new Set(['boulder', 'stone_pillar', 'oak_tree', 'pine_tree', 'ice_crystal', 'sarcophagus', 'bone_pile', 'gold_hoard']);
+// Walk-in buildings whose roofs fade away when you step inside or walk behind them
+const WALK_IN_BUILDINGS = new Set(['house', 'treasury', 'shop_general', 'shop_smithy', 'shop_enchanter', 'shop_attributes']);
+const INDOOR_NPCS = {
+  treasurer: { npc: 'treasurer', label: 'Aldric the Treasurer [Personal Chest]', color: '#fde047', buildingType: 'treasury' },
+  merchant: { npc: 'merchant', label: 'Olaf the Trader [Shop]', color: '#fde68a', buildingType: 'shop_general' },
+  blacksmith: { npc: 'blacksmith', label: 'Brom the Master Smith [Reforge]', color: '#fdba74', buildingType: 'shop_smithy' },
+  enchanter: { npc: 'enchanter', label: 'Valka the Enchanter [Rune Forge]', color: '#d8b4fe', buildingType: 'shop_enchanter' },
+  attribute_smith: { npc: 'jerry', label: 'Jerry the Attribute Smith [Attributes]', color: '#a7f070', buildingType: 'shop_attributes' }
+};
+
 // Pixel-art shopkeepers in the 3D stalls (pixelMobs.js): where they stand in
 // the stall (prop units, 32 * sqrt2 per tile; x -> world x, z -> world y), size,
 // and whether the front-facing sprite is mirrored (facing screen lower-left)
@@ -2001,7 +2011,15 @@ class IsometricRenderer {
       emitTimer: 0
     };
     if (this._fxQuiet) effect.lite = true;
-    if (!this._fxDrop) this.animations.skillEffects.push(effect);
+    if (!this._fxDrop) {
+      const list = this.animations.skillEffects;
+      const MAX_SKILL_EFFECTS = 32;
+      if (list.length >= MAX_SKILL_EFFECTS) {
+        const liteIdx = list.findIndex(e => e.lite);
+        list.splice(liteIdx >= 0 ? liteIdx : 0, 1);
+      }
+      list.push(effect);
+    }
 
     // Elemental Rune Particle Burst!
     if (fx.rune && fx.rune !== 'none') {
@@ -4210,7 +4228,7 @@ class IsometricRenderer {
       S.c.height = Math.max(S.c.height, H);
       S.g = null;
     }
-    const g = S.g || (S.g = S.c.getContext('2d'));
+    const g = S.g || (S.g = S.c.getContext('2d', { willReadFrequently: true }));
     if (!S.img || S.img.width !== W || S.img.height !== H) S.img = g.createImageData(W, H);
     const u32 = new Uint32Array(S.img.data.buffer);
     u32.fill(0);
@@ -4924,33 +4942,35 @@ class IsometricRenderer {
     // heat-ramp ball: white-hot core sat toward the upper left, red rim; cool slides it down the ramp
     const ball = (p, r, cool = 0) => {
       if (r < 0.5) return;
-      const n = Math.max(1, Math.round(r)), cx = snap(p.x), cy = snap(p.y);
+      const n = Math.min(7, Math.max(1, Math.round(r))), cx = snap(p.x), cy = snap(p.y);
+      const st = (r / n) * tex, sz = Math.max(tex, st);
       for (let j = -n; j <= n; j++) {
         for (let i = -n; i <= n; i++) {
           const d = Math.hypot(i, j) / (n + 0.5);
           if (d > 1) continue;
           const h = Math.hypot(i / (n + 0.5) + 0.25, j / (n + 0.5) + 0.25);
           ctx.fillStyle = R(top + 0.4 - cool - h * (top - 0.5));
-          ctx.fillRect(cx + i * tex - tex / 2, cy + j * tex - tex / 2, tex, tex);
+          ctx.fillRect(cx + i * st - sz / 2, cy + j * st - sz / 2, sz, sz);
         }
       }
     };
     // flat disc in two colours, optionally dithered (smoke, char, rock)
     const blob = (p, r, colA, colB, dens = 1) => {
       if (r < 0.5) return;
-      const n = Math.max(1, Math.round(r)), cx = snap(p.x), cy = snap(p.y);
+      const n = Math.min(7, Math.max(1, Math.round(r))), cx = snap(p.x), cy = snap(p.y);
+      const st = (r / n) * tex, sz = Math.max(tex, st);
       for (let j = -n; j <= n; j++) {
         for (let i = -n; i <= n; i++) {
           const d = Math.hypot(i, j) / (n + 0.5);
           if (d > 1 || (dens < 1 && BAY(i, j) >= dens)) continue;
           ctx.fillStyle = d < 0.55 ? colA : colB;
-          ctx.fillRect(cx + i * tex - tex / 2, cy + j * tex - tex / 2, tex, tex);
+          ctx.fillRect(cx + i * st - sz / 2, cy + j * st - sz / 2, sz, sz);
         }
       }
     };
     // fireball flying along ang: hot ball with a flickering, cooling tail of shrinking blobs and loose embers
     const comet = (p, ang, r, tail, cool = 0) => {
-      const dx = Math.cos(ang), dy = Math.sin(ang), st = r > 3 ? 2 : 1;
+      const dx = Math.cos(ang), dy = Math.sin(ang), st = Math.max(r > 3 ? 2 : 1, Math.ceil(tail / 6));
       for (let j = Math.round(tail); j >= 1; j -= st) {
         const t = j / tail;
         const w = Math.sin(time * 28 + j * 0.9) * t * (r * 0.5 + 1);
@@ -5406,7 +5426,8 @@ class IsometricRenderer {
     // faceted ice orb: six facets lit from the upper left, dark rim, white glint
     const gem = (p, r, cool = 0, rot = 0) => {
       if (r < 0.5) return;
-      const n = Math.max(1, Math.round(r)), cx = snap(p.x), cy = snap(p.y);
+      const n = Math.min(7, Math.max(1, Math.round(r))), cx = snap(p.x), cy = snap(p.y);
+      const st = (r / n) * tex, sz = Math.max(tex, st);
       for (let j = -n; j <= n; j++) {
         for (let i = -n; i <= n; i++) {
           const d = Math.hypot(i, j) / (n + 0.5);
@@ -5415,10 +5436,10 @@ class IsometricRenderer {
           const fa = rot + ((f + 0.5) * TAU) / 6;
           const k0 = d > 0.86 ? 1 : 3 + 1.7 * Math.cos(fa + 2.36) + (1 - d) * 0.8;
           ctx.fillStyle = R(k0 - cool);
-          ctx.fillRect(cx + i * tex - tex / 2, cy + j * tex - tex / 2, tex, tex);
+          ctx.fillRect(cx + i * st - sz / 2, cy + j * st - sz / 2, sz, sz);
         }
       }
-      P(cx - n * 0.4 * tex, cy - n * 0.45 * tex, R(top - cool), n > 3 ? 2 : 1);
+      P(cx - r * 0.4 * tex, cy - r * 0.45 * tex, R(top - cool), r > 3 ? 2 : 1);
     };
     // faceted ice spear, tip at p pointing along ang (L, w in texels): bright left face, mid right face, white spine
     const lance = (p, ang, L, w, cool = 0) => {
@@ -8644,17 +8665,24 @@ class IsometricRenderer {
     // whenever the GPU was busy (first cast of a skill compiling its shaders, for one)
     if (!this._fxTexelScratch) {
       const c = document.createElement('canvas');
-      this._fxTexelScratch = { c, g: c.getContext('2d', { willReadFrequently: true }) };
+      this._fxTexelScratch = { c, g: c.getContext('2d', { willReadFrequently: true }), img: null };
     }
-    const sc = this._fxTexelScratch.c, sg = this._fxTexelScratch.g;
-    if (sc.width < w || sc.height < h) { sc.width = Math.max(sc.width, w); sc.height = Math.max(sc.height, h); }
-    const img = sg.createImageData(w, h), W = L.cw;
+    const S = this._fxTexelScratch, sc = S.c, sg = S.g;
+    if (sc.width < w || sc.height < h) {
+      sc.width = Math.max(sc.width, w);
+      sc.height = Math.max(sc.height, h);
+      S.img = null;
+    }
+    if (!S.img || S.img.width !== sc.width || S.img.height !== sc.height) {
+      S.img = sg.createImageData(sc.width, sc.height);
+    }
+    const img = S.img, dst = img.data, dstW = img.width, W = L.cw;
     for (let y = 0; y < h; y++) {
       const from = ((y0 + y) * W + x0) * 4;
-      img.data.set(L.pix.subarray(from, from + w * 4), y * w * 4);
+      dst.set(L.pix.subarray(from, from + w * 4), y * dstW * 4);
       L.pix.fill(0, from, from + w * 4);
     }
-    sg.putImageData(img, 0, 0);
+    sg.putImageData(img, 0, 0, 0, 0, w, h);
     const g = L.g;
     g.save();
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -8702,8 +8730,10 @@ class IsometricRenderer {
       return;
     }
     const img = g.getImageData(0, 0, cw, ch);
-    this.fxComposeTexels(L, img.data);
-    L.dirty = false;
+    if (L.dirty) {
+      this.fxComposeTexels(L, img.data);
+      L.dirty = false;
+    }
     // light buffer: the bright pixels only, blurred into a soft additive glow
     const glow = (this.particleScale || 1) >= 0.9 ? this.fxGlowBuffer(cw, ch) : null;
     const hasGlow = this.pixelateFx(img, glow && glow.img);
@@ -9247,7 +9277,7 @@ class IsometricRenderer {
         if (cache.size > 160) cache.clear();
         spr = document.createElement('canvas');
         spr.width = nx * 2 + 1; spr.height = ny * 2 + 1;
-        const sg = spr.getContext('2d');
+        const sg = spr.getContext('2d', { willReadFrequently: true });
         for (let j = -ny; j <= ny; j++) {
           for (let i = -nx; i <= nx; i++) {
             const d = (i * i) / (nx * nx) + (j * j) / (ny * ny);
@@ -10629,18 +10659,7 @@ class IsometricRenderer {
     ctx.restore();
   }
 
-  drawSpToggles(mainCtx, player, z, t) {
-    if (!player.spToggles || !player.spToggles.length || player.isDead) return;
-    // drawn as pixel art on a small layer around the hero
-    const reach = Math.max(...player.spToggles.map(a => a.spin ? (a.r || 2.5) : (a.r || 0.9))) + 0.4;
-    const pts = [[reach, reach], [-reach, -reach], [reach, -reach], [-reach, reach]]
-      .map(([dx, dy]) => Isometric.worldToScreen(player.x + dx, player.y + dy, 0.4, this.camera, this.viewW, this.viewH));
-    const xs = pts.map(p => p.x), ys = pts.map(p => p.y), pad = 10 * z;
-    const ctx = this.beginFxPixels(mainCtx, { x: Math.min(...xs) - pad, y: Math.min(...ys) - pad, w: Math.max(...xs) - Math.min(...xs) + pad * 2, h: Math.max(...ys) - Math.min(...ys) + pad * 2 });
-    if (!ctx) return;
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.lineCap = 'round';
+  drawSpTogglesInto(ctx, player, z, t) {
     player.spToggles.forEach((a, i) => {
       if (a.spin) {
         const r = a.r || 2.5, spinA = t * 14;
@@ -10671,12 +10690,44 @@ class IsometricRenderer {
       ctx.lineDashOffset = -t * 18 * z * (i % 2 ? -1 : 1);
       ctx.stroke();
     });
-    ctx.restore();
-    this.endFxPixels(mainCtx);
     if (Math.random() < 0.15) {
       const [mote] = SP_CARD_PARTICLES[player.spCardId] || ['fire'];
       this.addParticles(player.x + (Math.random() - 0.5) * 1.6, player.y + (Math.random() - 0.5) * 1.6, mote, 1, { sizeScale: 0.4, speed: 0.3, vz: 0.8 });
     }
+  }
+
+  drawAllSpToggles(mainCtx, players, z, t) {
+    if (!players || !players.length) return;
+    const active = [];
+    const spots = [];
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i];
+      if (!p || !p.spToggles || !p.spToggles.length || p.isDead) continue;
+      let reach = 0.9;
+      for (let j = 0; j < p.spToggles.length; j++) {
+        const a = p.spToggles[j];
+        const r = a.spin ? (a.r || 2.5) : (a.r || 0.9);
+        if (r > reach) reach = r;
+      }
+      active.push(p);
+      spots.push({ x: p.x, y: p.y, r: reach + 0.4, up: 40 * z });
+    }
+    if (!active.length) return;
+    const area = this.fxAreaRect(spots);
+    if (area === null) return;
+    const ctx = this.potatoMode ? mainCtx : this.beginFxPixels(mainCtx, area);
+    if (!ctx) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    for (let i = 0; i < active.length; i++) this.drawSpTogglesInto(ctx, active[i], z, t);
+    ctx.restore();
+    if (!this.potatoMode) this.endFxPixels(mainCtx);
+  }
+
+  drawSpToggles(mainCtx, player, z, t) {
+    if (!player.spToggles || !player.spToggles.length || player.isDead) return;
+    this.drawAllSpToggles(mainCtx, [player], z, t);
   }
 
   // ---------------------------------------------------------------- Dread Lord (Colossal Black-Violet Executioner Axe)
@@ -11800,17 +11851,23 @@ class IsometricRenderer {
       const novaArea = this.fxAreaRect(spots);
       if (novaArea !== null) {
         const g = this.beginFxPixels(ctx, novaArea);
+        const blenderGroundQueue = [];
         if (g) {
           for (const fx of groundNovas) {
             this._fxQuiet = !!fx.lite;
             const progress = 1.0 - (fx.life / fx.maxLife);
             const alpha = Math.max(0, fx.life / fx.maxLife);
+            if (fx.type === 'death_blossom' || fx.type === 'eclipse_execution') {
+              const pl = fx.playerId && gameState.players ? gameState.players.find(p => p.id === fx.playerId) : null;
+              if (pl && !isNaN(pl.x) && !isNaN(pl.y)) { fx.x = pl.x; fx.y = pl.y; }
+            }
+            if (this.canDrawBlenderSkillVfx && this.canDrawBlenderSkillVfx(fx)) {
+              blenderGroundQueue.push({ fx, progress, alpha });
+              continue;
+            }
             const base = g.getTransform();
             try {
               if (fx.type === 'death_blossom' || fx.type === 'eclipse_execution') {
-                // stays on the caster's feet while it plays
-                const pl = fx.playerId && gameState.players ? gameState.players.find(p => p.id === fx.playerId) : null;
-                if (pl && !isNaN(pl.x) && !isNaN(pl.y)) { fx.x = pl.x; fx.y = pl.y; }
                 const toS = (wx, wy, wz = 0) => Isometric.worldToScreen(wx, wy, wz, this.camera, this.viewW, this.viewH);
                 this.drawBaseRogueSkill(g, fx, progress, alpha, toS, zoom);
               } else {
@@ -11826,8 +11883,21 @@ class IsometricRenderer {
           this._fxQuiet = false;
           this.endFxPixels(ctx);
         }
+        // Render 60 FPS Blender ground novas at crisp native resolution under heroes
+        for (let bi = 0; bi < blenderGroundQueue.length; bi++) {
+          const item = blenderGroundQueue[bi];
+          try {
+            this.drawBlenderSkillVfx(ctx, item.fx, item.progress, item.alpha);
+          } catch (err) {
+            this.reportDrawError('blender_ground_vfx:' + (item.fx.skillId || item.fx.type), err);
+            item.fx.life = 0;
+          }
+        }
       }
     }
+
+    // Batch all players' SP toggle ground auras into a single pixel-layer pass
+    this.drawAllSpToggles(ctx, gameState.players, zoom, this.animations.time);
 
     // Town spawn pad: subtle carved stone & aged-brass compass inlay on the plaza floor at (20, 23)
     if (this.currentTheme === 'town') {
@@ -11897,8 +11967,8 @@ class IsometricRenderer {
         renderList.push({
           type: 'obstacle',
           data: obs,
-          // a walk-in house or treasury you stand in is drawn as its room, under everyone in it
-          depth: (obs.type === 'house' || obs.type === 'treasury') && this.insideHouse(obs) ? -1e9 : Isometric.getDepth(obs.x, obs.y, 0, 10)
+          // a walk-in house or themed shop building you stand in is drawn as its room, under everyone in it
+          depth: WALK_IN_BUILDINGS.has(obs.type) && this.insideHouse(obs) ? -1e9 : Isometric.getDepth(obs.x, obs.y, 0, 10)
         });
       }
     }
@@ -13606,11 +13676,11 @@ class IsometricRenderer {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     if (obs.type === 'torch') this.drawFloorFireLight(ctx, screen.x, screen.y, z, obs.x * 3.7 + obs.y * 5.3);
-    if ((obs.type === 'house' || obs.type === 'treasury') && obs.rooms) {
+    if (WALK_IN_BUILDINGS.has(obs.type) && obs.rooms) {
       // Walk-in buildings: standing inside, the room shows (floor, back walls, furniture) under
       // a ghost of the shell; standing behind one, the building turns see-through so you stay in view
       const inside = this.insideHouse(obs);
-      const interiorType = obs.type === 'treasury' ? 'treasury_interior' : 'house_interior';
+      const interiorType = obs.type === 'house' ? 'house_interior' : `${obs.type}_interior`;
       const room = inside ? PP.sprite(interiorType, variant) : null;
       if (room) ctx.drawImage(room.img, Math.round(screen.x - room.ax * P), Math.round(screen.y - room.ay * P), room.img.width * P, room.img.height * P);
       const fade = inside ? (room ? 0.14 : 0.35) : this.behindHouse(obs, x0, y0, spr.img.width * P, spr.img.height * P) ? 0.45 : 1;
@@ -13623,6 +13693,7 @@ class IsometricRenderer {
       }
       ctx.globalAlpha = obs._fade !== undefined ? obs._fade : 1;
       ctx.drawImage(spr.img, x0, y0, spr.img.width * P, spr.img.height * P);
+      ctx.globalAlpha = 1;
       ctx.restore();
       return;
     }
@@ -13648,14 +13719,18 @@ class IsometricRenderer {
         ctx.fillText(tag[0], screen.x, y0 + 6 * z);
       }
     }
-    if (obs.type === 'signpost' && obs.label && this._me && Math.hypot(this._me.x - obs.x, this._me.y - obs.y) < 3.4) {
+    if (obs.type === 'signpost' && obs.label && this._me && Math.hypot(this._me.x - obs.x, this._me.y - obs.y) < 2.6) {
       ctx.font = '12px "DotGothic16", monospace';
       ctx.textAlign = 'center';
-      const ly = y0 - 4 * z;
-      ctx.fillStyle = 'rgba(0,0,0,0.85)';
-      ctx.fillText(obs.label, screen.x + 1, ly + 1);
+      const tw = ctx.measureText(obs.label).width;
+      const ly = y0 - 10 * z;
+      ctx.fillStyle = 'rgba(14, 12, 20, 0.88)';
+      ctx.fillRect(screen.x - tw / 2 - 6, ly - 12, tw + 12, 17);
+      ctx.strokeStyle = 'rgba(245, 225, 164, 0.65)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(screen.x - tw / 2 - 6, ly - 12, tw + 12, 17);
       ctx.fillStyle = '#f5e1a4';
-      ctx.fillText(obs.label, screen.x, ly);
+      ctx.fillText(obs.label, screen.x, ly + 1);
     }
     if (spr.glow) {
       // carved runes pulse
@@ -13667,7 +13742,19 @@ class IsometricRenderer {
       const seed = obs.x * 3.7 + obs.y * 5.3;
       this.drawTorchFlame(ctx, screen.x, y0 + spr.flameY * P, z, obs.type === 'torch' ? 1.25 : 1, seed);
     }
-    if (spr.water) {
+    if (spr.crystalMonument) {
+      // Arcane water ripple on the basin pedestal + live rotating floating 3D crystal monument
+      const W = spr.water, snap = (v) => Math.round(v / P) * P;
+      const dot = (sx, sy, col) => { ctx.fillStyle = col; ctx.fillRect(snap(x0 + sx * P), snap(y0 + sy * P), P, P); };
+      const rip = (t * 1.15) % 1;
+      const rx = (9 + rip * 12), ry = rx * (W.ry / W.rx);
+      for (let k = 0; k < 44; k++) {
+        const a = (k / 44) * Math.PI * 2;
+        if ((k + Math.floor(t * 14)) % 4 === 0) continue;
+        dot(W.cx + 0.5 + Math.cos(a) * rx, W.by - 0.8 + Math.sin(a) * ry, rip < 0.6 ? '#e0f2fe' : '#67e8f9');
+      }
+      this.drawFloatingCrystalMonument(ctx, screen.x, y0 + (W.by - 6) * P, z, t);
+    } else if (spr.water) {
       // water: an expanding ripple on each pool, sheets falling from the mid bowl, the geyser and the floating crystal
       const W = spr.water, snap = (v) => Math.round(v / P) * P;
       const dot = (sx, sy, col) => { ctx.fillStyle = col; ctx.fillRect(snap(x0 + sx * P), snap(y0 + sy * P), P, P); };
@@ -13692,6 +13779,121 @@ class IsometricRenderer {
     ctx.restore();
   }
 
+  // Live faceted, flat-shaded floating 3D crystal monument (main prism + 4 orbiting shards)
+  drawFloatingCrystalMonument(ctx, cx, baseY, z, t) {
+    ctx.save();
+    // Soft cyan/violet glow halo behind the levitating crystal cluster
+    const centerY = baseY - 36 * z + Math.sin(t * 2.1) * 5.5 * z;
+    const pulse = 0.85 + 0.15 * Math.sin(t * 3.2);
+    const haloR = 46 * z * pulse;
+    const halo = ctx.createRadialGradient(cx, centerY, 4 * z, cx, centerY, haloR);
+    halo.addColorStop(0, 'rgba(165, 243, 252, 0.42)');
+    halo.addColorStop(0.5, 'rgba(56, 189, 248, 0.18)');
+    halo.addColorStop(1, 'rgba(139, 92, 246, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, centerY, haloR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle ground rune ring shimmering on the pedestal socket
+    ctx.save();
+    ctx.translate(cx, baseY + 1 * z);
+    ctx.scale(1, 0.5);
+    ctx.strokeStyle = `rgba(165, 243, 252, ${0.42 + 0.25 * Math.sin(t * 3)})`;
+    ctx.lineWidth = 1.6 * z;
+    ctx.beginPath();
+    ctx.arc(0, 0, (12 + Math.sin(t * 2.4) * 2) * z, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Helper: draw a rotating flat-shaded 3D bipyramidal crystal
+    const lightDir = [-0.52, -0.45, 0.72]; // upper-left front sun
+    const drawCrystal = (ox, oy, rad, topH, botH, sides, rotY, tiltX, palette) => {
+      const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+      const cosT = Math.cos(tiltX), sinT = Math.sin(tiltX);
+      const xform = (vx, vy, vz) => {
+        // Rotate around Y (vertical spin), then tilt slightly around X for crisp 3D depth
+        const x1 = vx * cosR + vz * sinR;
+        const z1 = -vx * sinR + vz * cosR;
+        const y2 = vy * cosT - z1 * sinT;
+        const z2 = vy * sinT + z1 * cosT;
+        return [x1, y2, z2];
+      };
+      const proj = (p) => [ox + p[0] * z, oy - p[1] * z + p[2] * 0.28 * z];
+      const top = xform(0, topH, 0);
+      const bot = xform(0, -botH, 0);
+      const ring = [];
+      for (let i = 0; i < sides; i++) {
+        const a = (i / sides) * Math.PI * 2;
+        ring.push(xform(Math.cos(a) * rad, 0, Math.sin(a) * rad));
+      }
+      const faces = [];
+      for (let i = 0; i < sides; i++) {
+        const p0 = ring[i], p1 = ring[(i + 1) % sides];
+        const addTri = (a, b, c) => {
+          const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+          const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+          let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          const len = Math.hypot(nx, ny, nz) || 1;
+          nx /= len; ny /= len; nz /= len;
+          // Backface cull relative to viewer (+Z toward camera)
+          if (nz <= -0.05) return;
+          const ndl = Math.max(0, Math.min(1, 0.28 + (nx * lightDir[0] + ny * lightDir[1] + nz * lightDir[2]) * 0.72));
+          const colIdx = Math.min(palette.length - 1, Math.floor(ndl * palette.length));
+          faces.push({ pts: [proj(a), proj(b), proj(c)], z: (a[2] + b[2] + c[2]) / 3, col: palette[colIdx], ndl });
+        };
+        addTri(top, p1, p0);
+        addTri(bot, p0, p1);
+      }
+      faces.sort((f1, f2) => f1.z - f2.z);
+      ctx.lineJoin = 'round';
+      for (const f of faces) {
+        ctx.beginPath();
+        ctx.moveTo(f.pts[0][0], f.pts[0][1]);
+        ctx.lineTo(f.pts[1][0], f.pts[1][1]);
+        ctx.lineTo(f.pts[2][0], f.pts[2][1]);
+        ctx.closePath();
+        ctx.fillStyle = f.col;
+        ctx.fill();
+        ctx.strokeStyle = f.ndl > 0.72 ? 'rgba(255,255,255,0.65)' : '#141226';
+        ctx.lineWidth = Math.max(0.9, 1.15 * z);
+        ctx.stroke();
+      }
+    };
+
+    const mainPal = ['#312e81', '#1d4ed8', '#0284c7', '#22d3ee', '#a5f3fc', '#f0f9ff'];
+    const shardPal = ['#4c1d95', '#6d28d9', '#8b5cf6', '#c084fc', '#e9d5ff'];
+    const items = [];
+    // Main centerpiece crystal
+    items.push({ depth: 0, fn: () => drawCrystal(cx, centerY, 15, 29, 20, 6, t * 0.95, 0.14, mainPal) });
+    // 4 orbiting smaller crystal shards in a tilted 3D ellipse
+    for (let i = 0; i < 4; i++) {
+      const ang = t * 1.1 + (i * Math.PI) / 2;
+      const ox = Math.cos(ang) * 28 * z;
+      const depth = Math.sin(ang);
+      const oy = centerY + depth * 9 * z + Math.sin(t * 2.8 + i * 1.7) * 4.5 * z - (i % 2 ? 4 : -5) * z;
+      const useMain = i % 2 === 0;
+      items.push({
+        depth,
+        fn: () => drawCrystal(cx + ox, oy, 5.8, 10.5, 7.5, 5, -t * 1.8 + i, 0.35, useMain ? mainPal : shardPal)
+      });
+    }
+    items.sort((a, b) => a.depth - b.depth);
+    for (const it of items) it.fn();
+
+    // Subtle crisp pixel sparkles drifting around the floating crystals
+    for (let i = 0; i < 6; i++) {
+      const sa = t * 1.5 + i * 1.05;
+      const sx = cx + Math.cos(sa) * (18 + (i % 3) * 8) * z;
+      const sy = centerY + Math.sin(sa * 1.7) * 18 * z;
+      const sp = Math.max(1.5, 2.2 * z);
+      ctx.globalAlpha = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 5 + i * 2.1));
+      ctx.fillStyle = i % 2 ? '#ffffff' : '#f0abfc';
+      ctx.fillRect(Math.round(sx), Math.round(sy), sp, sp);
+    }
+    ctx.restore();
+  }
+
   drawObstacle(ctx, obs) {
     const screen = Isometric.worldToScreen(obs.x, obs.y, 0, this.camera, this.viewW, this.viewH);
     const z = this.camera.zoom;
@@ -13699,10 +13901,11 @@ class IsometricRenderer {
     // invisible blockers (e.g. the rock mound of the Eternal Rift cave, drawn by the portal itself)
     if (obs.type === 'collider') return;
 
-    if (obs.type === 'treasurer') {
-      const treasury = this.lastGameState && this.lastGameState.map && this.lastGameState.map.obstacles
-        && this.lastGameState.map.obstacles.find(o => o.type === 'treasury');
-      if (treasury && !this.insideHouse(treasury)) return;
+    if (INDOOR_NPCS[obs.type]) {
+      const info = INDOOR_NPCS[obs.type];
+      const list = this.lastGameState && this.lastGameState.map && this.lastGameState.map.obstacles;
+      const bld = list && (obs.buildingId ? list.find(o => o.id === obs.buildingId) : list.find(o => o.type === info.buildingType));
+      if (bld && !this.insideHouse(bld)) return;
       const t = this.animations.time;
       let top = screen.y - 60 * z;
       ctx.save();
@@ -13710,8 +13913,8 @@ class IsometricRenderer {
       ctx.beginPath();
       ctx.ellipse(screen.x, screen.y, 13 * z, 6.5 * z, 0, 0, Math.PI * 2);
       ctx.fill();
-      if (window.PixelMobs && window.PixelMobs.hasNpc('treasurer')) {
-        const img = window.PixelMobs.npcFrame('treasurer', t, 0);
+      if (window.PixelMobs && window.PixelMobs.hasNpc(info.npc)) {
+        const img = window.PixelMobs.npcFrame(info.npc, t, 0);
         const s = PIXEL_HERO_SCALE * z;
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(img, Math.round(screen.x - img.anchorX * s), Math.round(screen.y - img.anchorY * s), img.width * s, img.height * s);
@@ -13720,9 +13923,9 @@ class IsometricRenderer {
       ctx.font = '15px "DotGothic16", monospace';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#000';
-      ctx.fillText('Aldric the Treasurer [Personal Chest]', screen.x + 1, top - 8 * z + 1);
-      ctx.fillStyle = '#fde047';
-      ctx.fillText('Aldric the Treasurer [Personal Chest]', screen.x, top - 8 * z);
+      ctx.fillText(info.label, screen.x + 1, top - 8 * z + 1);
+      ctx.fillStyle = info.color;
+      ctx.fillText(info.label, screen.x, top - 8 * z);
       ctx.restore();
       return;
     }
@@ -14717,6 +14920,12 @@ class IsometricRenderer {
       const second = obs.isReturn ? '#a78bfa' : '#fb923c';
       const label = obs.isReturn ? 'Return to Dungeon' : 'Boss Chamber Portal';
       this.drawPortalGate(ctx, screen, z, accent, second, label, obs.x * 7 + obs.y, obs.style || 'particles');
+    } else if (obs.type === 'player_portal') {
+      // PoE2-style personal two-way Town Portal / Return Portal
+      const accent = obs.isToTown ? '#38bdf8' : '#67e8f9';
+      const second = obs.isToTown ? '#818cf8' : '#fde68a';
+      const label = obs.label || (obs.isToTown ? 'Town Portal' : 'Return Portal');
+      this.drawPortalGate(ctx, screen, z, accent, second, label, obs.x * 11 + obs.y, 'particles');
     } else if (obs.type === 'town_portal') {
       // Gateway from Frostfell returning to Town
       const rot = this.animations.time * 2.2;
@@ -14905,6 +15114,29 @@ class IsometricRenderer {
       const sparkY = by - ((this.animations.time * 36 + item.x * 17) % beamH);
       ctx.globalAlpha = 0.75 * pulse;
       ctx.fillRect(bx - Math.round(1 * z), Math.round(sparkY), Math.max(2, Math.round(2 * z)), Math.max(2, Math.round(4 * z)));
+
+      // PoE-style floating rarity nameplate pill above the item
+      const rawName = (item.customItemData && item.customItemData.name) || item.name || item.itemId || '';
+      if (rawName) {
+        ctx.globalAlpha = 0.96;
+        ctx.font = `bold ${Math.max(10, Math.round(11 * z))}px "DotGothic16", monospace`;
+        const label = String(rawName).slice(0, 24);
+        const tw = Math.ceil(ctx.measureText(label).width);
+        const padX = Math.round(6 * z);
+        const pillW = tw + padX * 2;
+        const pillH = Math.round(16 * z);
+        const pillX = bx - Math.round(pillW / 2);
+        const pillY = Math.round(by - 32 * z + bounce - pillH);
+        ctx.fillStyle = 'rgba(12, 15, 26, 0.90)';
+        ctx.fillRect(pillX, pillY, pillW, pillH);
+        ctx.strokeStyle = beamColor;
+        ctx.lineWidth = Math.max(1, Math.round(1.5 * z));
+        ctx.strokeRect(pillX, pillY, pillW, pillH);
+        ctx.fillStyle = beamColor;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, bx, pillY + Math.round(pillH / 2) + 1);
+      }
       ctx.restore();
     }
 
@@ -14989,7 +15221,7 @@ class IsometricRenderer {
       ctx.stroke();
     }
 
-    this.drawSpToggles(ctx, player, z, t);
+    // SP toggle auras are drawn batched on the floor pass (drawAllSpToggles)
     if (leap) screen = Isometric.worldToScreen(leap.x, leap.y, leap.h, this.camera, this.viewW, this.viewH);
 
     // Procedural pixel-art heroes (all classes, all actions)
@@ -16509,11 +16741,10 @@ class IsometricRenderer {
         glowAt(frame.meta.tipF, c, 6 * z);
         glowAt(frame.meta.tipB, c, 6 * z);
       }
-      if (cls === 'warrior' && spCard && spCard.id === 'sp_dread_lord' && frame.meta.tip) {
-        const a = strong ? 0.85 : 0.55 * pulse;
-        glowAt(frame.meta.tip, `rgba(168, 85, 247, ${a})`, (strong ? 16 : 11) * z);
-        // Dragging the heavy black-violet executioner axe across the ground throws void sparks
-        if (player.isMoving && Math.random() < 0.38) {
+      if (cls === 'warrior' && spCard && frame.meta.tip) {
+        const a = strong ? 0.85 : (spCard.id === 'sp_dread_lord' ? 0.55 : 0.42) * pulse;
+        glowAt(frame.meta.tip, hexAlpha(spCard.color || '#a855f7', a), (strong ? 16 : 10) * z);
+        if (spCard.id === 'sp_dread_lord' && player.isMoving && Math.random() < 0.38) {
           const tx = x + (flip ? -frame.meta.tip[0] : frame.meta.tip[0]) * s;
           const ty = y + frame.meta.tip[1] * s;
           const wp = Isometric.screenToWorld(tx, ty, this.camera, this.viewW, this.viewH);
@@ -21394,13 +21625,28 @@ class IsometricRenderer {
     // 1.4. Melee hit sparks
     this.drawHitBursts(ctx);
 
-    // 1.5. Visual Skill Effects (Whirlwind, Firestorm, Shadow Strike)
+    // 1.5. Visual Skill Effects (Whirlwind, Firestorm, Shadow Strike, All 25 SP Cards)
+    const blenderVfxQueue = [];
     if (this.animations.skillEffects) {
       // the base warrior's skills get their own, chunkier pixel layer with a stronger glow
       const layerCtx = ctx;
       const isWarriorFx = fx => WARRIOR_SKILL_FX.has(fx.type) && !fx.cardId;
-      const warriorG = !this.potatoMode && this.animations.skillEffects.some(isWarriorFx)
-        ? this.beginFxPixels(mainCtx, undefined, CHUNKY_FX_LAYER) : null;
+      let warriorG = null;
+      if (!this.potatoMode) {
+        const wSpots = [];
+        for (let i = 0; i < this.animations.skillEffects.length; i++) {
+          const fx = this.animations.skillEffects[i];
+          if (fx.life <= 0 || !isWarriorFx(fx)) continue;
+          const r = Math.min(8, Math.max(fx.radius || 0, fx.range || 0, 3) + 1);
+          const up = 220 * z;
+          wSpots.push({ x: fx.x, y: fx.y, r, up });
+          if (fx.startX !== undefined && fx.startY !== undefined) wSpots.push({ x: fx.startX, y: fx.startY, r, up });
+        }
+        if (wSpots.length) {
+          const wRect = this.fxAreaRect(wSpots);
+          if (wRect !== null) warriorG = this.beginFxPixels(mainCtx, wRect, CHUNKY_FX_LAYER);
+        }
+      }
       for (let i = this.animations.skillEffects.length - 1; i >= 0; i--) {
         const fx = this.animations.skillEffects[i];
         ctx = warriorG && isWarriorFx(fx) ? warriorG : layerCtx;
@@ -21424,6 +21670,12 @@ class IsometricRenderer {
 
         // lightning novas were already painted on the floor, under the heroes (see the ground pass)
         if (this.isGroundNova(fx)) continue;
+
+        // 60 FPS Luminous Blender 3D VFX: queue for native full-res GPU pass on mainCtx
+        if (this.canDrawBlenderSkillVfx && this.canDrawBlenderSkillVfx(fx)) {
+          blenderVfxQueue.push({ fx, progress, alpha });
+          continue;
+        }
 
         if (fx.type === 'sp_skill') {
           // SP card effects all go onto the pixel-art layer (composited after the loop)
@@ -21525,21 +21777,26 @@ class IsometricRenderer {
           ctx.globalCompositeOperation = 'lighter';
           ctx.lineCap = 'butt'; // round caps overlap into visible beads under 'lighter'
 
-          // Tapered trail along the ground-plane ellipse: thick & bright at
-          // the blade head, fading to nothing at the tail.
+          // Tapered trail along the ground-plane ellipse: batched into 4 opacity/width buckets
+          // (cuts ~198 stroke() calls/frame down to ~44 while keeping smooth curve geometry).
           const drawTrail = (head, length, radiusScale, width, color, segments) => {
             const r1 = rx * radiusScale;
             const r2 = ry * radiusScale;
-            for (let s = 0; s < segments; s++) {
-              const t0 = s / segments;
-              const t1 = (s + 1) / segments;
-              const a0 = head - length * (1 - t0);
-              const a1 = head - length * (1 - t1);
+            const buckets = Math.min(4, segments);
+            for (let k = 0; k < buckets; k++) {
+              const s0 = Math.floor((k * segments) / buckets);
+              const s1 = Math.floor(((k + 1) * segments) / buckets);
+              if (s1 <= s0) continue;
+              const tMid = (s0 + s1) / (2 * segments);
               ctx.beginPath();
-              ctx.moveTo(Math.cos(a0) * r1, Math.sin(a0) * r2 - lift);
-              ctx.lineTo(Math.cos(a1) * r1, Math.sin(a1) * r2 - lift);
-              ctx.strokeStyle = color(t1);
-              ctx.lineWidth = Math.max(0.5, width * t1);
+              for (let s = s0; s <= s1; s++) {
+                const a = head - length * (1 - s / segments);
+                const px = Math.cos(a) * r1;
+                const py = Math.sin(a) * r2 - lift;
+                if (s === s0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              }
+              ctx.strokeStyle = color(tMid);
+              ctx.lineWidth = Math.max(0.5, width * tMid);
               ctx.stroke();
             }
           };
@@ -23143,9 +23400,22 @@ class IsometricRenderer {
     ctx.globalCompositeOperation = prevComposite;
     ctx.globalAlpha = prevAlpha;
 
-    // composite this frame's pixel-art combat layer; texts stay crisp on top
+    // composite this frame's pixel-art combat layer; 60 FPS Blender VFX & texts stay crisp on top
     this.endFxPixels(mainCtx);
     ctx = mainCtx;
+
+    // 2.5. Full-resolution 60 FPS Luminous Blender 3D Skill VFX pass (zero pixel-layer squash!)
+    if (blenderVfxQueue.length > 0) {
+      for (let bi = 0; bi < blenderVfxQueue.length; bi++) {
+        const item = blenderVfxQueue[bi];
+        try {
+          this.drawBlenderSkillVfx(mainCtx, item.fx, item.progress, item.alpha);
+        } catch (err) {
+          this.reportDrawError('blender_vfx:' + (item.fx.skillId || item.fx.type), err);
+          item.fx.life = 0;
+        }
+      }
+    }
 
     // 3. Floating Combat Damage Numbers (Ultra-High FPS Hardware-Accelerated Vector Text)
     if (this.animations.floatingTexts.length > 0) {

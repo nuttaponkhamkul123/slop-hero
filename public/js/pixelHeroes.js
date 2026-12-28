@@ -4312,14 +4312,44 @@
       for (const a of ACTIONS) sheet[a] = raw[a].map(toCanvas);
       return sheet;
     };
-    // ---- Blender-rendered heroes (blenderWarrior.js, blenderMage.js, blenderRogue.js, made by hero_modular/hero_game.py).
-    // They replace the drawn plain and geared looks; SP card costumes stay drawn here.
-    // The body, every helmet and every weapon are separate layers, stacked here by the equipped
-    // item ids; the weapon's stance picks the bodies that carry it that way. Their frames are
-    // larger than W x H and carry their own anchor (canvas.ax / .ay).
-    // Take a class out of this list to get its drawn hero back.
+    // ---- Blender-rendered heroes (blenderWarrior.js, blenderMage.js, blenderRogue.js)
+    // and lazy-loaded Blender SP card skins (js/sp/<cardId>.js -> window.BlenderSP[cardId]).
+    // The body, helmet and weapon are separate layers, stacked here by the equipped item ids (or
+    // the SP card's bespoke look); the weapon's stance picks the bodies that carry it that way.
+    // Their frames are larger than W x H and carry their own anchor (canvas.ax / .ay).
     const BLENDER = { warrior: root.BlenderWarrior, mage: root.BlenderMage, rogue: root.BlenderRogue };
-    const usesBlender = (cls, key) => !!BLENDER[cls] && (!key || key.startsWith('g|'));
+    const BLENDER_SP_IDS = new Set([
+      'sp_gravelord',
+      'sp_crusader', 'sp_berserker', 'sp_frost_templar', 'sp_storm_herald', 'sp_dread_lord',
+      'sp_dragoon', 'sp_reaver', 'sp_runeknight', 'sp_sentinel', 'sp_duskblade', 'sp_titan', 'sp_bannerman', 'sp_warchief', 'sp_phoenix_oath',
+      'sp_pyromancer', 'sp_cryo_sage', 'sp_tempest', 'sp_chronomancer', 'sp_void_archon',
+      'sp_nightblade', 'sp_venom_lord', 'sp_blade_dancer', 'sp_frost_shade', 'sp_eclipse_reaper'
+    ]);
+    const spLoading = new Set();
+    const requestSpBundle = (key) => {
+      if (!key || !BLENDER_SP_IDS.has(key)) return;
+      const store = root.BlenderSP;
+      if ((store && store[key]) || spLoading.has(key)) return;
+      spLoading.add(key);
+      if (typeof document !== 'undefined' && document.head) {
+        const s = document.createElement('script');
+        s.src = 'js/sp/' + key + '.js?v=2';
+        s.async = true;
+        s.onerror = () => { spLoading.delete(key); };
+        document.head.appendChild(s);
+      }
+    };
+    const blenderSp = (key) => (key && root.BlenderSP && root.BlenderSP[key]) || null;
+    const blenderOf = (cls, key) => {
+      if (key && BLENDER_SP_IDS.has(key)) {
+        const b = blenderSp(key);
+        if (b) return b;
+        requestSpBundle(key);
+        return null;
+      }
+      return (!key || key.startsWith('g|')) ? (BLENDER[cls] || null) : null;
+    };
+    const usesBlender = (cls, key) => !!blenderOf(cls, key);
     // A layer's text decoded on first use: one character per byte from '#' up, without the backslash.
     // { bytes, at: start offset of every frame }
     const blLayer = (B, view, id) => {
@@ -4338,7 +4368,7 @@
     };
     // Weapon and helmet of a look: the item's own model, else the class's starting weapon and headgear
     const blGear = (B, key) => {
-      const ids = key ? key.split('|')[2].split(',') : [];
+      const ids = key && key.startsWith('g|') ? key.split('|')[2].split(',') : [];
       const weapon = B.stance[ids[0]] ? ids[0] : Object.keys(B.stance)[0], stance = B.stance[weapon];
       const set = stance === '-' ? '' : stance + '/', helmet = set + 'Helm_' + ids[2];
       return { weapon, stance, set, layers: [set + 'Wpn_' + weapon, B.views.S.layers[helmet] ? helmet : set + B.helm] };
@@ -4364,18 +4394,25 @@
     const blPalettes = new Map();
     const blPalette = (cls, key) => {
       if (blPalettes.has(key || cls)) return blPalettes.get(key || cls);
-      const B = BLENDER[cls], ids = key ? key.split('|')[2].split(',') : [], seen = {};
-      const armor = ARMOR_TONES[ids[1]] || {}, element = key && ELEM_GLOW[key.split('|')[3]];
-      const swap = BL_SWAP[cls]({
-        main: armor.main, accent: armor.accent, cloth: armor.cloth, element, glow: element || armor.glow,
-        hand: GLOVE_MAT[ids[3]], boot: BOOT_MAT[ids[4]], cape: CAPES[ids[5]] && CAPES[ids[5]].mat
-      });
-      const out = B.palette.map((hex, i) => {
-        const g = B.groups[i], n = seen[g] = (seen[g] === undefined ? -1 : seen[g]) + 1;
-        return (swap[g] && swap[g][n]) || hexRgb(hex);
-      });
-      // colour of the light on the staff head and the blades
-      const lit = B.groups.findIndex(g => g === 'MG_GlowDk' || g === 'RG_GlowDk');
+      const B = blenderOf(cls, key);
+      let out;
+      if (key && blenderSp(key)) {
+        // SP card Blender skins carry their own bespoke palette without gear recolouring
+        out = B.palette.map(hexRgb);
+      } else {
+        const ids = key ? key.split('|')[2].split(',') : [], seen = {};
+        const armor = ARMOR_TONES[ids[1]] || {}, element = key && ELEM_GLOW[key.split('|')[3]];
+        const swap = BL_SWAP[cls]({
+          main: armor.main, accent: armor.accent, cloth: armor.cloth, element, glow: element || armor.glow,
+          hand: GLOVE_MAT[ids[3]], boot: BOOT_MAT[ids[4]], cape: CAPES[ids[5]] && CAPES[ids[5]].mat
+        });
+        out = B.palette.map((hex, i) => {
+          const g = B.groups[i], n = seen[g] = (seen[g] === undefined ? -1 : seen[g]) + 1;
+          return (swap[g] && swap[g][n]) || hexRgb(hex);
+        });
+      }
+      // colour of the light on the staff head, blades, or SP card weapon
+      const lit = B.groups.findIndex(g => g === 'MG_GlowDk' || g === 'RG_GlowDk' || g === 'GR_Glow' || g === 'Glow');
       if (lit >= 0) out.glow = '#' + out[lit].map(v => v.toString(16).padStart(2, '0')).join('');
       blPalettes.set(key || cls, out);
       return out;
@@ -4396,7 +4433,7 @@
     };
     // One frame: body bodyN under the gear and light of action frame n, which move down dy pixels
     const blFrame = (cls, key, view, n, { bodyN = n, dy = 0, weapon = true, tip = true } = {}) => {
-      const B = BLENDER[cls], { w, h } = B, V = B.views[view], gear = blGear(B, key), ix = new Uint8Array(w * h).fill(BL_CLEAR);
+      const B = blenderOf(cls, key), { w, h } = B, V = B.views[view], gear = blGear(B, key), ix = new Uint8Array(w * h).fill(BL_CLEAR);
       const m = V.meta[gear.stance][n], fx = V.fx[gear.stance][n];
       const stack = weapon ? gear.layers : gear.layers.slice(1);
       if (m[4]) stack.reverse();                      // the weapon passes in front of the head
@@ -4427,7 +4464,7 @@
       return f;
     };
     const blSheet = (cls, key, view) => {
-      const out = {}, frames = BLENDER[cls].frames;
+      const out = {}, frames = blenderOf(cls, key).frames;
       let n = 0;
       for (const a of Object.keys(frames)) {
         out[a] = [];
@@ -4437,7 +4474,7 @@
     };
     // The swing-while-running bodies follow the plain actions: attack, attack2 x swing frame x run phase
     const blRunAttack = (cls, key, view, action, ai, ri, runFrames) => {
-      const B = BLENDER[cls], names = Object.keys(B.frames), sum = list => list.reduce((s, a) => s + B.frames[a], 0);
+      const B = blenderOf(cls, key), names = Object.keys(B.frames), sum = list => list.reduce((s, a) => s + B.frames[a], 0);
       const k = ((action === 'attack2' ? B.frames.attack : 0) + ai) * B.runPhases + Math.floor(ri / runFrames * B.runPhases);
       return blFrame(cls, key, view, sum(names.slice(0, names.indexOf(action))) + ai,
         { bodyN: sum(names) + k, dy: B.views[view].lift[blGear(B, key).stance][k] });
@@ -4452,19 +4489,29 @@
     const blTops = new Map();
     const blHeadTop = (cls, key) => {
       const k = key || cls;
-      if (!blTops.has(k)) blTops.set(k, blHead(cls, key, 'E').top - BLENDER[cls].ay + AY);
+      if (!blTops.has(k)) blTops.set(k, blHead(cls, key, 'E').top - blenderOf(cls, key).ay + AY);
       return blTops.get(k);
     };
     const blHeadShot = (cls, key, size, crop) => {
-      const { canvas, top } = blHead(cls, key, 'S'), c = document.createElement('canvas');
+      const B = blenderOf(cls, key), { canvas, top } = blHead(cls, key, 'S'), c = document.createElement('canvas');
       c.width = c.height = size;
       const g = c.getContext('2d');
       g.imageSmoothingEnabled = false;
-      g.drawImage(canvas, BLENDER[cls].ax - crop / 2, Math.max(0, top - 2), crop, crop, 0, 0, size, size);
+      g.drawImage(canvas, B.ax - crop / 2, Math.max(0, top - 2), crop, crop, 0, 0, size, size);
       return c;
     };
     api.ready = true;
     api.init = () => { };
+    api.isSpPending = (key) => !!(key && BLENDER_SP_IDS.has(key) && !blenderSp(key));
+    api._onSpLoaded = (key) => {
+      spLoading.delete(key);
+      for (const k of [...sheets.keys()]) if (k.startsWith(key + '|')) sheets.delete(k);
+      for (const k of [...runAttacks.keys()]) if (k.startsWith(key + '|')) runAttacks.delete(k);
+      blTops.delete(key);
+      blPalettes.delete(key);
+      delete tops[key];
+      if (root.PixelIcons && root.PixelIcons._invalidateCardFace) root.PixelIcons._invalidateCardFace(key);
+    };
     api.frame = (cls, view, action, idx) => {
       if (!CLASS_ANIMS[cls]) cls = 'warrior';
       if (!VIEW_DEF[view]) view = 'E';

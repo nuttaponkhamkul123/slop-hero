@@ -272,6 +272,7 @@ export interface Player {
   // ---- added later (by recalculatePlayerStats, parties, dungeons, SP card mechanics, ...) ----
   partyId?: string | null;
   dungeonInstanceId?: string | null;
+  fieldInstanceId?: string | null;
   dungeonRun?: DungeonRun | null;
   pendingSummon?: any;
   // derived stats

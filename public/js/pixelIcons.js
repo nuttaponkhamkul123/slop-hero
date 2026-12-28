@@ -1564,13 +1564,24 @@
     obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['title', 'placeholder', 'data-pxi'] });
   }
 
-  // canvas text never shows emoji either
+  // canvas text never shows emoji either (fast-path pure-ASCII / numbers to avoid
+  // regex/Map overhead on every floating damage number & nameplate per frame)
+  function isPureAscii(s) {
+    for (let i = 0; i < s.length; i++) {
+      if (s.charCodeAt(i) > 127) return false;
+    }
+    return true;
+  }
   const proto = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
   if (proto && !proto.__pxPatched) {
     proto.__pxPatched = true;
     for (const fn of ['fillText', 'strokeText', 'measureText']) {
       const orig = proto[fn];
-      proto[fn] = function(text, ...rest) { return orig.call(this, stripEmoji(String(text)), ...rest); };
+      proto[fn] = function(text, ...rest) {
+        if (typeof text === 'number') return orig.call(this, text, ...rest);
+        const s = typeof text === 'string' ? text : String(text);
+        return orig.call(this, isPureAscii(s) ? s : stripEmoji(s), ...rest);
+      };
     }
   }
 
@@ -1623,7 +1634,7 @@
       }));
     });
     const url = c.toDataURL();
-    cardFaces.set(cardId, url);
+    if (!PH.isSpPending || !PH.isSpPending(cardId)) cardFaces.set(cardId, url);
     return url;
   }
   const cardHtml = (cardId, cls = '') => {
@@ -1643,6 +1654,7 @@
       return html(itemIconName(item), cls);
     },
     cardHtml, cardFaceUrl,
+    _invalidateCardFace: (cardId) => { cardFaces.delete(cardId); },
     talentHtml: (talent, cls = 'skill-svg') => html(talentIconName(talent), cls),
     stripEmoji, isSkillReady: () => skillsReady
   };

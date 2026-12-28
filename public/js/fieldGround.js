@@ -73,18 +73,18 @@
     sandstone: ramp(['#5a2b1c', '#6e3524', '#82412c', '#964d35', '#a95b3f', '#bb6a4b']),
     ash: ramp(['#2b2928', '#353231', '#3f3c3a', '#4a4644', '#55514e', '#615c59', '#6d6865']),
     cinder: ramp(['#1b1919', '#232020', '#2c2828', '#353030', '#3e3838']),
-    obsidian: ramp(['#0e0c12', '#151219', '#1c1922', '#24202b', '#2d2836']),
+    obsidian: ramp(['#2c2424', '#3d3232', '#524242', '#6b5555', '#876969']),
     crystal: ramp(['#3a3352', '#433c5e', '#4d456a', '#585077', '#635b84', '#6f6791', '#7c749e']),
     lilac: ramp(['#5d5582', '#6a6290', '#786f9e', '#867dac', '#958cba', '#a49bc7', '#b4abd4']),
-    violet: ramp(['#1e1734', '#261d42', '#2f2451', '#382b60', '#42336f']),
-    dusk: ramp(['#1e1b1a', '#262221', '#2f2a28', '#383230', '#423b38', '#4c4441']),
-    ruin: ramp(['#2f323b', '#383c46', '#424651', '#4c515d', '#575c69', '#626876']),
-    ebony: ramp(['#0f0d16', '#15121d', '#1b1725', '#221d2e']),
+    violet: ramp(['#382b5c', '#4a397a', '#5e4999', '#755db8', '#8f75d6']),
+    dusk: ramp(['#2a2626', '#353030', '#413b3b', '#4d4646', '#5a5252', '#675f5f']),
+    ruin: ramp(['#363a47', '#424757', '#4f5568', '#5d647a', '#6c748c', '#7c859e']),
+    ebony: ramp(['#282c3f', '#363c54', '#464e6b', '#586285', '#6e79a1']),
     cloud: ramp(['#b9c0d6', '#c6cce0', '#d2d7e9', '#dee2f1', '#e9ecf7', '#f3f5fb', '#fbfcff']),
     gold: ramp(['#7a5a1c', '#8e6b24', '#a27d2d', '#b68f37', '#c9a243', '#dab552', '#e8c766']),
-    pale: ramp(['#6f7686', '#7c8394', '#8a91a2', '#989fb0', '#a7aebe', '#b6bdcc']),
-    moss: ramp(['#22311b', '#2a3d20', '#334a26', '#3c5630']),
-    rock: ramp(['#202227', '#2a2d33', '#35383f', '#41454c', '#4d525a', '#5a5f68']),
+    pale: ramp(['#7a8296', '#8d96ab', '#a2abc0', '#b8c0d4', '#cfd6e6', '#e3e8f2']),
+    moss: ramp(['#2c4222', '#39542b', '#486936', '#5a8044']),
+    rock: ramp(['#423a32', '#574c41', '#6e6051', '#877663', '#a38f78', '#bfb099']),
     water: ramp(['#0b2d4f', '#0e3d64', '#13507c', '#1a6596', '#237bb0', '#3392c6', '#4eaad8']),
     oasis: ramp(['#06403f', '#08524f', '#0b6661', '#0f7a73', '#169087', '#21a69b', '#33bcae']),
     murk: ramp(['#0f1c14', '#14261a', '#1a3121', '#213c28', '#284830', '#305438']),
@@ -100,10 +100,13 @@
   // ---------------------------------------------------------------- materials
   // paint(s) -> packed colour. s: { wx, wy, tx, ty, ao, edge (0..1, 1 = right at
   // a border with another material), other (that material's id), F (fields) }
+  // Crisp canyon-wall shadow cast onto walkable ground/paths adjacent to impassable cliffs
+  const cliffShadow = (s) => (s.otherKind === 'cliff' && s.edge > 0.35 ? (s.edge - 0.35) * 3.1 : 0);
+
   const grassy = (base, flowers) => (s) => {
     const { wx, wy, tx, ty, ao, F } = s;
     const h = hash2(tx, ty);
-    const dark = s.edge > 0.6 ? (s.otherKind === 'liquid' ? 1.2 : 0.7) * (s.edge - 0.6) * 2.5 : 0;
+    const dark = (s.edge > 0.6 ? (s.otherKind === 'liquid' ? 1.2 : 0.7) * (s.edge - 0.6) * 2.5 : 0) + cliffShadow(s);
     if (flowers && h > 0.988 && ao < 0.2 && dark === 0 && F.flower(wx, wy) > 0.62) return FLOWERS[Math.floor(hash2(tx + 3, ty) * FLOWERS.length)];
     if (h < 0.0022) return PEBBLE;
     let v = 1.3 + F.macro(wx, wy) * 3.8 + (F.fine(wx, wy) - 0.5) * 1.4 - dark - ao * 3.2;
@@ -118,21 +121,21 @@
     const h = hash2(tx + 11, ty + 5);
     if (h < pebbles * 0.6) return PEBBLE;
     if (h < pebbles) return PEBBLE_DARK;
-    // worn ruts: a darker band along the middle of the road
-    const v = 2.6 + (F.earth(wx, wy) - 0.5) * 2.6 + (F.macro(wx, wy) - 0.5) * 1.2 - ao * 2.2 - (s.edge > 0.7 ? 0.6 : 0);
+    // worn ruts: a darker band along the middle of the road, plus crisp canyon shadow near cliffs
+    const v = 2.6 + (F.earth(wx, wy) - 0.5) * 2.6 + (F.macro(wx, wy) - 0.5) * 1.2 - ao * 2.2 - (s.edge > 0.7 ? 0.65 : 0) - cliffShadow(s) * 0.85;
     return quant(base, v * (base.length / 7), tx, ty);
   };
   const snow = (s) => {
     const { wx, wy, tx, ty, ao, F } = s;
-    if (hash2(tx, ty) < 0.004) return R.snow[7];                       // glints
+    if (hash2(tx, ty) < 0.004 && cliffShadow(s) === 0) return R.snow[7]; // glints
     const drift = Math.sin((wx * 1.2 + wy * 0.6) * 3 + F.macro(wx, wy) * 7) * 0.5;
-    return quant(R.snow, 4.4 + F.macro(wx, wy) * 2.4 + drift + (F.fine(wx, wy) - 0.5) * 0.8 - ao * 3.4 - (s.edge > 0.7 ? 1 : 0), tx, ty);
+    return quant(R.snow, 4.4 + F.macro(wx, wy) * 2.4 + drift + (F.fine(wx, wy) - 0.5) * 0.8 - ao * 3.4 - (s.edge > 0.7 ? 1 : 0) - cliffShadow(s) * 1.1, tx, ty);
   };
   const sand = (s) => {
     const { wx, wy, tx, ty, ao, F } = s;
     // wind ripples across the dunes, bent by the large-scale noise
     const rip = Math.sin((wx * 0.7 + wy * 1.5) * 5.5 + F.macro(wx, wy) * 9);
-    let v = 3.4 + F.macro(wx, wy) * 2.4 + (rip > 0.55 ? 0.9 : rip < -0.75 ? -0.7 : 0) + (hash2(tx, ty) - 0.5) * 0.5 - ao * 3;
+    let v = 3.4 + F.macro(wx, wy) * 2.4 + (rip > 0.55 ? 0.9 : rip < -0.75 ? -0.7 : 0) + (hash2(tx, ty) - 0.5) * 0.5 - ao * 3 - cliffShadow(s) * 1.05;
     if (s.edge > 0.65 && s.otherKind === 'liquid') v -= 1.6;           // damp sand at the waterline
     if (hash2(tx + 5, ty) < 0.003) return PEBBLE_DARK;
     return quant(R.sand, v, tx, ty);
@@ -141,30 +144,30 @@
     const { wx, wy, tx, ty, ao, F } = s;
     const crack = Math.abs(vnoise(wx * 2.2 + 40, wy * 2.2) - 0.5);
     if (crack < 0.018) return hash2(tx, ty) < 0.12 ? C('#f97316') : R.cinder[0];   // cracks, a few still glowing
-    let v = 2.8 + F.macro(wx, wy) * 2.6 + (F.fine(wx, wy) - 0.5) * 1.2 - ao * 3;
+    let v = 2.8 + F.macro(wx, wy) * 2.6 + (F.fine(wx, wy) - 0.5) * 1.2 - ao * 3 - cliffShadow(s);
     if (crack < 0.04) v -= 1;
     return quant(R.ash, v, tx, ty);
   };
   const crystalGround = (s) => {
     const { wx, wy, tx, ty, ao, F } = s;
     const h = hash2(tx, ty);
-    if (h < 0.005) return C('#e9d5ff');                                 // crystal glints
-    if (h < 0.008) return C('#a78bfa');
+    if (h < 0.005 && cliffShadow(s) === 0) return C('#e9d5ff');         // crystal glints
+    if (h < 0.008 && cliffShadow(s) === 0) return C('#a78bfa');
     const facet = Math.abs(vnoise(wx * 3.1, wy * 3.1 + 20) - 0.5) < 0.03 ? -1.2 : 0;
-    return quant(R.crystal, 2.8 + F.macro(wx, wy) * 2.8 + (F.fine(wx, wy) - 0.5) + facet - ao * 3, tx, ty);
+    return quant(R.crystal, 2.8 + F.macro(wx, wy) * 2.8 + (F.fine(wx, wy) - 0.5) + facet - ao * 3 - cliffShadow(s), tx, ty);
   };
   const deadEarth = (s) => {
     const { wx, wy, tx, ty, ao, F } = s;
     const h = hash2(tx, ty);
-    if (h < 0.05 && F.dry(wx, wy) > 0.45) return quant(R.dry, 1 + hash2(tx + 2, ty) * 2, tx, ty);   // dead grass tufts
+    if (h < 0.05 && F.dry(wx, wy) > 0.45 && cliffShadow(s) < 0.5) return quant(R.dry, 1 + hash2(tx + 2, ty) * 2, tx, ty);   // dead grass tufts
     const crack = Math.abs(vnoise(wx * 1.7 + 9, wy * 1.7) - 0.5) < 0.016;
-    return quant(R.dusk, 2.4 + F.macro(wx, wy) * 2.6 + (F.fine(wx, wy) - 0.5) * 1.2 - (crack ? 1.6 : 0) - ao * 3, tx, ty);
+    return quant(R.dusk, 2.4 + F.macro(wx, wy) * 2.6 + (F.fine(wx, wy) - 0.5) * 1.2 - (crack ? 1.6 : 0) - ao * 3 - cliffShadow(s) * 0.9, tx, ty);
   };
   const cloud = (s) => {
     const { wx, wy, tx, ty, ao, F } = s;
     const billow = fbm(wx * 0.5 + 50, wy * 0.5);
-    if (hash2(tx, ty) < 0.003) return C('#fff6cc');
-    return quant(R.cloud, 2.6 + billow * 4 + (F.fine(wx, wy) - 0.5) * 0.6 - ao * 3, tx, ty);
+    if (hash2(tx, ty) < 0.003 && cliffShadow(s) === 0) return C('#fff6cc');
+    return quant(R.cloud, 2.6 + billow * 4 + (F.fine(wx, wy) - 0.5) * 0.6 - ao * 3 - cliffShadow(s) * 1.15, tx, ty);
   };
   // irregular flagstones (Voronoi cells) with grout of the given colour
   const flags = (base, grout, grassInGaps) => (s) => {
@@ -180,24 +183,75 @@
     }
     const gap = d2 - d1, n = vnoise(wx * 7, wy * 7);
     if (gap < 0.08 + n * 0.1) return grassInGaps ? quant(grassInGaps, 1.5 + n * 2, tx, ty) : grout;
-    let v = 1.8 + id * 2.6 + (hash2(tx, ty) - 0.5) * 0.9 - ao * 2.5 - (s.edge > 0.75 ? 0.8 : 0);
+    let v = 1.8 + id * 2.6 + (hash2(tx, ty) - 0.5) * 0.9 - ao * 2.5 - (s.edge > 0.75 ? 0.8 : 0) - cliffShadow(s) * 0.85;
     if (gap < 0.2) v += ox + oy < 0 ? 1 : -1;     // lit / shaded stone edges
     if (id < 0.12) v -= 1.2;                      // the odd cracked, darker slab
     return quant(base, v * (base.length / 7), tx, ty);
   };
+  // Smooth natural hillside rock cliff shader driven by a blurred Gaussian heightfield +
+  // domain-warped FBM noise + slope normal (zero Minecraft corners, zero straight black lines!)
+  const CLIFF_CAP = {
+    12: R.snow, 16: R.grass, 20: R.sand, 24: R.swamp,
+    28: R.ash, 32: R.lilac, 36: R.dusk, 40: R.cloud
+  };
+  const CLIFF_ROCK = {
+    12: R.slate, 16: R.rock, 20: R.sandstone, 24: R.rock,
+    28: R.obsidian, 32: R.violet, 36: R.ebony, 40: R.pale
+  };
+  const CLIFF_VEIN = { 28: C('#f97316'), 32: C('#d8b4fe'), 36: C('#818cf8'), 40: C('#facc15') };
+
   const rock = (base, mossy) => (s) => {
     const { wx, wy, tx, ty, F } = s;
+    const h = s.hillH !== undefined ? s.hillH : 1;
+    const gx = s.hillGx || 0, gy = s.hillGy || 0;
+    const slope = Math.hypot(gx, gy);
     const n = fbm(wx * 1.1, wy * 1.1);
-    const crack = Math.abs(vnoise(wx * 2.6, wy * 2.6 + 3) - 0.5) < 0.025;
-    if (mossy && n > 0.62 && hash2(tx, ty) < 0.7) return quant(R.moss, 1 + (n - 0.62) * 8, tx, ty);
-    // the rim catches the light; deeper in it falls into shadow
-    const rim = s.edge > 0.6 ? 1.2 : 0;
-    return quant(base, 1.6 + (n - 0.5) * 3.4 + (F.fine(wx, wy) - 0.5) + rim - (crack ? 1.4 : 0), tx, ty);
+    const nFine = F.fine(wx, wy);
+    const rockPal = CLIFF_ROCK[s.cliffType] || base;
+    const capPal = CLIFF_CAP[s.cliffType] || R.moss;
+    const crack = Math.abs(vnoise(wx * 2.2 + 3.1, wy * 2.2 + 7.2) - 0.5) < 0.036;
+    const vertCrag = Math.abs(vnoise((wx - wy) * 2.6 + 1.4, (wx + wy) * 0.7) - 0.5) < 0.042;
+    // Directional hillside sunlight (sun high in NW/SW left): strong warm-vs-cool cliff depth!
+    const lightDot = -(gx * 0.65 + gy * 0.75) * 6.2;
+    // Towering multi-tiered rock strata following the wide curved cliff elevation
+    const strata = Math.sin(h * 26.0 + n * 4.8) * 0.85;
+    const tier = Math.sin(h * 11.5 + n * 2.6) * 0.55;
+    // Wide soaring rocky cliff face (h: 0.24..0.88) instead of a short shallow ridge
+    if ((slope > 0.045 || h < 0.82) && h > 0.22 && h < 0.90) {
+      let v = 2.65 + lightDot + strata + tier + (n - 0.5) * 2.0 + (nFine - 0.5) * 0.85 - (crack ? 1.35 : 0) - (vertCrag ? 0.95 : 0);
+      // Tall grounded canyon-foot shadow & scree blending smoothly down into the walkable floor
+      if (h < 0.38) v -= (0.38 - h) * 7.5;
+      // Subtle mossy/grassy ledges clinging to horizontal tiers midway up the tall rock wall
+      const ledgeMoss = mossy && h > 0.44 && h < 0.82 && tier > 0.38 && n > 0.54;
+      if (ledgeMoss) {
+        return quant(capPal, 1.5 + lightDot * 0.45 + (nFine - 0.5) * 0.9, tx, ty);
+      }
+      // Overhanging turf/snow/sand lip crowning the very top crest of the tall cliff
+      const shoulder = h > 0.80 && (n + (h - 0.80) * 3.2) > 0.74;
+      if (shoulder) {
+        return quant(capPal, 2.2 + lightDot * 0.5 + (nFine - 0.5) * 1.1, tx, ty);
+      }
+      const vein = CLIFF_VEIN[s.cliffType];
+      if (vein && (crack || vertCrag) && n > 0.53) return vein;
+      return quant(rockPal, v * (rockPal.length / 6), tx, ty);
+    }
+    // Rounded hilltop plateau crowning the canyon walls
+    if (mossy && h >= 0.84 && n > 0.36) {
+      return quant(capPal, 2.3 + (n - 0.36) * 3.8 + (nFine - 0.5) * 0.9 + lightDot * 0.35, tx, ty);
+    }
+    if (h >= 0.86 && s.cliffType && n > 0.44) {
+      return quant(capPal, 2.6 + (n - 0.44) * 4.2 + (nFine - 0.5) * 0.9 + lightDot * 0.3, tx, ty);
+    }
+    // Rocky talus outcrops on the high crest
+    let v = 2.4 + (n - 0.5) * 2.6 + strata * 0.5 + lightDot * 0.6 + (nFine - 0.5) * 0.9 - (crack ? 1.0 : 0);
+    if (h < 0.30) v -= (0.30 - h) * 5.8;
+    return quant(rockPal, v * (rockPal.length / 6), tx, ty);
   };
-  // liquids: darker with depth, a pale line where they meet the shore
+  // liquids: darker with depth, a pale line where they meet walkable shore (dark gorge edge against cliffs)
   const liquid = (base, opts = {}) => (s) => {
     const { wx, wy, tx, ty, F } = s;
     const depth = s.depth;                         // 0 at the shore .. 1 in open water
+    if (s.edge > 0.82 && s.otherKind === 'cliff') return base[0];
     if (s.edge > 0.86 && !opts.noFoam) return opts.foam || base[base.length - 1];
     let v = (base.length - 1) * (0.85 - depth * 0.7) + (F.fine(wx, wy) - 0.5) * 0.8;
     if (opts.ripple) {
@@ -298,6 +352,21 @@
           let n = 0;
           for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (isLiquid(tileAt(Math.round(x) + dx, Math.round(y) + dy))) n++;
           return n / 25;
+        }),
+        // Wide smooth Gaussian hillside elevation around cliffs (tall sweeping canyon walls, zero 90-degree corners!)
+        hill: lazyField(W, H, 3, (x, y) => {
+          const cx = Math.round(x), cy = Math.round(y);
+          let sum = 0, wsum = 0;
+          for (let dy = -3; dy <= 3; dy++) {
+            for (let dx = -3; dx <= 3; dx++) {
+              const t = tileAt(cx + dx, cy + dy);
+              const px = cx + dx - x, py = cy + dy - y;
+              const w = Math.exp(-(px * px + py * py) * 0.34);
+              wsum += w;
+              if (t < 0 || (MATS[t] && MATS[t].kind === 'cliff')) sum += w;
+            }
+          }
+          return wsum > 0 ? sum / wsum : 0;
         })
       },
       ao: null
@@ -334,24 +403,66 @@
         ids[2] = tileAt(x0, y0 + 1); ws[2] = (1 - u) * v;
         ids[3] = tileAt(x0 + 1, y0 + 1); ws[3] = u * v;
         let best = -1, bw = -1, second = -1, sw = -1;
+        // Domain-warped organic cliff elevation: turns every grid step into smooth rolling hills & coves!
+        const hasCliff = (ids[0] >= 0 && MATS[ids[0]] && MATS[ids[0]].kind === 'cliff')
+          || (ids[1] >= 0 && MATS[ids[1]] && MATS[ids[1]].kind === 'cliff')
+          || (ids[2] >= 0 && MATS[ids[2]] && MATS[ids[2]].kind === 'cliff')
+          || (ids[3] >= 0 && MATS[ids[3]] && MATS[ids[3]].kind === 'cliff');
+        let cliffType = (ids[0] >= 0 && MATS[ids[0]] && MATS[ids[0]].kind === 'cliff') ? ids[0]
+          : (ids[1] >= 0 && MATS[ids[1]] && MATS[ids[1]].kind === 'cliff') ? ids[1]
+          : (ids[2] >= 0 && MATS[ids[2]] && MATS[ids[2]].kind === 'cliff') ? ids[2]
+          : (ids[3] >= 0 && MATS[ids[3]] && MATS[ids[3]].kind === 'cliff') ? ids[3] : 0;
+        let hillH = 0, hillGx = 0, hillGy = 0;
+        const rawHill = F.hill(wx, wy);
+        if (hasCliff || rawHill > 0.14) {
+          const wox = (fbm(wx * 0.62 + 4.1, wy * 0.62 + 1.9) - 0.5) * 0.85;
+          const woy = (fbm(wx * 0.62 + 9.3, wy * 0.62 + 6.4) - 0.5) * 0.85;
+          const e = 0.28;
+          hillH = F.hill(wx + wox, wy + woy);
+          hillGx = F.hill(wx + wox + e, wy + woy) - F.hill(wx + wox - e, wy + woy);
+          hillGy = F.hill(wx + wox, wy + woy + e) - F.hill(wx + wox, wy + woy - e);
+          if (!cliffType && hillH > 0.26) {
+            for (let dy = -2; dy <= 2 && !cliffType; dy++) for (let dx = -2; dx <= 2 && !cliffType; dx++) {
+              const nt = tileAt(ix + dx, iy + dy);
+              if (nt >= 0 && MATS[nt] && MATS[nt].kind === 'cliff') cliffType = nt;
+            }
+          }
+        }
+        if (cliffType && hillH > 0.28) {
+          s.wx = wx; s.wy = wy; s.tx = x + ox; s.ty = y + oy;
+          s.ao = st.ao(wx, wy); s.edge = 0; s.other = -1; s.otherKind = null; s.depth = 0;
+          s.hillH = hillH; s.hillGx = hillGx; s.hillGy = hillGy; s.cliffType = cliffType;
+          px[y * CH + x] = MATS[cliffType].paint(s);
+          any = true;
+          continue;
+        }
+        const wobA = hasCliff ? 0.48 : 0.5;
+        const wobB = hasCliff ? 0.24 : 0.22;
         for (let k = 0; k < 4; k++) {
           const t = ids[k];
           if (t < 0 || t === best || t === second) continue;
+          // Suppress hard diagonal cliff edges — the smooth hillside contour takes over above
+          if (hasCliff && MATS[t] && MATS[t].kind === 'cliff' && hillH <= 0.42) continue;
           let w = 0;
           for (let m = 0; m < 4; m++) if (ids[m] === t) w += ws[m];
           if (w <= 0) continue;
           // wobble the border so it never follows the tile grid
-          w += (vnoise(wx * 1.2 + t * 7.7, wy * 1.2 - t * 3.3) - 0.5) * 0.5 + (vnoise(wx * 4.3 - t, wy * 4.3 + t) - 0.5) * 0.22;
+          w += (vnoise(wx * 1.2 + t * 7.7, wy * 1.2 - t * 3.3) - 0.5) * wobA + (vnoise(wx * 4.3 - t, wy * 4.3 + t) - 0.5) * wobB;
           if (w > bw) { second = best; sw = bw; best = t; bw = w; } else if (w > sw) { second = t; sw = w; }
         }
         const mat = MATS[best];
         if (!mat) continue;          // a tile this painter does not know: the plain tile shows through
         s.wx = wx; s.wy = wy; s.tx = x + ox; s.ty = y + oy;
         s.ao = st.ao(wx, wy);
+        // Add soft natural hillside contact shadow right along the foot of nearby cliff slopes
+        if (hillH > 0.16 && hillH <= 0.42 && mat.kind !== 'cliff') {
+          s.ao = Math.min(1, s.ao + (hillH - 0.16) * 1.9);
+        }
         s.edge = second >= 0 ? Math.max(0, 1 - (bw - sw) / 0.35) : 0;
         s.other = second;
         s.otherKind = second >= 0 && MATS[second] ? MATS[second].kind : null;
         s.depth = mat.kind === 'liquid' ? F.depth(wx, wy) : 0;
+        s.hillH = hillH; s.hillGx = hillGx; s.hillGy = hillGy; s.cliffType = cliffType || best;
         px[y * CH + x] = mat.paint(s);
         any = true;
       }
