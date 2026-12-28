@@ -1504,10 +1504,7 @@ body, html {
 }
 
 /* Item Rarities Border Glow */
-.rarity-common { border-color: rgba(148, 163, 184, 0.5) !important; }
-.rarity-rare { border-color: rgba(56, 189, 248, 0.8) !important; box-shadow: 0 0 8px rgba(56, 189, 248, 0.25); }
-.rarity-epic { border-color: rgba(168, 85, 247, 0.85) !important; box-shadow: 0 0 10px rgba(168, 85, 247, 0.35); }
-.rarity-legendary { border-color: rgba(245, 158, 11, 0.95) !important; box-shadow: 0 0 14px rgba(245, 158, 11, 0.5); }
+.rarity-common, .rarity-rare, .rarity-epic, .rarity-legendary { border-color: transparent !important; }
 
 /* Screen Shake Effect */
 @keyframes screenShakeKeyframes {

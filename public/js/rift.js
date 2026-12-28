@@ -314,24 +314,22 @@
     overlay.id = 'riftPortalModal';
     overlay.innerHTML = `
       <div class="hud-panel modal-card rift-modal-card">
-        <button class="modal-close">✕</button>
+        <button class="modal-close" aria-label="Close">✕</button>
         <div class="modal-header">
           <h2 class="modal-title rift-modal-title">THE ETERNAL RIFT</h2>
-          <p class="modal-subtitle">Hold the Holy Fountain against endless waves</p>
+          <p class="modal-subtitle">Defend the Holy Fountain across ${catalog.maxWaves} waves</p>
         </div>
-        <ul class="rift-rules">
-          <li>${icon('whirl')} Monsters pour out of four rift gates and march on the <b>Holy Fountain</b> in the middle.</li>
-          <li>${icon('skull')} Every wave they grow stronger. ${catalog.maxWaves} waves in all, with a boss at the end.</li>
-          <li>${icon('hammer')} Kills earn <b>Rift Points</b>. Spend them on turrets, barriers and blessings. They vanish when you leave.</li>
-          <li>${icon('essence')} Every ${catalog.checkpointEvery} waves you bank <b>Rift Essence</b> and a little gold, then choose: leave with it, or push on.</li>
-          <li>${icon('heart')} Fallen heroes rise at the fountain. If the <b>fountain falls</b>, the banked reward is lost.</li>
-        </ul>
+        <div class="rift-pill-row">
+          <div class="rift-pill">${icon('hammer')}<span>Spend <b>Rift Points</b> on turrets &amp; wards</span></div>
+          <div class="rift-pill">${icon('essence')}<span>Bank <b>Essence</b> every ${catalog.checkpointEvery} waves</span></div>
+          <div class="rift-pill">${icon('skull')}<span>Fountain falls = banked loot lost</span></div>
+        </div>
         ${party ? '' : `<div class="rift-mode-pick">${modeIds.map(id => `<button type="button" class="gui-scale-preset rift-mode${id === riftModePick ? ' active' : ''}" data-mode="${id}"><b>${modes[id].name}</b><span>${modeHint(modes[id])}</span></button>`).join('')}</div>`}
-        ${party ? `<div class="rift-party-note">${icon('crown')} Your party is already inside (wave ${Math.max(1, party.wave)}). Entering joins them.</div>`
-          : info.inParty ? `<div class="rift-party-note">${icon('crown')} Your party shares one rift. Summon them to fight together.</div>` : ''}
+        ${party ? `<div class="rift-party-note">${icon('crown')} Party inside (Wave ${Math.max(1, party.wave)}). Entering joins them.</div>`
+          : info.inParty ? `<div class="rift-party-note">${icon('crown')} Your party shares one rift.</div>` : ''}
         <div class="portal-actions">
-          <button class="btn-primary btn-enter-portal rift-enter">${icon('whirl')} ${party ? 'JOIN YOUR PARTY' : 'ENTER THE RIFT'}</button>
-          ${info.inParty && !party ? `<button class="btn-primary btn-enter-portal btn-enter-with-party rift-enter-party">📣 ENTER &amp; SUMMON PARTY</button>` : ''}
+          <button class="btn-primary btn-enter-portal rift-enter">${icon('whirl')} ${party ? 'JOIN PARTY' : 'ENTER THE RIFT'}</button>
+          ${info.inParty && !party ? `<button class="btn-primary btn-enter-portal btn-enter-with-party rift-enter-party">ENTER &amp; SUMMON PARTY</button>` : ''}
         </div>
       </div>`;
     overlay.querySelector('.modal-close').addEventListener('click', () => overlay.remove());
@@ -353,39 +351,114 @@
   }
 
   // ---------------------------------------------------------------- James the Gatekeeper
+  let jamesSelectedId = null;
+
   function countItem(p, id) {
     const items = (p && p.inventory && p.inventory.items) || [];
     return items.reduce((n, it) => n + (it && it.id === id ? (it.count || 1) : 0), 0);
   }
 
+  function equippedForSlot(p, slot) {
+    const eq = p && p.equipment;
+    if (!eq || !slot) return null;
+    return eq[slot] || null;
+  }
+
+  function statChipsHtml(it) {
+    const chips = [];
+    if (it.bonusDmg) chips.push(`<span><b>+${Math.round(it.bonusDmg)}</b> ATK</span>`);
+    if (it.bonusDef) chips.push(`<span><b>+${Math.round(it.bonusDef)}</b> DEF</span>`);
+    if (it.bonusHp) chips.push(`<span><b>+${Math.round(it.bonusHp)}</b> HP</span>`);
+    if (it.bonusMp) chips.push(`<span><b>+${Math.round(it.bonusMp)}</b> MP</span>`);
+    if (it.bonusAttackSpeed) chips.push(`<span><b>+${Math.round(it.bonusAttackSpeed * 100)}%</b> ASPD</span>`);
+    if (it.bonusSpeed) chips.push(`<span><b>+${Number(it.bonusSpeed).toFixed(2)}</b> SPD</span>`);
+    if (it.bonusSwipe) chips.push(`<span><b>+${Math.round(it.bonusSwipe)}%</b> Cleave</span>`);
+    if (!chips.length) return '';
+    return `<div class="james-stats">${chips.join('')}</div>`;
+  }
+
   function renderForge(overlay) {
     const p = ctx.getPlayer();
+    const recipes = (catalog.recipes || []).filter(r => r && r.item);
     const essence = countItem(p, ESSENCE_ID);
     const fragments = countItem(p, 'spirit_fragment');
     const gold = (p && p.gold) || 0;
-    const list = overlay.querySelector('.james-list');
-    overlay.querySelector('.james-wallet').innerHTML =
-      `${icon('essence')} <b>${essence}</b> Rift Essence · ${icon('coin')} <b>${fmt(gold)}</b> gold · ${icon('fragment')} <b>${fragments}</b> Spirit Fragments`;
-    list.innerHTML = '';
-    for (const r of catalog.recipes || []) {
+    const playerCls = p && p.heroClass ? String(p.heroClass).toLowerCase() : '';
+
+    if (!jamesSelectedId || !recipes.some(r => r.itemId === jamesSelectedId)) {
+      const own = recipes.find(r => r.item.cls && r.item.cls.toLowerCase() === playerCls);
+      jamesSelectedId = (own || recipes[0] || {}).itemId || null;
+    }
+
+    const listEl = overlay.querySelector('.james-list');
+    const detailEl = overlay.querySelector('.james-detail');
+    const footEl = overlay.querySelector('.james-foot');
+
+    footEl.innerHTML = `
+      <span>${icon('essence')} <b>${fmt(essence)}</b> Essence</span>
+      <span>${icon('coin')} <b>${fmt(gold)}</b> Gold</span>
+      <span>${icon('fragment')} <b>${fmt(fragments)}</b> Fragments</span>`;
+
+    listEl.innerHTML = '';
+    for (const r of recipes) {
       const it = r.item;
-      if (!it) continue;
-      const cls = it.cls ? it.cls.charAt(0).toUpperCase() + it.cls.slice(1) : 'Any class';
+      const clsLabel = it.cls ? it.cls.charAt(0).toUpperCase() + it.cls.slice(1) : 'Any';
       const ok = essence >= r.essence && gold >= r.gold && fragments >= (r.fragments || 0);
-      const cost = (have, need, label, iconName) => `<span class="james-cost ${have >= need ? 'is-met' : 'is-short'}">${icon(iconName)} ${fmt(need)} ${label}</span>`;
-      const card = el('div', 'james-card hud-panel', `
-        <div class="james-card-icon">${window.PixelIcons ? window.PixelIcons.html(window.PixelIcons.item(it), 'james-pxi') : ''}</div>
-        <div class="james-card-body">
-          <div class="james-card-name">${esc(it.name)} <span class="james-slot">${esc(it.slot)} · ${esc(cls)}</span></div>
-          <div class="james-card-desc">${esc(it.desc)}</div>
-          <div class="james-card-costs">
-            ${cost(essence, r.essence, 'Essence', 'essence')}
-            ${cost(gold, r.gold, 'Gold', 'coin')}
-            ${r.fragments ? cost(fragments, r.fragments, 'Fragments', 'fragment') : ''}
-          </div>
+      const selected = r.itemId === jamesSelectedId;
+      const row = el('button', `james-row${selected ? ' is-selected' : ''}${ok ? ' is-ready' : ''}`, `
+        <span class="james-row-ico">${window.PixelIcons ? window.PixelIcons.html(window.PixelIcons.item(it)) : ''}</span>
+        <span class="james-row-text">
+          <span class="james-row-name">${esc(it.name)}</span>
+          <span class="james-row-sub">${esc(it.slot || 'gear')} · ${esc(clsLabel)}</span>
+        </span>
+        ${ok ? '<span class="james-ready-dot" title="Ready to forge"></span>' : ''}`);
+      row.type = 'button';
+      row.addEventListener('click', () => {
+        jamesSelectedId = r.itemId;
+        renderForge(overlay);
+        if (window.soundEngine && window.soundEngine.playTargetLock) window.soundEngine.playTargetLock();
+      });
+      if (window.GameTooltip && window.GameTooltip.item) {
+        window.GameTooltip.item(row, it, { compare: equippedForSlot(p, it.slot), hint: 'Hold Shift to compare' });
+      }
+      listEl.appendChild(row);
+    }
+
+    const active = recipes.find(r => r.itemId === jamesSelectedId);
+    if (!active) {
+      detailEl.innerHTML = '<div class="james-empty">No recipes available.</div>';
+      return;
+    }
+    const it = active.item;
+    const clsLabel = it.cls ? it.cls.charAt(0).toUpperCase() + it.cls.slice(1) : 'Any Class';
+    const ok = essence >= active.essence && gold >= active.gold && fragments >= (active.fragments || 0);
+    const costRow = (have, need, label, iconName) => `
+      <div class="james-req ${have >= need ? 'is-met' : 'is-short'}">
+        <span class="james-req-left">${icon(iconName)} ${label}</span>
+        <b>${fmt(have)} / ${fmt(need)}</b>
+      </div>`;
+
+    detailEl.innerHTML = `
+      <div class="james-hero">
+        <div class="james-hero-ico">${window.PixelIcons ? window.PixelIcons.html(window.PixelIcons.item(it)) : ''}</div>
+        <div class="james-hero-meta">
+          <div class="james-hero-name">${esc(it.name)}</div>
+          <div class="james-hero-sub">Legendary · ${esc(it.slot || 'gear')} · ${esc(clsLabel)}</div>
         </div>
-        <button type="button" class="btn-primary james-forge-btn" data-item="${esc(r.itemId)}" ${ok ? '' : 'disabled'}>FORGE</button>`);
-      list.appendChild(card);
+      </div>
+      ${statChipsHtml(it)}
+      ${it.desc ? `<p class="james-desc">${esc(it.desc)}</p>` : ''}
+      <div class="james-reqs">
+        <div class="james-reqs-title">REQUIRED MATERIALS</div>
+        ${costRow(essence, active.essence, 'Rift Essence', 'essence')}
+        ${costRow(gold, active.gold, 'Gold', 'coin')}
+        ${active.fragments ? costRow(fragments, active.fragments, 'Spirit Fragments', 'fragment') : ''}
+      </div>
+      <button type="button" class="btn-primary james-forge-btn" data-item="${esc(active.itemId)}" ${ok ? '' : 'disabled'}>${ok ? 'FORGE ITEM' : 'NOT ENOUGH MATERIALS'}</button>`;
+
+    const heroIcon = detailEl.querySelector('.james-hero-ico');
+    if (heroIcon && window.GameTooltip && window.GameTooltip.item) {
+      window.GameTooltip.item(heroIcon, it, { compare: equippedForSlot(p, it.slot), hint: 'Hold Shift to compare with equipped' });
     }
   }
 
@@ -394,18 +467,31 @@
     const overlay = el('div', 'modal-overlay rift-modal');
     overlay.id = 'jamesForgeModal';
     overlay.innerHTML = `
-      <div class="hud-panel modal-card rift-modal-card james-modal-card">
-        <button class="modal-close">✕</button>
-        <div class="modal-header">
+      <div class="hud-panel modal-card james-modal-card">
+        <button class="modal-close" aria-label="Close">✕</button>
+        <div class="modal-header james-header">
           <h2 class="modal-title rift-modal-title">JAMES THE GATEKEEPER</h2>
-          <p class="modal-subtitle">"Bring me the light of the Rift, and I'll forge you something the realm has never seen."</p>
+          <p class="modal-subtitle">Rift Forge · Legendary Gear</p>
         </div>
-        <div class="james-wallet"></div>
-        <div class="james-list"></div>
+        <div class="james-body">
+          <div class="james-list"></div>
+          <div class="james-detail"></div>
+        </div>
+        <div class="james-foot"></div>
       </div>`;
-    overlay.querySelector('.modal-close').addEventListener('click', () => overlay.remove());
+    const close = () => {
+      if (window.GameTooltip && window.GameTooltip.hide) window.GameTooltip.hide();
+      window.removeEventListener('keydown', onKey, true);
+      overlay.remove();
+    };
+    const onKey = (e) => {
+      if (!document.body.contains(overlay)) { window.removeEventListener('keydown', onKey, true); return; }
+      if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    };
+    window.addEventListener('keydown', onKey, true);
+    overlay.querySelector('.modal-close').addEventListener('click', close);
     overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) return overlay.remove();
+      if (e.target === overlay) return close();
       const btn = e.target.closest('.james-forge-btn');
       if (btn && !btn.disabled) {
         btn.disabled = true;
