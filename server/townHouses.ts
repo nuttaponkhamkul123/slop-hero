@@ -79,11 +79,11 @@ export function hitsWall(walls: number[][], px: number, py: number, radius: numb
 
 // ---- Themed walk-in shop buildings (keep dimensions in step with townProps3D.js) ----
 const SHOP_DOOR_GAP = 1.85;
-export const SHOP_SPECS: Record<string, { rooms: number[][]; door: number }> = {
-  shop_general: { rooms: [[0, 0, 92, 66]], door: -14 },
-  shop_smithy: { rooms: [[0, 0, 92, 66]], door: -12 },
-  shop_enchanter: { rooms: [[0, 0, 86, 66]], door: -14 },
-  shop_attributes: { rooms: [[0, 0, 88, 66]], door: -12 }
+export const SHOP_SPECS: Record<string, { rooms: number[][]; door: number; doorSide?: 'south' | 'north' }> = {
+  shop_general: { rooms: [[0, 0, 92, 66]], door: -14, doorSide: 'south' },
+  shop_smithy: { rooms: [[0, 0, 92, 66]], door: -12, doorSide: 'south' },
+  shop_enchanter: { rooms: [[0, 0, 86, 66]], door: 14, doorSide: 'north' },
+  shop_attributes: { rooms: [[0, 0, 88, 66]], door: -12, doorSide: 'south' }
 };
 
 export function shopRooms(x: number, y: number, type: string) {
@@ -101,7 +101,8 @@ export function shopExtent(type: string) {
 export function shopDoorWorld(x: number, y: number, type: string) {
   const s = SHOP_SPECS[type];
   const r = s.rooms[0];
-  return { x: x + s.door * k, y: y + (r[1] + r[3] / 2) * k };
+  const sign = s.doorSide === 'north' ? -1 : 1;
+  return { x: x + s.door * k, y: y + (r[1] + sign * (r[3] / 2)) * k };
 }
 
 export function shopWalls(x: number, y: number, type: string) {
@@ -110,10 +111,20 @@ export function shopWalls(x: number, y: number, type: string) {
   if (!s) return segs;
   const w = toWorld(x, y, s.rooms[0]);
   const door = x + s.door * k;
-  segs.push([w.x0, w.y0, w.x1, w.y0], [w.x0, w.y0, w.x0, w.y1], [w.x1, w.y0, w.x1, w.y1]);
   const g0 = door - SHOP_DOOR_GAP / 2, g1 = door + SHOP_DOOR_GAP / 2;
-  if (g0 > w.x0) segs.push([w.x0, w.y1, g0, w.y1]);
-  if (g1 < w.x1) segs.push([g1, w.y1, w.x1, w.y1]);
+  // Side walls (west & east)
+  segs.push([w.x0, w.y0, w.x0, w.y1], [w.x1, w.y0, w.x1, w.y1]);
+  if (s.doorSide === 'north') {
+    // Solid south wall (canal side), doorway gap on north wall (plaza side)
+    segs.push([w.x0, w.y1, w.x1, w.y1]);
+    if (g0 > w.x0) segs.push([w.x0, w.y0, g0, w.y0]);
+    if (g1 < w.x1) segs.push([g1, w.y0, w.x1, w.y0]);
+  } else {
+    // Solid north wall, doorway gap on south wall
+    segs.push([w.x0, w.y0, w.x1, w.y0]);
+    if (g0 > w.x0) segs.push([w.x0, w.y1, g0, w.y1]);
+    if (g1 < w.x1) segs.push([g1, w.y1, w.x1, w.y1]);
+  }
   return segs;
 }
 

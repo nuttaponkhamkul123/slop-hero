@@ -1084,7 +1084,7 @@
   BUILDERS.treasury_interior = () => buildTreasuryBank(true);
 
   // ---- Themed walk-in shop buildings (exact footprints match server/townHouses.ts SHOP_SPECS) ----
-  function shopRoomShell(root, W, D, F, floorCols, wallCol, rugCol, rugTrim) {
+  function shopRoomShell(root, W, D, F, floorCols, wallCol, rugCol, rugTrim, northDoor) {
     const x0 = -W / 2, x1 = W / 2, z0 = -D / 2, z1 = D / 2;
     const WALL = 32, T = 2.6;
     box(root, W + 4, F, D + 4, hmat(STONE_DK), 0, 0, 0);
@@ -1092,12 +1092,37 @@
     for (let i = 0; i < planks; i++) {
       box(root, W, 1.4, D / planks - 0.35, hmat(floorCols[i % floorCols.length]), 0, F, z0 + (i + 0.5) * D / planks);
     }
-    // back walls (north & west)
-    box(root, W, WALL, T, hmat(wallCol), 0, F, z0 + T / 2);
+    // back walls (north & west) — leave a crisp framed doorway opening in the north wall when northDoor is set
+    if (northDoor) {
+      const g0 = Math.max(x0, northDoor.cx - northDoor.w / 2);
+      const g1 = Math.min(x1, northDoor.cx + northDoor.w / 2);
+      const lw = g0 - x0, rw = x1 - g1;
+      const doorH = 26;
+      if (lw > 0.5) {
+        box(root, lw, WALL, T, hmat(wallCol), x0 + lw / 2, F, z0 + T / 2);
+        box(root, lw, 3.2, T + 0.7, hmat(TIMBER), x0 + lw / 2, F, z0 + T / 2);
+        box(root, lw, 2.5, T + 0.7, hmat(TIMBER), x0 + lw / 2, F + WALL - 2.5, z0 + T / 2);
+      }
+      if (rw > 0.5) {
+        box(root, rw, WALL, T, hmat(wallCol), g1 + rw / 2, F, z0 + T / 2);
+        box(root, rw, 3.2, T + 0.7, hmat(TIMBER), g1 + rw / 2, F, z0 + T / 2);
+        box(root, rw, 2.5, T + 0.7, hmat(TIMBER), g1 + rw / 2, F + WALL - 2.5, z0 + T / 2);
+      }
+      // Door jamb pillars + upper lintel beam framing the open north doorway
+      const jambCol = northDoor.frame || '#6e5a8f';
+      box(root, 3.2, doorH, T + 1.6, hmat(jambCol), g0 + 1.2, F, z0 + T / 2);
+      box(root, 3.2, doorH, T + 1.6, hmat(jambCol), g1 - 1.2, F, z0 + T / 2);
+      box(root, northDoor.w + 2, WALL - doorH, T + 1.4, hmat(wallCol), northDoor.cx, F + doorH, z0 + T / 2);
+      box(root, northDoor.w + 4, 3.0, T + 2.0, hmat(jambCol), northDoor.cx, F + doorH - 1.2, z0 + T / 2);
+      // Warm stone threshold step
+      box(root, northDoor.w - 2, 1.8, T + 4.5, hmat('#7c8296'), northDoor.cx, F + 0.4, z0 + T / 2 - 1.2);
+    } else {
+      box(root, W, WALL, T, hmat(wallCol), 0, F, z0 + T / 2);
+      box(root, W, 3.2, T + 0.7, hmat(TIMBER), 0, F, z0 + T / 2);
+      box(root, W, 2.5, T + 0.7, hmat(TIMBER), 0, F + WALL - 2.5, z0 + T / 2);
+    }
     box(root, T, WALL, D, hmat(wallCol), x0 + T / 2, F, 0);
-    box(root, W, 3.2, T + 0.7, hmat(TIMBER), 0, F, z0 + T / 2);
     box(root, T + 0.7, 3.2, D, hmat(TIMBER), x0 + T / 2, F, 0);
-    box(root, W, 2.5, T + 0.7, hmat(TIMBER), 0, F + WALL - 2.5, z0 + T / 2);
     box(root, T + 0.7, 2.5, D, hmat(TIMBER), x0 + T / 2, F + WALL - 2.5, 0);
     // low street-side stubs so the room stays clearly framed while keeping the hero visible
     box(root, W, 5, T, hmat(wallCol), 0, F, z1 - T / 2);
@@ -1244,27 +1269,27 @@
   }
 
   // 3) Valka's Arcane Sanctum (Rune Forge / Enchanter Tower)
+  // Rotated 180 deg so the arched doorway opens onto the Grand Plaza (-z / north),
+  // with stained-glass windows overlooking the Silverflow Canal (+z / south).
   function buildShopEnchanter(interior) {
     const root = new THREE.Group();
     const W = 86, D = 66, F = 6;
     const stoneCol = '#a3a8b8', roofCol = '#4c2882', trimCol = '#c9a14a', glowCol = '#c084fc';
     if (interior) {
-      const { x0, x1, z0, z1, T } = shopRoomShell(root, W, D, F, ['#2d2f42', '#35384f', '#282a3b'], '#554d6e', null, null);
+      const { x0, x1, z0, z1, T } = shopRoomShell(root, W, D, F, ['#2d2f42', '#35384f', '#282a3b'], '#554d6e', null, null, { cx: 14, w: 28, frame: '#8a6db8' });
       // luminous inlaid rune circle in the center of the floor
       cyl(root, 19, 19, 0.6, hmat('#3b2266'), 0, F + 1.4, 4, 16);
       cyl(root, 16, 16, 0.7, glow('#a855f7', 0.85), 0, F + 1.4, 4, 16);
       cyl(root, 13.5, 13.5, 0.8, hmat('#2b2740'), 0, F + 1.4, 4, 16);
       // glowing crystal altar / rune pedestal
-      cyl(root, 6, 7.5, 12, hmat('#6b6380'), 0, F + 1.4, -2, 8);
-      box(root, 5, 10, 5, glow('#e879f9', 1.2), 0, F + 15, -2);
-      // grimoire bookshelves on north back wall
-      box(root, 28, 25, 6, hmat('#473026'), -22, F, z0 + T + 3);
+      cyl(root, 6, 7.5, 12, hmat('#6b6380'), 0, F + 1.4, 2, 8);
+      box(root, 5, 10, 5, glow('#e879f9', 1.2), 0, F + 15, 2);
+      // grimoire bookshelves on west wall (clear of north doorway)
+      box(root, 24, 25, 6, hmat('#473026'), -24, F, z0 + T + 3);
       const tomes = ['#7e22ce', '#2563eb', '#dc2626', '#d97706', '#0d9488'];
       for (const sy of [6, 13, 20]) {
-        for (let b = 0; b < 5; b++) box(root, 3.6, 4.8, 3.6, hmat(tomes[(b + sy) % tomes.length]), -31 + b * 4.6, F + sy, z0 + T + 6.4);
+        for (let b = 0; b < 4; b++) box(root, 3.6, 4.8, 3.6, hmat(tomes[(b + sy) % tomes.length]), -31 + b * 4.6, F + sy, z0 + T + 6.4);
       }
-      // glowing potion sconce on right back
-      box(root, 10, 12, 1.2, glow('#67e8f9', 0.9), 22, F + 12, z0 + T + 0.3);
       const outer = new THREE.Group(); outer.add(root); outer.scale.setScalar(HOUSE_SCALE);
       return { root: outer };
     }
@@ -1274,13 +1299,19 @@
     for (let y = F + 8; y < F + H; y += 8) box(root, W + 0.8, 1.0, D + 0.8, hmat('#7c8296'), 0, y, 0);
     // corner buttresses
     for (const [qx, qz] of [[-W / 2, D / 2], [W / 2, -D / 2]]) box(root, 6, H, 6, hmat('#7a8096'), qx, F, qz);
-    // arched royal-violet doorway on +z (-14 matches SHOP_SPECS.shop_enchanter)
+    // arched royal-violet doorway on local +z (becomes world -z / north plaza face after 180 deg rotation)
     houseDoor(root, -14, F, D / 2, { arch: true, color: '#3b1d61', frame: '#6e5a8f', lantern: false });
-    // glowing violet stained-glass windows
+    // glowing stained-glass windows on BOTH front (plaza) and back (canal-facing) facades
     box(root, 11, 17, 1.4, glow('#c084fc', 1.0), 16, F + 10, D / 2 + 0.6);
     box(root, 13, 2, 2, hmat(trimCol), 16, F + 27, D / 2 + 0.8);
     box(root, 13, 2, 2, hmat(trimCol), 16, F + 8, D / 2 + 0.8);
+    for (const wx of [-18, 16]) {
+      box(root, 12, 18, 1.4, glow('#c084fc', 1.0), wx, F + 10, -D / 2 - 0.6);
+      box(root, 14, 2, 2, hmat(trimCol), wx, F + 28, -D / 2 - 0.8);
+      box(root, 14, 2, 2, hmat(trimCol), wx, F + 8, -D / 2 - 0.8);
+    }
     box(root, 1.4, 17, 1.4, glow('#67e8f9', 0.95), W / 2 + 0.6, F + 10, -8);
+    box(root, 1.4, 17, 1.4, glow('#67e8f9', 0.95), -W / 2 - 0.6, F + 10, 8);
     // mini glowing amethyst crystal clusters framing the doorway
     for (const cx of [-29, 0]) {
       box(root, 3.6, 8, 3.6, glow('#c084fc', 1.05), cx, F, D / 2 + 5);
@@ -1288,19 +1319,21 @@
     }
     const roof = gableRoof(root, 0, 0, W + 2, D + 2, F + H, 0.58, roofCol, 4.5);
     gableEnds(roof, F + H, stoneCol);
-    // tall conical wizard turret at the front-right corner crowned with floating glowing crystal orb
+    // tall conical wizard turret crowned with floating glowing crystal orb
     const tx = W / 2 - 2, tz = D / 2 - 2, tr = 15, th = F + H + 30;
     cyl(root, tr, tr + 1.2, th, hmat('#9298ad'), tx, 0, tz, 12);
     for (let y = 14; y < th; y += 14) cyl(root, tr + 0.8, tr + 0.8, 1.4, hmat('#6d728a'), tx, y, tz, 12);
-    box(root, 3, 11, 3, glow(glowCol, 1.1), tx + tr * 0.72, th - 18, tz + tr * 0.72);
+    box(root, 3, 11, 3, glow(glowCol, 1.1), tx - tr * 0.72, th - 18, tz - tr * 0.72);
     cyl(root, tr + 3, tr + 3, 3.2, hmat(trimCol), tx, th, tz, 12);
     const cone = new THREE.Mesh(new THREE.ConeGeometry(tr + 5, 42, 12), hmat(roofCol));
     cone.position.set(tx, th + 3 + 21, tz);
     root.add(cone);
     sphere(root, 4.4, glow('#e879f9', 1.3), tx, th + 51, tz, 8);
-    const ch = [tx, th + 54, tz];
+    // Rotate 180 degrees so the doorway faces the opposite side (north/plaza)
+    root.rotation.y = Math.PI;
+    const ch = [-tx, th + 54, -tz];
     const outer = new THREE.Group(); outer.add(root); outer.scale.setScalar(HOUSE_SCALE);
-    return { root: outer, info: { door: [-14 * HOUSE_SCALE, (D / 2) * HOUSE_SCALE], chimney: ch.map(v => v * HOUSE_SCALE) } };
+    return { root: outer, info: { door: [14 * HOUSE_SCALE, -(D / 2) * HOUSE_SCALE], chimney: ch.map(v => v * HOUSE_SCALE) } };
   }
 
   // 4) Jerry's Valor Hall (Attribute Guild)

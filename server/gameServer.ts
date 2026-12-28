@@ -160,6 +160,7 @@ import {
   BOSS_REVIVAL_STONE_CHANCE
 } from './config/constants';
 import { ALL_CLASS_SKILLS, CLASS_SKILLS_CATALOG, SKILL_RUNES, DEFAULT_EQUIPPED_SKILLS, CLIENT_SKILL_SLOTS, DEFAULT_SKILL_FOR_SLOT, CLASS_SKILLS } from './data/skills';
+import { clientSupportCatalog } from './supportGems';
 import { POTIONS, POTION_COOLDOWN_MS } from './data/potions';
 import { HERO_CLASSES, isHeroClass, isRangedClass, starterEquipment } from './data/heroClasses';
 import { createStarterCharacter, createLivePlayer } from './entities/player';
@@ -907,9 +908,8 @@ class GameServer {
         }
         this.emitZone(player.zone, 'combo_burst', { x: obs.x, y: obs.y, kind: 'overload', color: '#f59e0b', r: 3.0 }, player.fieldInstanceId);
         this.emitZone(player.zone, 'floating_text', { x: obs.x, y: obs.y - 1.35, text: '⚠️ AMBUSH STRONGBOX!', color: '#f59e0b', size: 20, crit: true }, player.fieldInstanceId);
-      } else {
-        this.emitZone(player.zone, 'floating_text', { x: obs.x, y: obs.y - 1.1, text: `💰 +${gold} Gold!`, color: '#facc15', size: 18 }, player.fieldInstanceId);
       }
+      socket.emit('loot_toast', { kind: 'gold', itemId: 'coin', iconKey: 'coin', name: 'Gold', count: gold, rarity: 'common' });
       this.emitZone(player.zone, 'field_feature_state', { id: obs.id, opened: true, used: false }, player.fieldInstanceId);
       socket.emit('player_updated', player);
       this.savePlayerAccount(socketId);
@@ -1093,11 +1093,12 @@ class GameServer {
       players: Array.from(this.players.values()).filter(p => p.zone === 'town'),
       mobs: Array.from(this.townMobs.values()),
       groundItems: Array.from(this.townGroundItems.values()),
-      shopItems: Object.values(ITEMS).filter(it => it.type === 'consumable' && it.buyPrice),
+      shopItems: Object.values(ITEMS).filter(it => it.buyPrice && (it.type === 'consumable' || it.type === 'support_gem' || it.type === 'jeweller_orb')),
       passiveTree: PASSIVES.CLIENT_TREE,
       allSkills: ALL_CLASS_SKILLS,
       allSkillsCatalog: CLASS_SKILLS_CATALOG,
       skillRunes: SKILL_RUNES,
+      supportGemsCatalog: clientSupportCatalog(),
       spCatalog: SP.clientCatalog(),
       weaponAbilities: Object.fromEntries(Object.values(WEAPON_ABILITIES).map(a => [a.id, { id: a.id, name: a.name, desc: a.desc, mpCost: a.mpCost, cooldown: a.cooldown, isDash: a.isDash, shape: a.shape, element: a.element, color: a.color }])),
       armorSets: ARMOR_SETS,
@@ -1382,6 +1383,18 @@ class GameServer {
 
   handleCustomizeSkill(socketId: any, data: any) {
     return this.skills.handleCustomizeSkill(socketId, data);
+  }
+
+  handleSocketSupportGem(socketId: any, data: any) {
+    return this.skills.handleSocketSupportGem(socketId, data);
+  }
+
+  handleUnsocketSupportGem(socketId: any, data: any) {
+    return this.skills.handleUnsocketSupportGem(socketId, data);
+  }
+
+  handleUnlockSkillSocket(socketId: any, data: any) {
+    return this.skills.handleUnlockSkillSocket(socketId, data);
   }
 
   resolvePlayerSkill(player: Player, slot: any, skillId: any) {

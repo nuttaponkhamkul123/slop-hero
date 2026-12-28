@@ -55,34 +55,108 @@ export interface MapData {
   [key: string]: any;
 }
 
-// The starting map is one walled city: a grand plaza at the crossing of two
-// boulevards, a grid of side streets, housing blocks, a market street, a
-// lakeside park in the north-east and a garden in the south-west. Monsters
-// live outside, past the north gate (first field zone).
+// The starting map is a scenic riverside fantasy citadel: a circular Grand
+// Fountain Plaza at the heart, a winding Silverflow Canal curving across the
+// south and east quarters with arched timber bridges, and 4 distinct themed
+// districts (Royal Bank, Grand Bazaar, Ember Forge & Training Yard, Arcane
+// Court & East Portal Sanctum).
 export const CITY = {
   WALL_MIN: 2,
   WALL_MAX: 39,
-  BOULEVARD: [18, 22] as [number, number],          // main roads (x and y), tiles inclusive
-  LANES: [[9, 10], [31, 32]] as [number, number][], // side streets (x and y), tiles inclusive
-  PLAZA: [16, 24] as [number, number],              // polished plaza around the fountain
+  BOULEVARD: [18, 22] as [number, number],          // main north/east approaches
+  LANES: [[9, 10], [31, 32]] as [number, number][],
+  PLAZA: [16, 24] as [number, number],
   NORTH_GATE: { x: 20.5, y: 3.6 }
 };
 
 const inRange = (v: number, [a, b]: [number, number]) => v >= a && v <= b;
-const isRoadTile = (v: number) => inRange(v, CITY.BOULEVARD) || CITY.LANES.some(l => inRange(v, l));
-const inPond = (x: number, y: number) => Math.hypot((x + 0.5 - 30.5) * 0.55, y + 0.5 - 5.8) < 2.6;
-const inGardenPond = (x: number, y: number) => Math.hypot((x + 0.5 - 14.5) * 0.72, (y + 0.5 - 32.5) * 0.85) < 2.0;
-const inGarden = (x: number, y: number) => x >= 3 && x <= 17 && y >= 25 && y <= 38;
-const inForgeYard = (x: number, y: number) => x >= 11 && x <= 16 && y >= 24 && y <= 29;
-const inArcaneYard = (x: number, y: number) => x >= 23 && x <= 29 && y >= 24 && y <= 29;
-const inEmporiumApron = (x: number, y: number) => x >= 24 && x <= 30 && y >= 13 && y <= 17;
-const inGuildYard = (x: number, y: number) => x >= 33 && x <= 38 && y >= 24 && y <= 29;
-const inMarketApron = (x: number, y: number) => ((x >= 11 && x <= 15) || (x >= 25 && x <= 30)) && ((y >= 16 && y <= 17) || (y >= 23 && y <= 24));
-const inPortalSanctuary = (x: number, y: number) => x >= 33 && x <= 38 && y >= 15 && y <= 23;
+
+// Organic winding Silverflow Canal: enters from the West (y~30), curves past
+// the south of the plaza (y~28..30), sweeps north-east along x~30, and opens
+// into the Sapphire Cascade Lake in the NE corner.
+function inCanal(x: number, y: number): boolean {
+  const cx = x + 0.5, cy = y + 0.5;
+  // South-west to south-central winding river arm
+  if (cx >= 3 && cx <= 31.5) {
+    const riverY = 30.2 + Math.sin((cx - 7) * 0.24) * 1.45 - Math.max(0, cx - 22) * 0.14;
+    if (Math.abs(cy - riverY) < 1.38) return true;
+  }
+  // East curving canal arm rising toward NE Cascade Lake
+  if (cy >= 6.5 && cy <= 30.2) {
+    const canalX = 30.6 + Math.sin((cy - 14) * 0.26) * 1.15;
+    if (Math.abs(cx - canalX) < 1.35) return true;
+  }
+  // North-East Sapphire Cascade Lake
+  if (Math.hypot((cx - 32.8) * 0.62, cy - 6.8) < 2.85) return true;
+  // Cozy NW Noble Reflection Pond
+  if (Math.hypot((cx - 6.8) * 0.78, (cy - 7.4) * 0.9) < 2.05) return true;
+  return false;
+}
+
+// 3 wide arched timber bridges crossing the Silverflow Canal
+function inBridge(x: number, y: number): boolean {
+  // South Plaza Bridge (connects plaza to South Gardens)
+  if (x >= 18 && x <= 22 && y >= 27 && y <= 33) return true;
+  // East Citadel Bridge (grand crossing to Dungeon Portal, Rift & Valor Hall)
+  if (x >= 28 && x <= 33 && y >= 18 && y <= 22) return true;
+  // South-West Artisan Bridge (connects Ember Forge to SW Riverside Grove)
+  if (x >= 11 && x <= 14 && y >= 28 && y <= 33) return true;
+  // North-East Market Pier Bridge (connects Bazaar to Lakeside Promenade)
+  if (x >= 28 && x <= 33 && y >= 10 && y <= 12) return true;
+  return false;
+}
+
+// Curved organic citadel avenues & district squares (no boring checkerboard grid!)
+function inCitadelRoad(x: number, y: number): boolean {
+  const cx = x + 0.5, cy = y + 0.5;
+  // North Royal Avenue from Plaza to North City Gate (gracefully curved verges)
+  if (cy >= 3 && cy <= 16.5) {
+    const roadX = 20.5 + Math.sin((cy - 4) * 0.22) * 0.65;
+    if (Math.abs(cx - roadX) <= 2.15) return true;
+  }
+  // South Promenade from Plaza over South Bridge into the Southern Park
+  if (cy >= 24 && cy <= 36.5) {
+    const roadX = 20.3 - Math.sin((cy - 24) * 0.26) * 0.8;
+    if (Math.abs(cx - roadX) <= 1.85) return true;
+  }
+  // West Avenue from Plaza past Training Ring & Forge toward West Orchard
+  if (cx >= 5.5 && cx <= 16.5) {
+    const roadY = 20.2 + Math.sin((cx - 6) * 0.28) * 0.85;
+    if (Math.abs(cy - roadY) <= 1.85) return true;
+  }
+  // East Grand Processional Way from Plaza across East Bridge to Dungeon Portal
+  if (cx >= 24 && cx <= 37.5) {
+    const roadY = 20.3 + Math.sin((cx - 24) * 0.22) * 0.45;
+    if (Math.abs(cy - roadY) <= 2.0) return true;
+  }
+  // Curved NW Promenade linking Royal Bank to North Avenue & West Avenue
+  if (cx >= 10 && cx <= 19.5 && cy >= 11.5 && cy <= 19.5) {
+    const d = Math.hypot(cx - 19.5, cy - 19.5);
+    if (d >= 5.4 && d <= 8.2) return true;
+  }
+  // Curved NE Bazaar Promenade linking Olaf's Emporium & Market Stalls
+  if (cx >= 21.5 && cx <= 29.5 && cy >= 11.5 && cy <= 19.5) {
+    const d = Math.hypot(cx - 20.5, cy - 19.5);
+    if (d >= 5.4 && d <= 8.6) return true;
+  }
+  // East Sanctum Crescent linking Rift Grotto (N), Dungeon Portal (mid), Valor Hall (S)
+  if (cx >= 33 && cx <= 37.5 && cy >= 14 && cy <= 28.5) return true;
+  return false;
+}
+
+const inCircularPlaza = (x: number, y: number) => Math.hypot(x + 0.5 - 20.5, y + 0.5 - 20.5) <= 5.55;
+const inBankTerrace = (x: number, y: number) => x >= 10 && x <= 17 && y >= 11 && y <= 17;
+const inBazaarTerrace = (x: number, y: number) => x >= 23 && x <= 29 && y >= 11 && y <= 18;
+const inForgeYard = (x: number, y: number) => x >= 9 && x <= 16 && y >= 22 && y <= 28;
+const inTrainingRing = (x: number, y: number) => Math.hypot(x + 0.5 - 14.0, y + 0.5 - 21.0) <= 2.35;
+const inArcaneYard = (x: number, y: number) => x >= 22 && x <= 28 && y >= 22 && y <= 28;
+const inGuildYard = (x: number, y: number) => x >= 33 && x <= 38 && y >= 24 && y <= 30;
+const inPortalSanctuary = (x: number, y: number) => x >= 33 && x <= 38 && y >= 13 && y <= 23;
+const inSouthGarden = (x: number, y: number) => x >= 4 && x <= 37 && y >= 32 && y <= 38;
 
 export function generateMap(): MapData {
   const tiles: number[][] = [];
-  const obstacles: MapObstacle[] = []; // { x, y, type, collidable, radius? }
+  const obstacles: MapObstacle[] = [];
 
   for (let y = 0; y < MAP_HEIGHT; y++) {
     tiles[y] = [];
@@ -90,23 +164,31 @@ export function generateMap(): MapData {
       let tile = TILES.GRASS;
       const inside = x > CITY.WALL_MIN && x < CITY.WALL_MAX && y > CITY.WALL_MIN && y < CITY.WALL_MAX;
 
-      if (inside && (isRoadTile(x) || isRoadTile(y))) tile = TILES.COBBLESTONE;
-      if (inside && (inMarketApron(x, y) || inEmporiumApron(x, y) || inGuildYard(x, y))) tile = TILES.COBBLESTONE;
-      if (inRange(x, CITY.PLAZA) && inRange(y, CITY.PLAZA)) tile = TILES.SPAWN_ZONE;
-      // cobblestone walkway linking the Hexagon Royal Treasury doorway (+x at ~16.6, 13.6) to the north boulevard & plaza
-      if (x >= 16 && x <= 17 && y >= 13 && y <= 15) tile = TILES.COBBLESTONE;
-      // Blacksmith & Forge Courtyard soot-stone paving
-      if (inForgeYard(x, y)) tile = TILES.STONE_RUIN;
-      // Arcane Sanctum slate terrace (SE of plaza)
-      if (inArcaneYard(x, y)) tile = TILES.STONE_RUIN;
-      // East Portal Sanctuary monumental stone terrace
-      if (inPortalSanctuary(x, y)) tile = (y >= 18 && y <= 22) ? TILES.SPAWN_ZONE : TILES.STONE_RUIN;
-      // old paving along the garden walks
-      if (inGarden(x, y) && tile === TILES.GRASS && (x === 13 || y === 29)) tile = TILES.STONE_RUIN;
-      // scenic NE Lakeside Park pond & SW Hero's Garden reflection pond with footbridges
-      if (inPond(x, y)) tile = isRoadTile(x) ? TILES.WOOD_BRIDGE : TILES.WATER;
-      if (inGardenPond(x, y)) tile = x === 13 ? TILES.WOOD_BRIDGE : TILES.WATER;
-      // the north boulevard runs out through the gate
+      if (inside) {
+        if (inCitadelRoad(x, y) || inBankTerrace(x, y) || inBazaarTerrace(x, y) || inGuildYard(x, y)) {
+          tile = TILES.COBBLESTONE;
+        }
+        // Specialized district stonework
+        if (inForgeYard(x, y) || inArcaneYard(x, y)) tile = TILES.STONE_RUIN;
+        if (inTrainingRing(x, y)) tile = TILES.DIRT;
+        // Grand Circular Citadel Plaza
+        if (inCircularPlaza(x, y)) tile = TILES.SPAWN_ZONE;
+        // East Portal Sanctuary monumental runic terrace
+        if (inPortalSanctuary(x, y)) {
+          tile = Math.hypot(x + 0.5 - 37.0, y + 0.5 - 20.3) <= 3.15 ? TILES.SPAWN_ZONE : TILES.STONE_RUIN;
+        }
+        // Winding garden stepping-stone trail in the southern grove
+        if (inSouthGarden(x, y) && tile === TILES.GRASS) {
+          const trailY = 35.0 + Math.sin(x * 0.35) * 1.1;
+          if (Math.abs(y + 0.5 - trailY) < 0.72) tile = TILES.STONE_RUIN;
+        }
+        // Winding Silverflow Canal & Cascade Lake with arched cedar bridges
+        if (inCanal(x, y)) {
+          tile = inBridge(x, y) ? TILES.WOOD_BRIDGE : TILES.WATER;
+        }
+      }
+
+      // North Royal Avenue runs out through the North City Gate
       if (y >= 1 && y <= CITY.WALL_MIN && inRange(x, CITY.BOULEVARD)) tile = TILES.COBBLESTONE;
 
       if (x === 0 || x === MAP_WIDTH - 1 || y === 0 || y === MAP_HEIGHT - 1) tile = TILES.CLIFF;
@@ -115,30 +197,24 @@ export function generateMap(): MapData {
   }
 
   const add = (o: MapObstacle) => obstacles.push(o);
-  // (a walk-in house counts by its footprint box, not just its middle)
   const distTo = (o: MapObstacle, x: number, y: number) => o.box
     ? Math.hypot(Math.max(o.box.x0 - x, 0, x - o.box.x1), Math.max(o.box.y0 - y, 0, y - o.box.y1))
     : Math.hypot(o.x - x, o.y - y);
   const near = (x: number, y: number, r: number) => obstacles.some(o => distTo(o, x, y) < r);
-  const walls: number[][] = [];   // walk-in house walls (townHouses.ts), for collision
+  const walls: number[][] = [];
   const WALL_TYPES = new Set(['town_wall', 'gate_tower', 'corner_keep']);
-  const nearProp = (x: number, y: number, r: number) => obstacles.some(o => !WALL_TYPES.has(o.type) && distTo(o, x, y) < r);
 
-  // ---- Grand Central Fountain Plaza: open & bustling around the fountain ----
+  // ---- Grand Circular Crystal Fountain Plaza ----
   add({ id: 'fountain_center', x: 20, y: 20, type: 'fountain', collidable: false });
-  [[16.4, 16.4], [24.6, 16.4], [16.4, 24.6], [24.6, 24.6]].forEach(([x, y], i) => add({ id: `torch_${i + 1}`, x, y, type: 'torch', collidable: false }));
-  add({ id: 'plaza_signpost', x: 23.8, y: 17.1, type: 'signpost', label: 'East → Dungeon & Rift  |  North → Outskirts', collidable: true, radius: 0.4 });
-  add({ id: 'plaza_bench_ne', x: 23.8, y: 18.4, type: 'bench', collidable: true, radius: 0.4 });
-  add({ id: 'plaza_bench_nw', x: 16.8, y: 18.2, type: 'bench', collidable: true, radius: 0.4 });
-  add({ id: 'plaza_bench_se', x: 23.8, y: 21.8, type: 'bench', collidable: true, radius: 0.4 });
-  add({ id: 'plaza_bench_sw', x: 16.8, y: 21.8, type: 'bench', collidable: true, radius: 0.4 });
-  // royal banners framing the 4 boulevard entrances to the plaza
-  [[17.4, 15.6], [23.6, 15.6], [17.4, 25.3], [23.6, 25.3]].forEach(([x, y], i) =>
-    add({ id: `plaza_banner_${i}`, x, y, type: 'town_banner', variant: 0, collidable: true, radius: 0.3 })
+  [[16.6, 16.6], [24.4, 16.6], [16.6, 24.4], [24.4, 24.4]].forEach(([x, y], i) =>
+    add({ id: `torch_${i + 1}`, x, y, type: 'torch', collidable: false })
   );
-  // manicured hedges framing the outer plaza corners (flower beds removed from spawn plaza)
-  [[16.4, 15.2, 1], [24.4, 15.4, 2]].forEach(([x, y, v], i) =>
-    add({ id: `plaza_hedge_${i}`, x, y, type: 'hedge', variant: v, collidable: true, radius: 0.4 })
+  add({ id: 'plaza_signpost', x: 23.6, y: 17.5, type: 'signpost', label: 'East → Dungeon & Rift  |  North → Outskirts', collidable: true, radius: 0.4 });
+  add({ id: 'plaza_bench_ne', x: 24.1, y: 18.7, type: 'bench', collidable: true, radius: 0.4 });
+  add({ id: 'plaza_bench_nw', x: 16.9, y: 18.4, type: 'bench', collidable: true, radius: 0.4 });
+  add({ id: 'plaza_bench_se', x: 23.4, y: 21.0, type: 'bench', collidable: true, radius: 0.4 });
+  [[17.6, 15.2], [23.4, 15.2], [17.6, 25.4], [23.4, 25.4]].forEach(([x, y], i) =>
+    add({ id: `plaza_banner_${i}`, x, y, type: 'town_banner', variant: 0, collidable: true, radius: 0.3 })
   );
 
   // ---- Helper for walk-in themed shop buildings (townHouses.ts) ----
@@ -155,8 +231,8 @@ export function generateMap(): MapData {
     return door;
   };
 
-  // ---- NW: Royal Bank (classic rectangular walk-in personal storage bank) ----
-  const TREASURY_POS = { x: 14.5, y: 13.4 };
+  // ---- NW Quarter: Royal Bank & Noble Courtyard ----
+  const TREASURY_POS = { x: 13.6, y: 13.0 };
   const bankDoor = HOUSES.treasuryDoor(TREASURY_POS.x, TREASURY_POS.y);
   add({
     id: 'town_treasury',
@@ -172,89 +248,86 @@ export function generateMap(): MapData {
   });
   for (const s of HOUSES.treasuryWalls(TREASURY_POS.x, TREASURY_POS.y)) walls.push(s);
   add({ id: 'npc_treasurer', x: TREASURY_POS.x, y: TREASURY_POS.y - 0.5, type: 'treasurer', name: 'Aldric the Treasurer', buildingId: 'town_treasury', door: bankDoor, collidable: true, radius: 0.65 });
+  add({ id: 'bank_lantern_w', x: 11.4, y: 15.6, type: 'hanging_lantern', variant: 0, collidable: true, radius: 0.25 });
+  add({ id: 'bank_banner_e', x: 16.4, y: 15.2, type: 'town_banner', variant: 0, collidable: true, radius: 0.3 });
 
-  // ---- NE: Olaf's Trading Emporium (General Shop building) ----
-  const GENERAL_POS = { x: 26.4, y: 14.2 };
+  // ---- NE Quarter: Olaf's Grand Bazaar & Waterfront Terrace ----
+  const GENERAL_POS = { x: 25.8, y: 13.2 };
   const generalDoor = addShopBuilding('building_general', 'shop_general', "Olaf's Trading Emporium", GENERAL_POS.x, GENERAL_POS.y);
   add({ id: 'npc_merchant', x: GENERAL_POS.x + 0.1, y: GENERAL_POS.y - 0.45, type: 'merchant', name: 'Olaf the Trader', buildingId: 'building_general', door: generalDoor, collidable: true, radius: 0.65 });
-  add({ id: 'emporium_lantern', x: 24.4, y: 16.3, type: 'hanging_lantern', variant: 0, collidable: true, radius: 0.25 });
-  add({ id: 'emporium_crates', x: 27.6, y: 16.2, type: 'crates', variant: 0, collidable: true, radius: 0.45 });
-  add({ id: 'emporium_barrels', x: 28.6, y: 16.2, type: 'barrel_stack', variant: 0, collidable: true, radius: 0.45 });
-  add({ id: 'emporium_banner', x: 27.4, y: 17.0, type: 'town_banner', variant: 1, collidable: true, radius: 0.3 });
+  add({ id: 'emporium_lantern', x: 23.8, y: 15.3, type: 'hanging_lantern', variant: 0, collidable: true, radius: 0.25 });
+  add({ id: 'emporium_crates', x: 27.6, y: 15.2, type: 'crates', variant: 0, collidable: true, radius: 0.45 });
+  add({ id: 'emporium_barrels', x: 28.4, y: 15.4, type: 'barrel_stack', variant: 0, collidable: true, radius: 0.45 });
+  add({ id: 'emporium_banner', x: 27.4, y: 16.6, type: 'town_banner', variant: 1, collidable: true, radius: 0.3 });
 
-  // ---- SW: Brom's Ironworks (Master Forge Hall) ----
-  const SMITHY_POS = { x: 14.0, y: 25.0 };
+  // ---- SW Quarter: Brom's Ember Forge & Sunlit Training Arena ----
+  const SMITHY_POS = { x: 12.6, y: 24.4 };
   const smithyDoor = addShopBuilding('building_smithy', 'shop_smithy', "Brom's Ironworks", SMITHY_POS.x, SMITHY_POS.y);
   add({ id: 'npc_blacksmith', x: SMITHY_POS.x + 0.1, y: SMITHY_POS.y - 0.5, type: 'blacksmith', name: 'Brom the Master Smith', buildingId: 'building_smithy', door: smithyDoor, collidable: true, radius: 0.65 });
-  // Blacksmith & Forge Courtyard (wide open front approach to Brom's doorway at ~13.47, 26.46)
-  add({ id: 'forge_hearth_main', x: 11.4, y: 28.0, type: 'forge_hearth', collidable: true, radius: 0.6 });
-  add({ id: 'forge_weapon_rack_0', x: 16.1, y: 27.6, type: 'weapon_rack', variant: 0, collidable: true, radius: 0.45 });
-  add({ id: 'forge_coal_0', x: 11.3, y: 29.0, type: 'coal_pile', variant: 0, collidable: true, radius: 0.45 });
-  add({ id: 'forge_coal_1', x: 15.3, y: 28.8, type: 'coal_pile', variant: 1, collidable: true, radius: 0.45 });
-  add({ id: 'forge_barrels', x: 11.3, y: 26.5, type: 'barrel_stack', variant: 0, collidable: true, radius: 0.45 });
-  add({ id: 'forge_banner', x: 16.9, y: 27.2, type: 'town_banner', variant: 2, collidable: true, radius: 0.3 });
+  // Open front approach to Brom's doorway & training yard
+  add({ id: 'forge_hearth_main', x: 9.8, y: 26.8, type: 'forge_hearth', collidable: true, radius: 0.6 });
+  add({ id: 'forge_weapon_rack_0', x: 15.6, y: 26.2, type: 'weapon_rack', variant: 0, collidable: true, radius: 0.45 });
+  add({ id: 'forge_coal_0', x: 9.6, y: 27.9, type: 'coal_pile', variant: 0, collidable: true, radius: 0.45 });
+  add({ id: 'forge_barrels', x: 10.0, y: 24.8, type: 'barrel_stack', variant: 0, collidable: true, radius: 0.45 });
+  add({ id: 'forge_banner', x: 15.8, y: 23.8, type: 'town_banner', variant: 2, collidable: true, radius: 0.3 });
 
-  // ---- SE: Valka's Arcane Sanctum (Rune Forge Tower) ----
-  const ENCHANT_POS = { x: 26.2, y: 25.2 };
+  // ---- SE Quarter: Valka's Arcane Sanctum (rotated 180° to open directly onto the Grand Plaza!) ----
+  const ENCHANT_POS = { x: 25.0, y: 24.8 };
   const enchantDoor = addShopBuilding('building_enchanter', 'shop_enchanter', "Valka's Arcane Sanctum", ENCHANT_POS.x, ENCHANT_POS.y);
-  add({ id: 'npc_enchanter', x: ENCHANT_POS.x + 0.05, y: ENCHANT_POS.y - 0.45, type: 'enchanter', name: 'Valka the Enchanter', buildingId: 'building_enchanter', door: enchantDoor, collidable: true, radius: 0.65 });
-  add({ id: 'enchanter_banner', x: 23.8, y: 26.3, type: 'town_banner', variant: 3, collidable: true, radius: 0.3 });
-  add({ id: 'enchanter_obelisk_w', x: 24.1, y: 27.3, type: 'rune_obelisk', variant: 1, collidable: true, radius: 0.45 });
-  add({ id: 'enchanter_obelisk_e', x: 27.5, y: 27.3, type: 'rune_obelisk', variant: 1, collidable: true, radius: 0.45 });
-  add({ id: 'enchanter_brazier_w', x: 24.3, y: 28.5, type: 'brazier', collidable: true, radius: 0.4 });
-  add({ id: 'enchanter_brazier_e', x: 27.3, y: 28.5, type: 'brazier', collidable: true, radius: 0.4 });
+  add({ id: 'npc_enchanter', x: ENCHANT_POS.x + 0.05, y: ENCHANT_POS.y + 0.35, type: 'enchanter', name: 'Valka the Enchanter', buildingId: 'building_enchanter', door: enchantDoor, collidable: true, radius: 0.65 });
+  // Obelisks & braziers neatly flanking the dry stone yard, well clear of the wide north plaza doorway
+  add({ id: 'enchanter_banner', x: 22.2, y: 23.8, type: 'town_banner', variant: 3, collidable: true, radius: 0.3 });
+  add({ id: 'enchanter_obelisk_w', x: 22.4, y: 22.6, type: 'rune_obelisk', variant: 1, collidable: true, radius: 0.45 });
+  add({ id: 'enchanter_obelisk_e', x: 27.9, y: 22.9, type: 'rune_obelisk', variant: 1, collidable: true, radius: 0.45 });
+  add({ id: 'enchanter_brazier_w', x: 22.4, y: 25.4, type: 'brazier', collidable: true, radius: 0.4 });
+  add({ id: 'enchanter_brazier_e', x: 27.6, y: 25.2, type: 'brazier', collidable: true, radius: 0.4 });
 
-  // ---- East Road: Jerry's Valor Hall (Attribute Guild, right along the road to Dungeon & Rift) ----
-  const ATTR_POS = { x: 35.6, y: 26.0 };
+  // ---- East Citadel Bank (across East Bridge): Jerry's Valor Hall ----
+  const ATTR_POS = { x: 35.6, y: 26.2 };
   const attrDoor = addShopBuilding('building_attributes', 'shop_attributes', "Jerry's Valor Hall", ATTR_POS.x, ATTR_POS.y);
   add({ id: 'npc_jerry', x: ATTR_POS.x + 0.1, y: ATTR_POS.y - 0.45, type: 'attribute_smith', name: 'Jerry the Attribute Smith', buildingId: 'building_attributes', door: attrDoor, collidable: true, radius: 0.65 });
-  add({ id: 'guild_weapon_rack_w', x: 33.6, y: 28.2, type: 'weapon_rack', variant: 1, collidable: true, radius: 0.45 });
-  add({ id: 'guild_weapon_rack_e', x: 36.9, y: 28.2, type: 'weapon_rack', variant: 0, collidable: true, radius: 0.45 });
-  add({ id: 'guild_banner_w', x: 33.6, y: 29.3, type: 'town_banner', variant: 0, collidable: true, radius: 0.3 });
-  add({ id: 'guild_banner_e', x: 36.9, y: 29.3, type: 'town_banner', variant: 0, collidable: true, radius: 0.3 });
+  add({ id: 'guild_weapon_rack_w', x: 33.8, y: 28.4, type: 'weapon_rack', variant: 1, collidable: true, radius: 0.45 });
+  add({ id: 'guild_weapon_rack_e', x: 37.0, y: 28.4, type: 'weapon_rack', variant: 0, collidable: true, radius: 0.45 });
+  add({ id: 'guild_banner_w', x: 33.8, y: 29.4, type: 'town_banner', variant: 0, collidable: true, radius: 0.3 });
+  add({ id: 'guild_banner_e', x: 37.0, y: 29.4, type: 'town_banner', variant: 0, collidable: true, radius: 0.3 });
   add({ id: 'guild_brazier', x: 37.6, y: 28.4, type: 'brazier', collidable: true, radius: 0.4 });
-  add({ id: 'guild_crates', x: 33.4, y: 26.8, type: 'crates', variant: 1, collidable: true, radius: 0.45 });
 
-  // ---- Portal Sanctuary / Gateways: Dungeon Portal, Eternal Rift Cave & North City Gate ----
-  add({ id: 'portal_dungeon', x: 37.2, y: 20.5, type: 'portal', facing: 'W', name: 'Abyssal Dungeon Portal', collidable: false, radius: 1.2 });
-  // Abyssal Dungeon Sanctuary obelisks, braziers & banners framing the east boulevard approach
-  add({ id: 'dungeon_obelisk_n', x: 36.0, y: 18.3, type: 'rune_obelisk', variant: 0, collidable: true, radius: 0.45 });
-  add({ id: 'dungeon_obelisk_s', x: 36.0, y: 22.7, type: 'rune_obelisk', variant: 0, collidable: true, radius: 0.45 });
-  add({ id: 'dungeon_brazier_n', x: 34.8, y: 18.7, type: 'brazier', collidable: true, radius: 0.4 });
-  add({ id: 'dungeon_brazier_s', x: 34.8, y: 22.3, type: 'brazier', collidable: true, radius: 0.4 });
-  add({ id: 'dungeon_banner_n', x: 33.2, y: 18.9, type: 'town_banner', variant: 0, collidable: true, radius: 0.3 });
-  add({ id: 'dungeon_banner_s', x: 33.2, y: 22.1, type: 'town_banner', variant: 0, collidable: true, radius: 0.3 });
+  // ---- East Portal Sanctum: Abyssal Dungeon Portal & James's Eternal Rift Grotto ----
+  add({ id: 'portal_dungeon', x: 37.0, y: 20.3, type: 'portal', facing: 'W', name: 'Abyssal Dungeon Portal', collidable: false, radius: 1.2 });
+  add({ id: 'dungeon_obelisk_n', x: 35.8, y: 18.2, type: 'rune_obelisk', variant: 0, collidable: true, radius: 0.45 });
+  add({ id: 'dungeon_obelisk_s', x: 35.8, y: 22.4, type: 'rune_obelisk', variant: 0, collidable: true, radius: 0.45 });
+  add({ id: 'dungeon_brazier_n', x: 34.4, y: 18.6, type: 'brazier', collidable: true, radius: 0.4 });
+  add({ id: 'dungeon_brazier_s', x: 34.4, y: 22.0, type: 'brazier', collidable: true, radius: 0.4 });
+  add({ id: 'dungeon_banner_n', x: 33.0, y: 18.7, type: 'town_banner', variant: 0, collidable: true, radius: 0.3 });
+  add({ id: 'dungeon_banner_s', x: 33.0, y: 21.9, type: 'town_banner', variant: 0, collidable: true, radius: 0.3 });
 
-  // ---- the Eternal Rift: a cave mouth in a pile of boulders in the east block
-  // (north of the east boulevard, past the side lane), kept by James ----
-  const RIFT_CAVE = { x: 35.8, y: 16.0 };   // the cave floor at its mouth
+  // Eternal Rift Grotto (north side of East Sanctum)
+  const RIFT_CAVE = { x: 35.8, y: 15.2 };
   add({ id: 'portal_rift', x: RIFT_CAVE.x, y: RIFT_CAVE.y, type: 'portal', style: 'cave', name: 'Eternal Rift', label: '🌌 Eternal Rift', color: '#c084fc', collidable: false, radius: 1.2 });
-  // the rock mound behind the mouth blocks like a wall (the portal sprite draws it)
   add({ id: 'rift_cave_rock', x: RIFT_CAVE.x, y: RIFT_CAVE.y - 1.6, type: 'collider', collidable: true, radius: 1.3 });
   add({ id: 'rift_cave_rock_w', x: RIFT_CAVE.x - 1.15, y: RIFT_CAVE.y - 0.45, type: 'collider', collidable: true, radius: 0.6 });
   add({ id: 'rift_cave_rock_e', x: RIFT_CAVE.x + 1.15, y: RIFT_CAVE.y - 0.5, type: 'collider', collidable: true, radius: 0.6 });
-  add({ id: 'npc_james', x: RIFT_CAVE.x - 2.0, y: RIFT_CAVE.y + 1.0, type: 'gatekeeper', name: 'James the Gatekeeper', collidable: true, radius: 0.7 });
-  // arcane obelisks & braziers framing the Eternal Rift sanctuary
-  add({ id: 'rift_obelisk_w', x: 34.1, y: 14.3, type: 'rune_obelisk', variant: 1, collidable: true, radius: 0.45 });
-  add({ id: 'rift_obelisk_e', x: 37.6, y: 14.3, type: 'rune_obelisk', variant: 1, collidable: true, radius: 0.45 });
-  add({ id: 'rift_brazier_e', x: 37.0, y: 16.6, type: 'brazier', collidable: true, radius: 0.4 });
-  // boulders piled around the cave
-  [[33.4, 13.0, 0], [35.0, 11.9, 1], [36.9, 11.8, 2], [38.4, 13.2, 0], [38.5, 15.5, 1], [33.3, 15.2, 2], [38.1, 17.1, 0]]
+  add({ id: 'npc_james', x: RIFT_CAVE.x - 1.9, y: RIFT_CAVE.y + 1.1, type: 'gatekeeper', name: 'James the Gatekeeper', collidable: true, radius: 0.7 });
+  add({ id: 'rift_obelisk_w', x: 34.0, y: 13.6, type: 'rune_obelisk', variant: 1, collidable: true, radius: 0.45 });
+  add({ id: 'rift_obelisk_e', x: 37.6, y: 13.6, type: 'rune_obelisk', variant: 1, collidable: true, radius: 0.45 });
+  add({ id: 'rift_brazier_e', x: 37.2, y: 16.0, type: 'brazier', collidable: true, radius: 0.4 });
+  [[33.5, 12.2, 0], [35.2, 11.4, 1], [37.0, 11.6, 2], [38.3, 12.8, 0], [38.4, 14.8, 1], [38.1, 16.4, 0]]
     .forEach(([x, y, v], i) => add({ id: `rift_boulder_${i}`, x, y, type: 'boulder', variant: v, collidable: true, radius: 0.55 }));
+
+  // North City Gate → Field Zones
   add({
     id: 'portal_outskirts', x: CITY.NORTH_GATE.x, y: CITY.NORTH_GATE.y, type: 'field_portal',
     target: 'meadow', arrive: 'south', label: 'City Gate → Greenmeadow Outskirts [Lv. 1+]', color: '#86efac',
     collidable: false, radius: 1.2
   });
-  // North Gate Sanctuary obelisks, braziers & banners
-  add({ id: 'north_gate_obelisk_w', x: 17.4, y: 4.5, type: 'rune_obelisk', variant: 2, collidable: true, radius: 0.45 });
-  add({ id: 'north_gate_obelisk_e', x: 23.6, y: 4.5, type: 'rune_obelisk', variant: 2, collidable: true, radius: 0.45 });
-  add({ id: 'north_gate_brazier_w', x: 17.5, y: 6.1, type: 'brazier', collidable: true, radius: 0.4 });
-  add({ id: 'north_gate_brazier_e', x: 23.5, y: 6.1, type: 'brazier', collidable: true, radius: 0.4 });
-  add({ id: 'north_gate_banner_w', x: 17.5, y: 7.7, type: 'town_banner', variant: 0, collidable: true, radius: 0.3 });
-  add({ id: 'north_gate_banner_e', x: 23.5, y: 7.7, type: 'town_banner', variant: 0, collidable: true, radius: 0.3 });
+  add({ id: 'north_gate_obelisk_w', x: 17.5, y: 4.5, type: 'rune_obelisk', variant: 2, collidable: true, radius: 0.45 });
+  add({ id: 'north_gate_obelisk_e', x: 23.5, y: 4.5, type: 'rune_obelisk', variant: 2, collidable: true, radius: 0.45 });
+  add({ id: 'north_gate_brazier_w', x: 17.6, y: 6.2, type: 'brazier', collidable: true, radius: 0.4 });
+  add({ id: 'north_gate_brazier_e', x: 23.4, y: 6.2, type: 'brazier', collidable: true, radius: 0.4 });
+  add({ id: 'north_gate_banner_w', x: 17.7, y: 8.0, type: 'town_banner', variant: 0, collidable: true, radius: 0.3 });
+  add({ id: 'north_gate_banner_e', x: 23.3, y: 8.0, type: 'town_banner', variant: 0, collidable: true, radius: 0.3 });
 
-  // ---- city wall around the whole map, gate on the north boulevard ----
+  // ---- City Curtain Walls, Gate Towers & Corner Keeps ----
   const { WALL_MIN, WALL_MAX } = CITY;
   const isGateTower = (v: number) => v === CITY.BOULEVARD[0] - 1 || v === CITY.BOULEVARD[1] + 1;
   for (let v = WALL_MIN + 1; v < WALL_MAX; v++) {
@@ -276,107 +349,106 @@ export function generateMap(): MapData {
     add({ id: `corner_keep_${cx}_${cy}`, x: cx, y: cy, type: 'corner_keep', collidable: true, radius: 0.9 });
   });
 
-  // ---- Lively Open-Air Market Promenade (framing the plaza, clear of all shop doors) ----
-  const PROMENADE_STALLS: [number, number, number][] = [
-    [11.4, 16.9, 0],
-    [11.4, 23.9, 2],
-    [29.4, 16.9, 1],
-    [29.4, 24.1, 3]
+  // ---- Lively Waterfront Market Stalls (framing the Bazaar & Plaza Promenade, clear of Valka's north doorway) ----
+  const BAZAAR_STALLS: [number, number, number][] = [
+    [28.0, 17.2, 1],
+    [22.8, 12.2, 0],
+    [10.2, 17.6, 2]
   ];
-  PROMENADE_STALLS.forEach(([x, y, v], i) => {
+  BAZAAR_STALLS.forEach(([x, y, v], i) => {
     add({ id: `stall_${i}`, x, y, type: 'market_stall', variant: v, collidable: true, radius: 0.8 });
   });
-  [[12.9, 16.5], [29.4, 15.6], [30.5, 24.3], [10.6, 16.5]].forEach(([x, y], i) =>
+  [[27.2, 16.0], [11.0, 17.0], [10.4, 16.2]].forEach(([x, y], i) =>
     add({ id: `crates_${i}`, x, y, type: 'crates', variant: i % 2, collidable: true, radius: 0.45 })
   );
-  [[12.9, 17.5, 0], [28.0, 17.5, 1], [28.1, 23.4, 0]].forEach(([x, y, v], i) =>
+  [[15.8, 16.8, 0], [27.0, 17.8, 1], [16.8, 25.0, 1]].forEach(([x, y, v], i) =>
     add({ id: `market_lantern_${i}`, x, y, type: 'hanging_lantern', variant: v, collidable: true, radius: 0.25 })
   );
-  [[15.5, 16.9, 0], [30.6, 16.9, 1]].forEach(([x, y, v], i) =>
+  [[28.6, 17.8, 0], [11.2, 18.2, 1]].forEach(([x, y, v], i) =>
     add({ id: `market_barrels_${i}`, x, y, type: 'barrel_stack', variant: v, collidable: true, radius: 0.45 })
   );
-  add({ id: 'market_banner_w', x: 10.6, y: 17.3, type: 'town_banner', variant: 1, collidable: true, radius: 0.3 });
-  add({ id: 'market_banner_e', x: 30.4, y: 23.4, type: 'town_banner', variant: 1, collidable: true, radius: 0.3 });
-  add({ id: 'market_signpost', x: 15.2, y: 17.7, type: 'signpost', label: 'Market Quarter — Emporium, Forge & Guild', collidable: true, radius: 0.35 });
+  add({ id: 'market_signpost', x: 16.2, y: 17.8, type: 'signpost', label: 'West → Training Yard & Forge  |  NE → Bazaar', collidable: true, radius: 0.35 });
 
-  // ---- residential blocks: one walk-in house per block, at the heroes' scale ----
-  // (townHouses.ts: the build, its rooms and its walls; the walls go in `walls` for collision)
-  const spans = [[3, 8], [11, 17], [23, 30], [33, 38]]; // tiles between roads, each axis
-  let houseN = 0;
-  for (const [bx0, bx1] of spans) {
-    for (const [by0, by1] of spans) {
-      const x = (bx0 + bx1 + 1) / 2, y = (by0 + by1 + 1) / 2;
-      const tx = Math.floor(x), ty = Math.floor(y);
-      if (tiles[ty][tx] !== TILES.GRASS || inGarden(tx, ty)) continue;
-      if (inRange(tx, [14, 26] as [number, number]) && inRange(ty, [14, 26] as [number, number])) continue; // plaza, booths & portal
-      if (Math.hypot(x - 30.5, (y - 5.8) * 1.6) < 8.5) continue;    // lakeside park
-      if (x > 32.5 && y > 10.5 && y < 24) continue;                  // the Eternal Rift cave & Dungeon Sanctuary
-      // a build that fits the block, and nothing already standing on its footprint
-      const build = houseN % HOUSES.HOUSE_BUILDS;
-      const ext = HOUSES.houseExtent(build);
-      if (x + ext.x0 < bx0 + 0.2 || x + ext.x1 > bx1 + 0.8 || y + ext.y0 < by0 + 0.2 || y + ext.y1 > by1 + 0.8) continue;
-      if (obstacles.some(o => !WALL_TYPES.has(o.type) && distTo(o, x, y) < 2.8)) continue;
-      add({ id: `house_${houseN}`, x, y, type: 'house', variant: houseN % 3, build, collidable: false, radius: 1.3,
-        // walk-in: the rooms (for the client's cut-away) and the footprint (to keep props off it)
-        rooms: HOUSES.houseRooms(x, y, build), box: { x0: x + ext.x0, y0: y + ext.y0, x1: x + ext.x1, y1: y + ext.y1 } });
-      for (const s of HOUSES.houseWalls(x, y, build)) walls.push(s);
-      houseN++;
+  // ---- Asymmetric Cozy Residential Cottages nestled in scenic quarters ----
+  const COTTAGE_SPOTS: [number, number, number][] = [
+    [6.6, 14.2, 0],   // West Noble Cottage
+    [6.2, 23.8, 1],   // Forge Quarter Cottage
+    [13.4, 6.2, 2],   // North-West Orchard Villa
+    [25.6, 6.2, 0],   // Lakeside Cottage
+    [26.2, 35.6, 1],  // South Riverside Villa
+    [34.8, 35.2, 2]   // South-East Watchman's House
+  ];
+  COTTAGE_SPOTS.forEach(([x, y, build], idx) => {
+    const ext = HOUSES.houseExtent(build);
+    if (obstacles.some(o => !WALL_TYPES.has(o.type) && distTo(o, x, y) < 2.6)) return;
+    add({
+      id: `house_${idx}`, x, y, type: 'house', variant: idx % 3, build, collidable: false, radius: 1.3,
+      rooms: HOUSES.houseRooms(x, y, build),
+      box: { x0: x + ext.x0, y0: y + ext.y0, x1: x + ext.x1, y1: y + ext.y1 }
+    });
+    for (const s of HOUSES.houseWalls(x, y, build)) walls.push(s);
+  });
+
+  // ---- Warm Lantern Posts along the Bridges & Avenues ----
+  const LANTERN_SPOTS: [number, number][] = [
+    [17.8, 10.5], [23.2, 10.5],
+    [17.8, 27.0], [22.8, 27.0],
+    [17.8, 32.8], [22.8, 32.8],
+    [28.5, 18.2], [28.5, 22.3],
+    [32.6, 18.2], [32.6, 22.3],
+    [11.4, 27.4], [14.2, 32.6],
+    [28.2, 10.2], [32.2, 12.2]
+  ];
+  LANTERN_SPOTS.forEach(([x, y], i) => {
+    if (!near(x, y, 1.3)) {
+      add({ id: `lamp_${i}`, x, y, type: 'lamp_post', collidable: true, radius: 0.2 });
     }
-  }
+  });
 
-  // ---- street lamps along the boulevards ----
-  const lampEdges = [CITY.BOULEVARD[0] - 0.4, CITY.BOULEVARD[1] + 1.4];
-  for (let v = 4.5; v <= 37.5; v += 4) {
-    for (const edge of lampEdges) {
-      for (const [x, y] of [[edge, v], [v, edge]]) {
-        if (inRange(Math.floor(x), CITY.PLAZA) && inRange(Math.floor(y), CITY.PLAZA)) continue;
-        if (isRoadTile(Math.floor(x)) && isRoadTile(Math.floor(y))) continue;
-        if (near(x, y, 1.6)) continue;
-        add({ id: `lamp_${x}_${y}`, x, y, type: 'lamp_post', collidable: true, radius: 0.2 });
-      }
-    }
-  }
-
-  // ---- north-east: lakeside park with flowering blossom trees, benches & manicured hedges ----
-  add({ id: 'park_bench_0', x: 26.4, y: 8.6, type: 'bench', collidable: true, radius: 0.4 });
-  add({ id: 'park_bench_1', x: 35.4, y: 8.6, type: 'bench', collidable: true, radius: 0.4 });
-  [[24.5, 4.2, 'blossom_tree', 0], [37.3, 4.2, 'oak_tree', 0], [37.4, 7.8, 'blossom_tree', 1],
-   [24.2, 7.8, 'oak_tree', 1], [27.5, 3.4, 'blossom_tree', 2], [34.5, 3.4, 'blossom_tree', 0]]
+  // ---- North-East Sapphire Cascade Park ----
+  add({ id: 'park_bench_0', x: 27.2, y: 8.2, type: 'bench', collidable: true, radius: 0.4 });
+  add({ id: 'park_bench_1', x: 36.2, y: 9.2, type: 'bench', collidable: true, radius: 0.4 });
+  [[29.6, 4.0, 'blossom_tree', 0], [37.4, 4.2, 'oak_tree', 0], [37.6, 7.6, 'blossom_tree', 1],
+   [28.2, 4.6, 'oak_tree', 1], [33.8, 3.6, 'blossom_tree', 2], [36.8, 10.2, 'blossom_tree', 0]]
     .forEach(([x, y, type, v]) => add({ id: `tree_${x}_${y}`, x: x as number, y: y as number, type: type as string, variant: v as number, collidable: true, radius: 0.3 }));
-  [[25.2, 8.6, 1], [28.0, 8.6, 2], [34.0, 8.6, 1], [36.6, 8.6, 0]].forEach(([x, y, v], i) =>
-    add({ id: `park_hedge_${i}`, x, y, type: 'hedge', variant: v, collidable: true, radius: 0.4 })
-  );
 
-  // ---- south-west: Hero's Garden, reflection pond with footbridge, blossom trees & hedges ----
-  [[4.2, 25.6], [7.8, 25.6], [4.2, 29.6], [7.8, 29.6], [4.6, 35.5], [7.4, 35.5]].forEach(([px, py], idx) => {
+  // ---- North-West Pond Orchard ----
+  add({ id: 'nw_bench_0', x: 9.2, y: 8.6, type: 'bench', collidable: true, radius: 0.4 });
+  [[4.2, 4.4, 'blossom_tree', 1], [9.6, 4.2, 'oak_tree', 0], [4.4, 10.2, 'blossom_tree', 2]]
+    .forEach(([x, y, type, v]) => add({ id: `tree_nw_${x}_${y}`, x: x as number, y: y as number, type: type as string, variant: v as number, collidable: true, radius: 0.3 }));
+
+  // ---- South Riverside Gardens & Hero's Memorial ----
+  [[5.2, 33.4], [8.8, 33.4], [5.2, 36.8], [8.8, 36.8]].forEach(([px, py], idx) => {
     add({ id: `pillar_${idx}`, x: px, y: py, type: 'stone_pillar', collidable: true, radius: 0.45 });
   });
-  add({ id: 'garden_well', x: 6, y: 27.6, type: 'well', collidable: true, radius: 0.7 });
-  [[3.6, 37.6, 'pine_tree', 0], [8.4, 37.4, 'blossom_tree', 0], [16.6, 37.5, 'blossom_tree', 1],
-   [11.6, 35.2, 'blossom_tree', 0], [16.5, 30.0, 'blossom_tree', 2], [4.0, 32.8, 'pine_tree', 1]]
-    .forEach(([x, y, type, v]) => add({ id: `tree_${x}_${y}`, x: x as number, y: y as number, type: type as string, variant: v as number, collidable: true, radius: 0.3 }));
-  [[6, 33.8], [14.6, 29.6], [15, 35.6]].forEach(([x, y], i) => add({ id: `garden_bench_${i}`, x, y, type: 'bench', collidable: true, radius: 0.4 }));
-  [[11.8, 29.6], [16.4, 28.6], [6, 37.6], [12, 37.6], [11.6, 32.5]].forEach(([x, y], i) => add({ id: `garden_flowers_${i}`, x, y, type: 'flower_bed', variant: (i + 1) % 3, collidable: true, radius: 0.45 }));
-  [[4.8, 27.6, 0], [7.2, 27.6, 0], [11.8, 30.8, 1], [16.8, 34.4, 2]].forEach(([x, y, v], i) =>
+  add({ id: 'garden_well', x: 7.0, y: 35.1, type: 'well', collidable: true, radius: 0.7 });
+  [[3.8, 37.6, 'pine_tree', 0], [10.4, 37.4, 'blossom_tree', 0], [16.6, 37.2, 'blossom_tree', 1],
+   [23.6, 37.4, 'blossom_tree', 2], [30.2, 37.2, 'oak_tree', 0], [37.4, 32.4, 'blossom_tree', 1],
+   [4.2, 32.2, 'pine_tree', 1], [15.4, 33.2, 'blossom_tree', 0]]
+    .forEach(([x, y, type, v]) => add({ id: `tree_s_${x}_${y}`, x: x as number, y: y as number, type: type as string, variant: v as number, collidable: true, radius: 0.3 }));
+  [[16.8, 34.4], [23.4, 34.2], [30.6, 34.2]].forEach(([x, y], i) => add({ id: `garden_bench_${i}`, x, y, type: 'bench', collidable: true, radius: 0.4 }));
+  [[12.2, 36.6], [16.4, 36.4], [24.2, 33.4], [30.4, 33.4], [7.0, 37.6]].forEach(([x, y], i) =>
+    add({ id: `garden_flowers_${i}`, x, y, type: 'flower_bed', variant: (i + 1) % 3, collidable: true, radius: 0.45 })
+  );
+  [[5.6, 35.1, 0], [8.4, 35.1, 0], [17.2, 33.4, 1], [23.2, 33.4, 2]].forEach(([x, y, v], i) =>
     add({ id: `garden_hedge_${i}`, x, y, type: 'hedge', variant: v, collidable: true, radius: 0.4 })
   );
 
-  // ---- yard trees (including flowering trees), crates and flowers in leftover grass ----
+  // ---- Organic trees & flowers in remaining open meadow pockets ----
   const pseudoRandom = (seed: number) => {
     const x = Math.sin(seed) * 10000;
     return x - Math.floor(x);
   };
-  let seed = 42;
-  for (let i = 0; i < 160; i++) {
+  let seed = 108;
+  for (let i = 0; i < 120; i++) {
     const tx = 3 + Math.floor(pseudoRandom(seed++) * 36);
     const ty = 3 + Math.floor(pseudoRandom(seed++) * 36);
     if (tiles[ty][tx] !== TILES.GRASS) continue;
     const x = tx + 0.5, y = ty + 0.5;
-    if (near(x, y, 1.9)) continue;
+    if (near(x, y, 2.1)) continue;
     const roll = pseudoRandom(seed++);
-    if (roll < 0.22) add({ id: `tree_${tx}_${ty}`, x, y, type: 'blossom_tree', variant: (tx + ty) % 3, collidable: true, radius: 0.3 });
-    else if (roll < 0.58) add({ id: `tree_${tx}_${ty}`, x, y, type: roll < 0.42 ? 'oak_tree' : 'pine_tree', collidable: true, radius: 0.3 });
-    else if (roll < 0.78) add({ id: `crates_y_${tx}_${ty}`, x, y, type: 'crates', variant: tx % 2, collidable: true, radius: 0.45 });
+    if (roll < 0.34) add({ id: `tree_${tx}_${ty}`, x, y, type: 'blossom_tree', variant: (tx + ty) % 3, collidable: true, radius: 0.3 });
+    else if (roll < 0.72) add({ id: `tree_${tx}_${ty}`, x, y, type: roll < 0.54 ? 'oak_tree' : 'pine_tree', collidable: true, radius: 0.3 });
     else add({ id: `flowers_y_${tx}_${ty}`, x, y, type: 'flower_bed', variant: ty % 3, collidable: true, radius: 0.45 });
   }
 
@@ -387,7 +459,6 @@ export function generateMap(): MapData {
     tiles,
     obstacles,
     walls,
-    // where you appear when walking back in through the north gate
     arrivals: { north: { x: CITY.NORTH_GATE.x, y: CITY.NORTH_GATE.y + 2.6 } }
   };
 }

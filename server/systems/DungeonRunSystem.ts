@@ -181,13 +181,32 @@ export class DungeonRunSystem {
         player.dungeonRun = inst ? this.gs.newDungeonRun(inst) : { floor: chestFloor, difficulty: chestDifficulty, cleared: false, gold: 0, items: [], startedAt: Date.now(), deaths: 0, kills: 0, exp: 0 };
       }
       const run = player.dungeonRun;
+      const isLive = !!(this.gs as any).tickInterval;
       loot.forEach((it) => {
         if (run.cleared) {
           this.gs.giveLootToPlayer(player, it);
         } else if (it.type === 'gold') {
           run.gold += it.amount;
+          if (isLive && socket) {
+            socket.emit('loot_toast', { kind: 'gold', itemId: 'coin', iconKey: 'coin', name: 'Gold', count: it.amount, rarity: 'common', bagged: true });
+          }
         } else {
           run.items.push(it);
+          if (isLive && socket) {
+            const preview = this.gs.lootEntryToItem(it);
+            if (preview) {
+              socket.emit('loot_toast', {
+                kind: 'item',
+                itemId: preview.id,
+                uniqueId: preview.uniqueId || null,
+                name: preview.name || this.gs.lootEntryName(it),
+                count: it.amount || 1,
+                rarity: preview.rarity || 'common',
+                slot: preview.slot || null,
+                bagged: true
+              });
+            }
+          }
         }
       });
       if (run.cleared && socket) socket.emit('player_updated', player);
@@ -195,12 +214,14 @@ export class DungeonRunSystem {
 
       if (!socket) return;
       socket.emit('chest_opened', { chestId, openedBy: player.name });
-      socket.emit('floating_text', {
-        x: chest.x,
-        y: chest.y - 0.8,
-        text: run.cleared ? '💎 Chest Unlocked!' : '💎 Loot bagged - defeat the boss to secure it!',
-        color: '#facc15'
-      });
+      if (!isLive) {
+        socket.emit('floating_text', {
+          x: chest.x,
+          y: chest.y - 0.8,
+          text: run.cleared ? '💎 Chest Unlocked!' : '💎 Loot bagged - defeat the boss to secure it!',
+          color: '#facc15'
+        });
+      }
     }
   }
 
