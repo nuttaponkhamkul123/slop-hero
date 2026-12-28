@@ -7,17 +7,30 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=DotGothic16&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/pixel-ui.css">
-  <link rel="stylesheet" href="css/ui-v2.css?v=3">
-  <link rel="stylesheet" href="css/rift.css">
+  <link rel="stylesheet" href="css/style.css?v=2">
+  <link rel="stylesheet" href="css/pixel-ui.css?v=2">
+  <link rel="stylesheet" href="css/ui-v2.css?v=9">
+  <link rel="stylesheet" href="css/rift.css?v=4">
   <link rel="stylesheet" href="css/dungeon-features.css">
   <link rel="stylesheet" href="css/wing-wardrobe.css">
-  <link rel="stylesheet" href="css/login.css?v=4">
+  <link rel="stylesheet" href="css/login.css?v=7">
   <link rel="stylesheet" href="css/ux.css">
   <link rel="icon" href="data:,">
 </head>
 <body class="pre-login">
+  <!-- Auth & Realm Loading Dialog Overlay -->
+  <div id="authLoadingOverlay" class="auth-loading-overlay" role="status" aria-live="polite" style="display: none;">
+    <div class="hud-panel auth-loading-card">
+      <div class="auth-spinner" aria-hidden="true">
+        <span class="auth-spinner-outer"></span>
+        <span class="auth-spinner-inner"></span>
+      </div>
+      <div class="auth-loading-title" id="authLoadingTitle">SIGNING IN...</div>
+      <div class="auth-loading-sub" id="authLoadingSub">Connecting to the realm...</div>
+      <div class="auth-loading-bar"><span class="auth-loading-bar-fill"></span></div>
+    </div>
+  </div>
+
   <!-- Shown while the connection is down (a server update restarts it); the
      client rejoins the same character by itself once it is back -->
   <div id="reconnectOverlay" aria-live="polite">
@@ -209,11 +222,28 @@
       </div>
     </div>
 
+    <!-- Shining Top-of-Screen Raid Event Rail Banner -->
+    <div id="raidEventRail" class="raid-rail interactive" role="status" aria-live="polite" style="display: none;" title="Click to dismiss">
+      <div class="raid-rail-track">
+        <span class="raid-rail-badge">☠ RAID EVENT</span>
+        <div class="raid-rail-marquee"><span class="raid-rail-text" id="raidRailText"></span></div>
+        <span class="raid-rail-close">✕</span>
+      </div>
+    </div>
+
     <!-- Bottom HUD Row -->
     <div class="bottom-hud">
-      <!-- MMORPG Chat Box (Bottom-Left) -->
+      <!-- MMORPG Chat Box (Movable & Resizable) -->
       <div class="hud-panel chat-container interactive" id="chatContainer">
         <button class="chat-toggle-btn mobile-only-btn" id="btnChatToggle" title="Toggle Chat"><span data-pxi="chat"></span></button>
+        <div class="chat-drag-bar" id="chatDragBar" title="Drag to move chat · Double-click to reset">
+          <span class="chat-drag-title">⋮⋮ CHAT</span>
+          <span class="chat-drag-actions">
+            <button type="button" class="chat-bar-btn" id="btnChatReset" title="Reset chat position &amp; size">↺</button>
+            <button type="button" class="chat-bar-btn" id="btnChatMin" title="Minimize / Expand chat">–</button>
+          </span>
+        </div>
+        <div class="chat-resize-handle" id="chatResizeHandle" title="Drag to resize chat"></div>
         <div class="chat-messages" id="chatMessages">
           <div class="chat-msg system">Welcome to Slop Hero! Enter the Dungeon Portal to delve for relics, then sell them in town!</div>
         </div>
@@ -301,24 +331,27 @@
           </div>
 
           <!-- Health Potion -->
-          <div class="action-slot potion-slot" id="slotHealthPotion" title="Health Potion (Key 1 to Drink, Click to Swap Size)">
+          <div class="action-slot potion-slot" id="slotHealthPotion" title="Health Potion (Key 1 to Drink, Click to Choose Potion)">
             <span class="slot-key">1</span>
             <span class="slot-icon" id="slotHpIcon" data-pxi="hp_potion"></span>
             <span class="slot-badge" id="badgeHealthPotion">3</span>
-            <span class="slot-swap-btn" id="btnSwapHp" title="Click to Switch Potion Size"><span data-pxi="swap"></span></span>
+            <span class="slot-swap-btn" id="btnSwapHp" title="Choose Health Potion"><span data-pxi="swap"></span></span>
             <div class="slot-cooldown-overlay" id="cdOverlayHpPotion"></div>
             <span class="slot-cd-text" id="cdTextHpPotion"></span>
           </div>
 
           <!-- Mana Potion -->
-          <div class="action-slot potion-slot" id="slotManaPotion" title="Mana Potion (Key 2 to Drink, Click to Swap Size)">
+          <div class="action-slot potion-slot" id="slotManaPotion" title="Mana Potion (Key 2 to Drink, Click to Choose Potion)">
             <span class="slot-key">2</span>
             <span class="slot-icon" id="slotMpIcon" data-pxi="mp_potion"></span>
             <span class="slot-badge" id="badgeManaPotion">2</span>
-            <span class="slot-swap-btn" id="btnSwapMp" title="Click to Switch Potion Size"><span data-pxi="swap"></span></span>
+            <span class="slot-swap-btn" id="btnSwapMp" title="Choose Mana Potion"><span data-pxi="swap"></span></span>
             <div class="slot-cooldown-overlay" id="cdOverlayMpPotion"></div>
             <span class="slot-cd-text" id="cdTextMpPotion"></span>
           </div>
+
+          <!-- Quick Potion Bar Picker Popover (same as Inventory picker) -->
+          <div class="inv-potion-picker hud-potion-picker" id="hudPotionPicker" style="display: none;"></div>
         </div>
       </div>
 
@@ -326,6 +359,9 @@
       <button type="button" id="btnPingWheel" class="ping-fab interactive" title="Quick ping" aria-label="Quick ping">
         <span data-pxi="chat"></span>
       </button>
+
+      <!-- Bottom-Right Loot Pickup Toast Stack -->
+      <div id="lootToastContainer" class="loot-toast-stack" aria-live="polite"></div>
 
       <!-- Quick Menu (Bottom-Right) -->
       <div class="quick-menu-container interactive" id="quickMenuContainer">
@@ -496,35 +532,82 @@
 
       <!-- VIEW 2: Character Select / Continue (After Login) -->
       <div class="auth-view" id="viewCharSelect" style="display: none;">
-        <div class="cs-header">
-          <div class="cs-header-left">
-            <span class="cs-title">SELECT YOUR HERO</span>
-            <span class="cs-count" id="csCount">0 / 10</span>
-          </div>
-          <button class="btn-secondary cs-switch-btn" id="btnLogoutSwitch" type="button">
-            Switch Account
-          </button>
-        </div>
-        <div class="cs-list" id="csList"></div>
+        <div class="cs-split">
+          <!-- LEFT: Full Hero Showcase Model Stage -->
+          <section class="cs-showcase" aria-label="Selected hero preview">
+            <div class="cs-stage-top">
+              <span class="cs-zone-pill" id="csHeroZone">TOWN OF SLOP HERO</span>
+              <div class="cs-stage-controls">
+                <button type="button" class="cs-ctrl-btn" id="btnCsRotLeft" title="Rotate Left" aria-label="Rotate hero left">&#9664;</button>
+                <button type="button" class="cs-ctrl-btn cs-pose-btn" id="btnCsTogglePose" title="Toggle Idle / Walk">IDLE</button>
+                <button type="button" class="cs-ctrl-btn" id="btnCsRotRight" title="Rotate Right" aria-label="Rotate hero right">&#9654;</button>
+              </div>
+            </div>
 
-        <!-- Legacy hidden inline create hook kept for JS safety -->
-        <div class="cs-create" id="csCreate" style="display: none;">
-          <div class="join-step-label">NEW CHARACTER</div>
-          <input type="text" class="input-field" id="csNewName" placeholder="ชื่อตัวละคร (2-15 ตัวอักษร)..." maxlength="15">
-          <div class="cs-class-pick" id="csClassPick">
-            <button type="button" class="cs-class-btn active" data-class="warrior">WARRIOR</button>
-            <button type="button" class="cs-class-btn" data-class="mage">MAGE</button>
-            <button type="button" class="cs-class-btn" data-class="rogue">ROGUE</button>
-          </div>
-          <div class="cs-create-actions">
-            <button class="btn-primary" id="btnCsCreateConfirm">CREATE</button>
-            <button class="btn-secondary" id="btnCsCreateCancel">CANCEL</button>
-          </div>
-        </div>
+            <div class="cs-stage-wrap" id="csStageWrap">
+              <canvas id="csShowcaseCanvas" class="cs-showcase-canvas" width="520" height="360"></canvas>
+              <div class="cs-stage-hint">Drag or use &#9664; &#9654; to rotate</div>
+              <div class="cs-empty-stage" id="csEmptyStage" style="display: none;">
+                <div class="cs-empty-title">NO HERO SELECTED</div>
+                <div class="cs-empty-sub">Create a new character on the right to begin your journey.</div>
+              </div>
+            </div>
 
-        <div class="cs-actions">
-          <button class="btn-secondary cs-delete" id="btnCsDelete" type="button">DELETE</button>
-          <button class="btn-primary cs-enter-btn" id="btnEnterWorld" type="button">ENTER WORLD</button>
+            <div class="cs-hero-plate" id="csHeroPlate">
+              <div class="cs-hero-heading">
+                <div class="cs-hero-name-wrap">
+                  <h2 class="cs-hero-name" id="csHeroName">&mdash;</h2>
+                  <span class="cs-class-tag cs-hero-class" id="csHeroClass">WARRIOR</span>
+                </div>
+                <div class="cs-hero-stats" id="csHeroStats">
+                  <span class="cs-stat-chip"><small>LV</small><strong id="csHeroLv">1</strong></span>
+                  <span class="cs-stat-chip"><small>JOB</small><strong id="csHeroJob">1</strong></span>
+                  <span class="cs-stat-chip cs-stat-gold"><small>GOLD</small><strong id="csHeroGold">0</strong></span>
+                </div>
+              </div>
+
+              <div class="cs-hero-gear" id="csHeroGear" aria-label="Equipped gear"></div>
+
+              <div class="cs-showcase-actions">
+                <button class="btn-primary cs-enter-btn" id="btnEnterWorld" type="button">ENTER WORLD</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- RIGHT: Vertical Character Selection Roster -->
+          <aside class="cs-roster" aria-label="Character roster">
+            <div class="cs-roster-head">
+              <div class="cs-roster-title-wrap">
+                <span class="cs-title">SELECT HERO</span>
+                <span class="cs-count" id="csCount">0 / 10</span>
+              </div>
+              <button class="btn-secondary cs-switch-btn" id="btnLogoutSwitch" type="button">
+                Switch
+              </button>
+            </div>
+
+            <div class="cs-list" id="csList" role="listbox" aria-label="Characters"></div>
+
+            <!-- Legacy hidden inline create hook kept for JS safety -->
+            <div class="cs-create" id="csCreate" style="display: none;">
+              <div class="join-step-label">NEW CHARACTER</div>
+              <input type="text" class="input-field" id="csNewName" placeholder="ชื่อตัวละคร (2-15 ตัวอักษร)..." maxlength="15">
+              <div class="cs-class-pick" id="csClassPick">
+                <button type="button" class="cs-class-btn active" data-class="warrior">WARRIOR</button>
+                <button type="button" class="cs-class-btn" data-class="mage">MAGE</button>
+                <button type="button" class="cs-class-btn" data-class="rogue">ROGUE</button>
+              </div>
+              <div class="cs-create-actions">
+                <button class="btn-primary" id="btnCsCreateConfirm">CREATE</button>
+                <button class="btn-secondary" id="btnCsCreateCancel">CANCEL</button>
+              </div>
+            </div>
+
+            <div class="cs-roster-foot">
+              <button class="btn-secondary cs-new-btn" id="btnCsNewChar" type="button">+ NEW CHARACTER</button>
+              <button class="btn-secondary cs-delete" id="btnCsDelete" type="button">DELETE</button>
+            </div>
+          </aside>
         </div>
       </div>
 
@@ -809,6 +892,20 @@
             <button type="button" class="gui-scale-preset" data-renderdist="far">Far</button>
             <button type="button" class="gui-scale-preset" data-renderdist="medium">Medium</button>
             <button type="button" class="gui-scale-preset" data-renderdist="near">Near</button>
+          </div>
+
+          <div class="settings-control-row" style="margin-top: 14px;">
+            <div class="settings-label-col">
+              <span class="settings-label-main">Performance HUD (FPS)</span>
+              <span class="settings-label-sub">Show live FPS, average frame time, p99 &amp; WebGL2 status (Shortcut: F3)</span>
+            </div>
+            <div class="settings-value-col">
+              <span class="settings-badge" id="lblPerfHudVal">Off</span>
+            </div>
+          </div>
+          <div class="gui-scale-presets">
+            <button type="button" class="gui-scale-preset active" data-perfhud="0">Off</button>
+            <button type="button" class="gui-scale-preset" data-perfhud="1">On (F3)</button>
           </div>
         </div>
 
@@ -1164,7 +1261,6 @@
                 <option value="3">Rare &amp; Below</option>
               </select>
             </label>
-            <button type="button" class="inv-sort" id="btnPerfHudToggle" title="Toggle live FPS &amp; p99 frame-time HUD (F3)">FPS HUD (F3)</button>
           </div>
           <div class="inventory-grid-compact" id="invItemsGrid"></div>
           <div class="inv-hint">Click gear to equip, potions to drink. Right-click to favorite (favorites can't be sold). Hover any item for details.</div>
@@ -1495,16 +1591,18 @@
   <!-- Town Crystal Fountain: Field Zone Waypoint Modal -->
   <div class="modal-overlay" id="fountainWaypointModal" style="display: none;">
     <div class="hud-panel modal-card waypoint-modal-card">
-      <button class="modal-close" id="btnCloseWaypointModal">✕</button>
+      <button class="modal-close" id="btnCloseWaypointModal" aria-label="Close">✕</button>
       <div class="modal-header waypoint-header">
-        <div>
-          <h2 class="modal-title">CRYSTAL WAYPOINT</h2>
-          <p class="modal-subtitle">Attune to the plaza crystal and teleport to any unlocked Field Zone</p>
-        </div>
-        <div class="waypoint-hero-lvl" id="waypointHeroLvl">Lv. 1</div>
+        <h2 class="modal-title">CRYSTAL WAYPOINT</h2>
+        <p class="modal-subtitle">Field Zone Teleporter</p>
       </div>
-      <div class="waypoint-zone-grid" id="waypointZoneGrid">
-        <!-- Populated dynamically by game.js -->
+      <div class="waypoint-body">
+        <div class="waypoint-list" id="waypointZoneGrid"></div>
+        <div class="waypoint-detail" id="waypointZoneDetail"></div>
+      </div>
+      <div class="waypoint-foot">
+        <span id="waypointHeroLvl">Hero Lv. 1</span>
+        <span id="waypointUnlockCount">0 / 0 Unlocked</span>
       </div>
     </div>
   </div>
@@ -1698,7 +1796,7 @@
 
   <!-- Three.js 3D Town Props Engine -->
   <script src="js/three.min.js"></script>
-  <script src="js/townProps3D.js?v=3"></script>
+  <script src="js/townProps3D.js?v=5"></script>
   <script src="js/blenderWorldMeta.js?v=3"></script>
   <script src="js/blenderTown.js?v=3"></script>
   <script src="js/fpHands.js"></script>
@@ -1706,26 +1804,27 @@
 
   <!-- Game Scripts -->
   <script src="/socket.io/socket.io.js"></script>
-  <script src="js/audio.js"></script>
+  <script src="js/audio.js?v=2"></script>
   <script src="js/isometric.js"></script>
   <script src="js/skillIcons.js"></script>
-  <script src="js/pixelIcons.js"></script>
+  <script src="js/blenderItemAtlas.js?v=2"></script>
+  <script src="js/pixelIcons.js?v=3"></script>
   <script src="js/itemAttrs.js"></script>
-  <script src="js/tooltip.js"></script>
+  <script src="js/tooltip.js?v=3"></script>
   <script src="js/blenderWarrior.js"></script>
   <script src="js/blenderMage.js"></script>
   <script src="js/blenderRogue.js"></script>
   <script src="js/blenderCards.js?v=3"></script>
   <script src="js/pixelHeroes.js?v=3"></script>
   <script src="js/spWings.js"></script>
-  <script src="js/pixelMobs.js"></script>
-  <script src="js/townLife.js?v=3"></script>
+  <script src="js/pixelMobs.js?v=2"></script>
+  <script src="js/townLife.js?v=5"></script>
   <script src="js/fieldGround.js?v=6"></script>
   <script src="js/dungeonLife.js"></script>
-  <script src="js/pixelProps.js?v=3"></script>
+  <script src="js/pixelProps.js?v=4"></script>
   <script src="js/trails.js"></script>
   <script src="js/slashFx.js"></script>
-  <script src="js/renderer.js?v=10"></script>
+  <script src="js/renderer.js?v=14"></script>
   <script src="js/frostTemplarFx.js"></script>
   <script src="js/dragoonFx.js"></script>
   <script src="js/runeKnightFx.js"></script>
@@ -1734,7 +1833,7 @@
   <script src="js/blenderVfxEngine.js?v=2"></script>
   <script src="js/fpIsoFx.js"></script>
   <script src="js/firstPerson.js"></script>
-  <script src="js/rift.js"></script>
+  <script src="js/rift.js?v=3"></script></script>
   <script src="js/dungeonFeatures.js"></script>
   <script src="js/wingWardrobe.js"></script>
   <script src="js/crafting.js"></script>
@@ -1742,6 +1841,6 @@
   <script src="js/forgeFx.js"></script>
   <script src="js/loginUi.js"></script>
   <script src="js/ux.js"></script>
-  <script src="js/game.js?v=10"></script>
+  <script src="js/game.js?v=19"></script>
 </body>
 </html>
