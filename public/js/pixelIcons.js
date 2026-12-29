@@ -1205,9 +1205,109 @@
     for (const [el, swap] of Object.entries(ELEMENT_BLADE)) VARIANTS[`${shape}_${el}`] = [shape, swap];
   }
 
+  // ---- Blender 3D PBR Item Icon Atlas (139 studio-lit 64x64 WebP icons!) ----
+  const BLENDER_ELEM_GLOW = {
+    fire:      'rgba(249, 115, 22, 0.52)',
+    ice:       'rgba(56, 189, 248, 0.52)',
+    lightning: 'rgba(250, 204, 21, 0.52)',
+    dark:      'rgba(168, 85, 247, 0.52)',
+    holy:      'rgba(254, 240, 138, 0.52)',
+    earth:     'rgba(74, 222, 128, 0.50)'
+  };
+  let blenderAtlasSrc = null;
+  let blenderAtlasReady = false;
+
+  function resolveBlenderCell(name) {
+    const meta = window.BLENDER_ITEM_ATLAS;
+    if (!meta || !meta.icons) return null;
+    if (meta.icons[name]) return { cell: meta.icons[name], size: meta.size || 64, elem: null };
+    // Element-tinted weapon variants like sword_fire -> base sword + elemental glow aura
+    const uIdx = name ? name.lastIndexOf('_') : -1;
+    if (uIdx > 0) {
+      const base = name.slice(0, uIdx);
+      const el = name.slice(uIdx + 1);
+      if (BLENDER_ELEM_GLOW[el] && meta.icons[base]) {
+        return { cell: meta.icons[base], size: meta.size || 64, elem: el };
+      }
+    }
+    return null;
+  }
+
+  function renderBlenderIconDataUrl(info) {
+    const S = info.size || 64;
+    const c = document.createElement('canvas');
+    c.width = S;
+    c.height = S;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    if (ctx.imageSmoothingQuality) ctx.imageSmoothingQuality = 'high';
+    if (info.elem && BLENDER_ELEM_GLOW[info.elem]) {
+      const g = ctx.createRadialGradient(S * 0.5, S * 0.5, S * 0.08, S * 0.5, S * 0.5, S * 0.48);
+      g.addColorStop(0, BLENDER_ELEM_GLOW[info.elem]);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, S, S);
+    }
+    ctx.drawImage(blenderAtlasSrc, info.cell[0] * S, info.cell[1] * S, S, S, 0, 0, S, S);
+    return c.toDataURL();
+  }
+
+  function onBlenderAtlasLoaded(src) {
+    blenderAtlasSrc = src;
+    blenderAtlasReady = true;
+    // Upgrade any cached URLs, cached Image objects (ground drops), and live DOM <img> nodes!
+    for (const k of Array.from(urlCache.keys())) {
+      if (resolveBlenderCell(k)) urlCache.delete(k);
+    }
+    for (const [k, img] of imgCache.entries()) {
+      if (resolveBlenderCell(k)) img.src = iconUrl(k);
+    }
+    if (typeof document !== 'undefined' && document.querySelectorAll) {
+      document.querySelectorAll('img[data-pxi-name]').forEach(el => {
+        const nm = el.getAttribute('data-pxi-name');
+        if (nm && resolveBlenderCell(nm)) {
+          el.src = iconUrl(nm);
+          el.classList.add('pxi-3d');
+        }
+      });
+    }
+    window.dispatchEvent(new Event('pixelicons:ready'));
+  }
+
+  (function loadBlenderItemAtlas() {
+    if (!window.BLENDER_ITEM_ATLAS) return;
+    const url = 'assets/items/item_icons_atlas.webp?v=2';
+    if (typeof fetch === 'function' && typeof createImageBitmap === 'function') {
+      fetch(url)
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+        .then(b => createImageBitmap(b))
+        .then(onBlenderAtlasLoaded)
+        .catch(() => {
+          if (typeof Image === 'undefined') return;
+          const im = new Image();
+          im.decoding = 'async';
+          im.onload = () => onBlenderAtlasLoaded(im);
+          im.src = url;
+        });
+    } else if (typeof Image !== 'undefined') {
+      const im = new Image();
+      im.decoding = 'async';
+      im.onload = () => onBlenderAtlasLoaded(im);
+      im.src = url;
+    }
+  })();
+
   const urlCache = new Map();
   function iconUrl(name) {
     if (urlCache.has(name)) return urlCache.get(name);
+    if (blenderAtlasReady && blenderAtlasSrc) {
+      const info = resolveBlenderCell(name);
+      if (info) {
+        const bUrl = renderBlenderIconDataUrl(info);
+        urlCache.set(name, bUrl);
+        return bUrl;
+      }
+    }
     let rows = ICONS[name];
     let swap = null;
     if (!rows && VARIANTS[name]) {
@@ -1242,7 +1342,10 @@
     return imgCache.get(name);
   }
 
-  const html = (name, cls = '') => `<img class="pxi ${cls}" src="${iconUrl(name)}" alt="" draggable="false">`;
+  const html = (name, cls = '') => {
+    const is3d = !!(blenderAtlasReady && resolveBlenderCell(name));
+    return `<img class="pxi${is3d ? ' pxi-3d' : ''} ${cls}" data-pxi-name="${name}" src="${iconUrl(name)}" alt="" draggable="false">`;
+  };
 
   // Item -> unique reskinned icon name (covers every item ID in server/data/items/*)
   const ITEM_ICON = {
@@ -1284,6 +1387,21 @@
     rune_renewal: 'rune_renewal',
     rune_warding: 'rune_warding',
     rune_swiftness: 'rune_swiftness',
+    // PoE 2-style Support Gems & Jeweller's Orbs
+    gem_aftershock: 'gem_aftershock',
+    gem_magnified: 'gem_magnified',
+    gem_concentrated: 'gem_concentrated',
+    gem_chain: 'gem_chain',
+    gem_heavy_impact: 'gem_heavy_impact',
+    gem_execute: 'gem_execute',
+    gem_arcane_tempo: 'gem_arcane_tempo',
+    gem_lifetap: 'gem_lifetap',
+    gem_inferno: 'gem_inferno',
+    gem_glacier: 'gem_glacier',
+    gem_vampiric: 'gem_vampiric',
+    gem_crit_surge: 'gem_crit_surge',
+    lesser_jeweller_orb: 'lesser_jeweller_orb',
+    greater_jeweller_orb: 'greater_jeweller_orb',
     // Treasures
     ancient_ruby: 'ruby',
     cursed_chalice: 'chalice',

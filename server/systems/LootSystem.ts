@@ -31,37 +31,85 @@ export class LootSystem {
   }
 
   // Add one loot entry ({ type: 'gold', amount } or { itemId, amount, customItemData })
-  // to the player's purse / inventory, with a floating pickup label.
+  // to the player's purse / inventory. In live play, obtained loot is sent as a
+  // bottom-right `loot_toast` instead of cluttering overhead combat/damage text.
   giveLootToPlayer(player: Player, entry: any, showText = true) {
+    const isLive = !!(this.gs as any).tickInterval;
+    const playerSocket = isLive && this.gs.io && this.gs.io.sockets && this.gs.io.sockets.sockets
+      ? this.gs.io.sockets.sockets.get(player.id)
+      : null;
     const text = (label: any, color: any) => {
-      if (showText) this.gs.emitZone(player.zone, 'floating_text', { x: player.x, y: player.y - 0.6, text: label, color });
+      if (showText && !isLive) {
+        this.gs.emitZone(player.zone, 'floating_text', { x: player.x, y: player.y - 0.6, text: label, color });
+      }
     };
+    const warnText = (label: any, color: any) => {
+      if (showText) {
+        this.gs.emitZone(player.zone, 'floating_text', { x: player.x, y: player.y - 0.6, text: label, color });
+      }
+    };
+    const emitToast = (payload: any) => {
+      if (showText && playerSocket) playerSocket.emit('loot_toast', payload);
+    };
+
     if (entry.type === 'gold') {
       player.gold += entry.amount;
       text(`+${entry.amount.toLocaleString('en-US')} Gold`, '#facc15');
+      emitToast({ kind: 'gold', itemId: 'coin', iconKey: 'coin', name: 'Gold', count: entry.amount, rarity: 'common' });
     } else if (entry.itemId === 'health_potion') {
-      player.inventory.healthPotions += (entry.amount || 1);
-      text(`+${entry.amount || 1} Health Potion`, '#f87171');
+      const n = entry.amount || 1;
+      player.inventory.healthPotions += n;
+      text(`+${n} Health Potion`, '#f87171');
+      emitToast({ kind: 'item', itemId: 'health_potion', iconKey: 'hp_potion', name: 'Health Potion', count: n, rarity: 'common', isQuickPotion: true });
     } else if (entry.itemId === 'mana_potion') {
-      player.inventory.manaPotions += (entry.amount || 1);
-      text(`+${entry.amount || 1} Mana Potion`, '#60a5fa');
+      const n = entry.amount || 1;
+      player.inventory.manaPotions += n;
+      text(`+${n} Mana Potion`, '#60a5fa');
+      emitToast({ kind: 'item', itemId: 'mana_potion', iconKey: 'mp_potion', name: 'Mana Potion', count: n, rarity: 'common', isQuickPotion: true });
     } else {
       // Collectible Relic / Equipment / Consumables
       const def = entry.customItemData || ITEMS[entry.itemId];
       if (def) {
+        // Smart Auto-Salvage: convert low-rarity gear directly into Gold (never salvages Chase Uniques!)
+        const filterCfg = this.gs.playerLootFilterMap && this.gs.playerLootFilterMap.get(player.id);
+        if (filterCfg && filterCfg.autoSalvageBelow > 0 && def.type === 'equipment' && !def.uniqueEffect) {
+          const rankMap: Record<string, number> = { common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythic: 6 };
+          const rank = rankMap[String(def.rarity || 'common').toLowerCase()] || 1;
+          if (rank <= filterCfg.autoSalvageBelow) {
+            const salvageGold = Math.max(10, Math.round((def.level || player.level || 1) * 4 * rank + 8));
+            player.gold += salvageGold;
+            text(`+${salvageGold}g ♻ Salvaged (${def.name})`, '#fbbf24');
+            emitToast({ kind: 'salvage', itemId: def.id, name: def.name, gold: salvageGold, rarity: def.rarity || 'common' });
+            return;
+          }
+        }
         const n = entry.amount || 1;
+        let addedItem: any = null;
         const existing = player.inventory.items.find((i: any) => i.id === def.id && !def.custom);
         if (existing && def.type !== 'equipment') {
           existing.count = (existing.count || 1) + n;
+          addedItem = existing;
         } else {
           const maxLootCap = player.inventory.maxSlots || DEFAULT_BAG_SLOTS;
           if (player.inventory.items.length >= maxLootCap) {
-            text('⚠️ Inventory full!', '#ef4444');
+            warnText('⚠️ Inventory full!', '#ef4444');
             return;
           }
-          player.inventory.items.push(ItemFactory.stack(def, def.type === 'equipment' ? 1 : n));
+          addedItem = ItemFactory.stack(def, def.type === 'equipment' ? 1 : n);
+          player.inventory.items.push(addedItem);
         }
-        text(`+${def.name}`, def.rarity === 'legendary' ? '#f59e0b' : def.rarity === 'epic' ? '#a855f7' : def.rarity === 'rare' ? '#38bdf8' : '#4ade80');
+        text(`+${def.name}`, def.uniqueEffect ? '#fef08a' : def.rarity === 'legendary' ? '#f59e0b' : def.rarity === 'epic' ? '#a855f7' : def.rarity === 'rare' ? '#38bdf8' : '#4ade80');
+        emitToast({
+          kind: 'item',
+          itemId: def.id,
+          uniqueId: addedItem && addedItem.uniqueId ? addedItem.uniqueId : null,
+          name: def.name,
+          count: def.type === 'equipment' ? 1 : n,
+          rarity: def.rarity || 'common',
+          slot: def.slot || null,
+          type: def.type || null,
+          uniqueEffect: !!def.uniqueEffect
+        });
       }
     }
   }

@@ -19,8 +19,8 @@
             "zoneId": "frostfell",
             "name": "Glacier-King Ymirheim",
             "level": 18,
-            "hp": 59934,
-            "maxHp": 59934,
+            "hp": 83930,
+            "maxHp": 83930,
             "endsIn": 600
           }
         ],
@@ -36,8 +36,8 @@
             "zoneId": "celestial",
             "name": "Aurumath, the Gilded Devourer",
             "level": 105,
-            "hp": 12814092,
-            "maxHp": 12814092,
+            "hp": 17939781,
+            "maxHp": 17939781,
             "endsIn": 900
           }
         ]
@@ -103,11 +103,11 @@
                     "frostbite",
                     "fortified"
                   ],
-                  "maxHp": 59934,
-                  "dmg": 136,
-                  "def": 93,
-                  "exp": 3597,
-                  "gold": 1888,
+                  "maxHp": 83930,
+                  "dmg": 170,
+                  "def": 107,
+                  "exp": 5754,
+                  "gold": 3296,
                   "cardTier": 2,
                   "speed": 2,
                   "spawn": {
@@ -187,11 +187,11 @@
                     "fortified",
                     "ignited"
                   ],
-                  "maxHp": 12814092,
-                  "dmg": 631,
-                  "def": 454,
-                  "exp": 91632,
-                  "gold": 12800,
+                  "maxHp": 17939781,
+                  "dmg": 796,
+                  "def": 522,
+                  "exp": 146612,
+                  "gold": 22400,
                   "cardTier": 5,
                   "speed": 1.9,
                   "spawn": {
@@ -225,7 +225,7 @@
             [
               {
                 "id": "frostfell_raid_100",
-                "hp": 59934,
+                "hp": 83930,
                 "state": "idle"
               }
             ]
@@ -235,7 +235,7 @@
             [
               {
                 "id": "celestial_raid_101",
-                "hp": 12814092,
+                "hp": 17939781,
                 "state": "idle"
               }
             ]
@@ -290,8 +290,8 @@
             "zoneId": "frostfell",
             "name": "Glacier-King Ymirheim",
             "level": 18,
-            "hp": 59934,
-            "maxHp": 59934,
+            "hp": 83930,
+            "maxHp": 83930,
             "endsIn": 600
           }
         ],
@@ -307,8 +307,8 @@
             "zoneId": "celestial",
             "name": "Aurumath, the Gilded Devourer",
             "level": 105,
-            "hp": 12814092,
-            "maxHp": 12814092,
+            "hp": 17939781,
+            "maxHp": 17939781,
             "endsIn": 900
           }
         ]
@@ -374,11 +374,11 @@
                     "frostbite",
                     "fortified"
                   ],
-                  "maxHp": 59934,
-                  "dmg": 136,
-                  "def": 93,
-                  "exp": 3597,
-                  "gold": 1888,
+                  "maxHp": 83930,
+                  "dmg": 170,
+                  "def": 107,
+                  "exp": 5754,
+                  "gold": 3296,
                   "cardTier": 2,
                   "speed": 2,
                   "spawn": {
@@ -458,11 +458,11 @@
                     "fortified",
                     "ignited"
                   ],
-                  "maxHp": 12814092,
-                  "dmg": 631,
-                  "def": 454,
-                  "exp": 91632,
-                  "gold": 12800,
+                  "maxHp": 17939781,
+                  "dmg": 796,
+                  "def": 522,
+                  "exp": 146612,
+                  "gold": 22400,
                   "cardTier": 5,
                   "speed": 1.9,
                   "spawn": {
@@ -505,7 +505,7 @@
             [
               {
                 "id": "frostfell_raid_100",
-                "hp": 59934,
+                "hp": 83930,
                 "state": "idle"
               }
             ]
@@ -515,7 +515,7 @@
             [
               {
                 "id": "celestial_raid_101",
-                "hp": 12814092,
+                "hp": 17939781,
                 "state": "idle"
               }
             ]
@@ -536,8 +536,8 @@
             "zoneId": "frostfell",
             "name": "Glacier-King Ymirheim",
             "level": 18,
-            "hp": 59934,
-            "maxHp": 59934,
+            "hp": 83930,
+            "maxHp": 83930,
             "endsIn": 600,
             "top": [],
             "count": 0
@@ -618,11 +618,11 @@
                     "frostbite",
                     "fortified"
                   ],
-                  "maxHp": 59934,
-                  "dmg": 136,
-                  "def": 93,
-                  "exp": 3597,
-                  "gold": 1888,
+                  "maxHp": 83930,
+                  "dmg": 170,
+                  "def": 107,
+                  "exp": 5754,
+                  "gold": 3296,
                   "cardTier": 2,
                   "speed": 2,
                   "spawn": {
@@ -661,7 +661,7 @@
             [
               {
                 "id": "frostfell_raid_100",
-                "hp": 59934,
+                "hp": 83930,
                 "state": "idle"
               }
             ]
@@ -688,8 +688,8 @@
             "zoneId": "celestial",
             "name": "Aurumath, the Gilded Devourer",
             "level": 105,
-            "hp": 12814092,
-            "maxHp": 12814092,
+            "hp": 17939781,
+            "maxHp": 17939781,
             "endsIn": 900
           }
         ]
@@ -755,11 +755,11 @@
                     "frostbite",
                     "fortified"
                   ],
-                  "maxHp": 59934,
-                  "dmg": 136,
-                  "def": 93,
-                  "exp": 3597,
-                  "gold": 1888,
+                  "maxHp": 83930,
+                  "dmg": 170,
+                  "def": 107,
+                  "exp": 5754,
+                  "gold": 3296,
                   "cardTier": 2,
                   "speed": 2,
                   "spawn": {
@@ -839,11 +839,11 @@
                     "fortified",
                     "ignited"
                   ],
-                  "maxHp": 12814092,
-                  "dmg": 631,
-                  "def": 454,
-                  "exp": 91632,
-                  "gold": 12800,
+                  "maxHp": 17939781,
+                  "dmg": 796,
+                  "def": 522,
+                  "exp": 146612,
+                  "gold": 22400,
                   "cardTier": 5,
                   "speed": 1.9,
                   "spawn": {
@@ -877,7 +877,7 @@
             [
               {
                 "id": "frostfell_raid_100",
-                "hp": 59934,
+                "hp": 83930,
                 "state": "idle"
               }
             ]
@@ -887,7 +887,7 @@
             [
               {
                 "id": "celestial_raid_101",
-                "hp": 12814092,
+                "hp": 17939781,
                 "state": "idle"
               }
             ]
@@ -910,8 +910,8 @@
             "zoneId": "frostfell",
             "name": "Glacier-King Ymirheim",
             "level": 18,
-            "hp": 59934,
-            "maxHp": 59934,
+            "hp": 83930,
+            "maxHp": 83930,
             "endsIn": 600
           }
         ]
@@ -977,11 +977,11 @@
                     "frostbite",
                     "fortified"
                   ],
-                  "maxHp": 59934,
-                  "dmg": 136,
-                  "def": 93,
-                  "exp": 3597,
-                  "gold": 1888,
+                  "maxHp": 83930,
+                  "dmg": 170,
+                  "def": 107,
+                  "exp": 5754,
+                  "gold": 3296,
                   "cardTier": 2,
                   "speed": 2,
                   "spawn": {
@@ -1015,7 +1015,7 @@
             [
               {
                 "id": "frostfell_raid_100",
-                "hp": 59934,
+                "hp": 83930,
                 "state": "idle"
               }
             ]
@@ -1175,7 +1175,7 @@
             [
               {
                 "id": "frostfell_raid_100",
-                "hp": 59934,
+                "hp": 83930,
                 "state": "idle"
               }
             ]
@@ -1235,8 +1235,8 @@
             "zoneId": "frostfell",
             "name": "Glacier-King Ymirheim",
             "level": 18,
-            "hp": 59934,
-            "maxHp": 59934,
+            "hp": 83930,
+            "maxHp": 83930,
             "endsIn": 600
           }
         ]
@@ -1302,11 +1302,11 @@
                     "frostbite",
                     "fortified"
                   ],
-                  "maxHp": 59934,
-                  "dmg": 136,
-                  "def": 93,
-                  "exp": 3597,
-                  "gold": 1888,
+                  "maxHp": 83930,
+                  "dmg": 170,
+                  "def": 107,
+                  "exp": 5754,
+                  "gold": 3296,
                   "cardTier": 2,
                   "speed": 2,
                   "spawn": {
@@ -1357,7 +1357,7 @@
             [
               {
                 "id": "frostfell_raid_100",
-                "hp": 59934,
+                "hp": 83930,
                 "state": "idle"
               }
             ]
@@ -1381,7 +1381,7 @@
             "name": "Glacier-King Ymirheim",
             "level": 18,
             "hp": 1235,
-            "maxHp": 59934,
+            "maxHp": 83930,
             "endsIn": 91,
             "top": [
               {
@@ -1460,11 +1460,11 @@
                     "frostbite",
                     "fortified"
                   ],
-                  "maxHp": 59934,
-                  "dmg": 136,
-                  "def": 93,
-                  "exp": 3597,
-                  "gold": 1888,
+                  "maxHp": 83930,
+                  "dmg": 170,
+                  "def": 107,
+                  "exp": 5754,
+                  "gold": 3296,
                   "cardTier": 2,
                   "speed": 2,
                   "spawn": {
@@ -1529,8 +1529,8 @@
           "zoneId": "frostfell",
           "name": "Glacier-King Ymirheim",
           "level": 18,
-          "hp": 59934,
-          "maxHp": 59934,
+          "hp": 83930,
+          "maxHp": 83930,
           "endsIn": 600,
           "top": [
             {
@@ -1552,7 +1552,7 @@
           "name": "Glacier-King Ymirheim",
           "level": 18,
           "hp": 0,
-          "maxHp": 59934,
+          "maxHp": 83930,
           "endsIn": 600,
           "top": [
             {
@@ -1585,8 +1585,8 @@
             "zoneId": "frostfell",
             "name": "Glacier-King Ymirheim",
             "level": 18,
-            "hp": 59934,
-            "maxHp": 59934,
+            "hp": 83930,
+            "maxHp": 83930,
             "endsIn": 600
           }
         ]
@@ -1652,11 +1652,11 @@
                     "frostbite",
                     "fortified"
                   ],
-                  "maxHp": 59934,
-                  "dmg": 136,
-                  "def": 93,
-                  "exp": 3597,
-                  "gold": 1888,
+                  "maxHp": 83930,
+                  "dmg": 170,
+                  "def": 107,
+                  "exp": 5754,
+                  "gold": 3296,
                   "cardTier": 2,
                   "speed": 2,
                   "spawn": {
@@ -1942,11 +1942,11 @@
                     "frostbite",
                     "fortified"
                   ],
-                  "maxHp": 59934,
-                  "dmg": 136,
-                  "def": 93,
-                  "exp": 3597,
-                  "gold": 1888,
+                  "maxHp": 83930,
+                  "dmg": 170,
+                  "def": 107,
+                  "exp": 5754,
+                  "gold": 3296,
                   "cardTier": 2,
                   "speed": 2,
                   "spawn": {
@@ -1980,7 +1980,7 @@
             [
               {
                 "id": "frostfell_raid_100",
-                "hp": 59934,
+                "hp": 83930,
                 "state": "idle"
               }
             ]
@@ -2053,19 +2053,19 @@
           "p1",
           {
             "type": "gold",
-            "amount": 7054
+            "amount": 12315
           },
           false
         ],
         [
           "exp",
           "p1",
-          18412
+          29454
         ],
         [
           "jobexp",
           "p1",
-          18412
+          29454
         ],
         [
           "loot",
@@ -2158,8 +2158,8 @@
             "rank": 1,
             "total": 8,
             "label": "#1 MVP",
-            "gold": 7054,
-            "exp": 18412,
+            "gold": 12315,
+            "exp": 29454,
             "fragments": 14,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -2207,19 +2207,19 @@
           "p2",
           {
             "type": "gold",
-            "amount": 7051
+            "amount": 12310
           },
           false
         ],
         [
           "exp",
           "p2",
-          17434
+          27888
         ],
         [
           "jobexp",
           "p2",
-          17434
+          27888
         ],
         [
           "loot",
@@ -2309,8 +2309,8 @@
             "rank": 1,
             "total": 8,
             "label": "#1 MVP",
-            "gold": 7051,
-            "exp": 17434,
+            "gold": 12310,
+            "exp": 27888,
             "fragments": 13,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -2358,19 +2358,19 @@
           "p4",
           {
             "type": "gold",
-            "amount": 7052
+            "amount": 12312
           },
           false
         ],
         [
           "exp",
           "p4",
-          17760
+          28410
         ],
         [
           "jobexp",
           "p4",
-          17760
+          28410
         ],
         [
           "loot",
@@ -2433,8 +2433,8 @@
             "rank": 1,
             "total": 8,
             "label": "#1 MVP",
-            "gold": 7052,
-            "exp": 17760,
+            "gold": 12312,
+            "exp": 28410,
             "fragments": 11,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -2482,19 +2482,19 @@
           "p1",
           {
             "type": "gold",
-            "amount": 3530
+            "amount": 6163
           },
           false
         ],
         [
           "exp",
           "p1",
-          10259
+          16412
         ],
         [
           "jobexp",
           "p1",
-          10259
+          16412
         ],
         [
           "loot",
@@ -2556,8 +2556,8 @@
             "rank": 2,
             "total": 8,
             "label": "Top 3",
-            "gold": 3530,
-            "exp": 10259,
+            "gold": 6163,
+            "exp": 16412,
             "fragments": 8,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -2605,19 +2605,19 @@
           "p2",
           {
             "type": "gold",
-            "amount": 3529
+            "amount": 6160
           },
           false
         ],
         [
           "exp",
           "p2",
-          11830
+          18925
         ],
         [
           "jobexp",
           "p2",
-          11830
+          18925
         ],
         [
           "loot",
@@ -2675,8 +2675,8 @@
             "rank": 2,
             "total": 8,
             "label": "Top 3",
-            "gold": 3529,
-            "exp": 11830,
+            "gold": 6160,
+            "exp": 18925,
             "fragments": 8,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -2724,19 +2724,19 @@
           "p4",
           {
             "type": "gold",
-            "amount": 3529
+            "amount": 6161
           },
           false
         ],
         [
           "exp",
           "p4",
-          9868
+          15785
         ],
         [
           "jobexp",
           "p4",
-          9868
+          15785
         ],
         [
           "loot",
@@ -2799,8 +2799,8 @@
             "rank": 2,
             "total": 8,
             "label": "Top 3",
-            "gold": 3529,
-            "exp": 9868,
+            "gold": 6161,
+            "exp": 15785,
             "fragments": 6,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -2848,19 +2848,19 @@
           "p1",
           {
             "type": "gold",
-            "amount": 3533
+            "amount": 6168
           },
           false
         ],
         [
           "exp",
           "p1",
-          11630
+          18604
         ],
         [
           "jobexp",
           "p1",
-          11630
+          18604
         ],
         [
           "loot",
@@ -2922,8 +2922,8 @@
             "rank": 3,
             "total": 8,
             "label": "Top 3",
-            "gold": 3533,
-            "exp": 11630,
+            "gold": 6168,
+            "exp": 18604,
             "fragments": 7,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -2971,19 +2971,19 @@
           "p2",
           {
             "type": "gold",
-            "amount": 3532
+            "amount": 6166
           },
           false
         ],
         [
           "exp",
           "p2",
-          11043
+          17664
         ],
         [
           "jobexp",
           "p2",
-          11043
+          17664
         ],
         [
           "loot",
@@ -3069,8 +3069,8 @@
             "rank": 3,
             "total": 8,
             "label": "Top 3",
-            "gold": 3532,
-            "exp": 11043,
+            "gold": 6166,
+            "exp": 17664,
             "fragments": 7,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -3118,19 +3118,19 @@
           "p4",
           {
             "type": "gold",
-            "amount": 3532
+            "amount": 6167
           },
           false
         ],
         [
           "exp",
           "p4",
-          11238
+          17977
         ],
         [
           "jobexp",
           "p4",
-          11238
+          17977
         ],
         [
           "loot",
@@ -3194,8 +3194,8 @@
             "rank": 3,
             "total": 8,
             "label": "Top 3",
-            "gold": 3532,
-            "exp": 11238,
+            "gold": 6167,
+            "exp": 17977,
             "fragments": 5,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -3243,19 +3243,19 @@
           "p1",
           {
             "type": "gold",
-            "amount": 2122
+            "amount": 3704
           },
           false
         ],
         [
           "exp",
           "p1",
-          6505
+          10406
         ],
         [
           "jobexp",
           "p1",
-          6505
+          10406
         ],
         [
           "loot",
@@ -3274,8 +3274,8 @@
             "rank": 4,
             "total": 8,
             "label": "Top 10",
-            "gold": 2122,
-            "exp": 6505,
+            "gold": 3704,
+            "exp": 10406,
             "fragments": 4,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -3323,19 +3323,19 @@
           "p2",
           {
             "type": "gold",
-            "amount": 2121
+            "amount": 3703
           },
           false
         ],
         [
           "exp",
           "p2",
-          6153
+          9842
         ],
         [
           "jobexp",
           "p2",
-          6153
+          9842
         ],
         [
           "loot",
@@ -3354,8 +3354,8 @@
             "rank": 4,
             "total": 8,
             "label": "Top 10",
-            "gold": 2121,
-            "exp": 6153,
+            "gold": 3703,
+            "exp": 9842,
             "fragments": 3,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -3403,19 +3403,19 @@
           "p4",
           {
             "type": "gold",
-            "amount": 2121
+            "amount": 3703
           },
           false
         ],
         [
           "exp",
           "p4",
-          6270
+          10030
         ],
         [
           "jobexp",
           "p4",
-          6270
+          10030
         ],
         [
           "loot",
@@ -3462,8 +3462,8 @@
             "rank": 4,
             "total": 8,
             "label": "Top 10",
-            "gold": 2121,
-            "exp": 6270,
+            "gold": 3703,
+            "exp": 10030,
             "fragments": 6,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -3511,19 +3511,19 @@
           "p1",
           {
             "type": "gold",
-            "amount": 2124
+            "amount": 3707
           },
           false
         ],
         [
           "exp",
           "p1",
-          6032
+          9650
         ],
         [
           "jobexp",
           "p1",
-          6032
+          9650
         ],
         [
           "loot",
@@ -3570,8 +3570,8 @@
             "rank": 5,
             "total": 8,
             "label": "Top 10",
-            "gold": 2124,
-            "exp": 6032,
+            "gold": 3707,
+            "exp": 9650,
             "fragments": 3,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -3619,19 +3619,19 @@
           "p2",
           {
             "type": "gold",
-            "amount": 2123
+            "amount": 3706
           },
           false
         ],
         [
           "exp",
           "p2",
-          6975
+          11158
         ],
         [
           "jobexp",
           "p2",
-          6975
+          11158
         ],
         [
           "loot",
@@ -3678,8 +3678,8 @@
             "rank": 5,
             "total": 8,
             "label": "Top 10",
-            "gold": 2123,
-            "exp": 6975,
+            "gold": 3706,
+            "exp": 11158,
             "fragments": 6,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -3727,19 +3727,19 @@
           "p4",
           {
             "type": "gold",
-            "amount": 2123
+            "amount": 3706
           },
           false
         ],
         [
           "exp",
           "p4",
-          7092
+          11345
         ],
         [
           "jobexp",
           "p4",
-          7092
+          11345
         ],
         [
           "loot",
@@ -3758,8 +3758,8 @@
             "rank": 5,
             "total": 8,
             "label": "Top 10",
-            "gold": 2123,
-            "exp": 7092,
+            "gold": 3706,
+            "exp": 11345,
             "fragments": 5,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -3807,19 +3807,19 @@
           "p1",
           {
             "type": "gold",
-            "amount": 2125
+            "amount": 3711
           },
           false
         ],
         [
           "exp",
           "p1",
-          6855
+          10965
         ],
         [
           "jobexp",
           "p1",
-          6855
+          10965
         ],
         [
           "loot",
@@ -3878,8 +3878,8 @@
             "rank": 6,
             "total": 8,
             "label": "Top 10",
-            "gold": 2125,
-            "exp": 6855,
+            "gold": 3711,
+            "exp": 10965,
             "fragments": 6,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -3927,19 +3927,19 @@
           "p2",
           {
             "type": "gold",
-            "amount": 2125
+            "amount": 3709
           },
           false
         ],
         [
           "exp",
           "p2",
-          6502
+          10401
         ],
         [
           "jobexp",
           "p2",
-          6502
+          10401
         ],
         [
           "loot",
@@ -3999,8 +3999,8 @@
             "rank": 6,
             "total": 8,
             "label": "Top 10",
-            "gold": 2125,
-            "exp": 6502,
+            "gold": 3709,
+            "exp": 10401,
             "fragments": 6,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -4048,19 +4048,19 @@
           "p4",
           {
             "type": "gold",
-            "amount": 2125
+            "amount": 3710
           },
           false
         ],
         [
           "exp",
           "p4",
-          6620
+          10589
         ],
         [
           "jobexp",
           "p4",
-          6620
+          10589
         ],
         [
           "loot",
@@ -4128,8 +4128,8 @@
             "rank": 6,
             "total": 8,
             "label": "Top 10",
-            "gold": 2125,
-            "exp": 6620,
+            "gold": 3710,
+            "exp": 10589,
             "fragments": 4,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -4177,19 +4177,19 @@
           "p1",
           {
             "type": "gold",
-            "amount": 2127
+            "amount": 3714
           },
           false
         ],
         [
           "exp",
           "p1",
-          6382
+          10209
         ],
         [
           "jobexp",
           "p1",
-          6382
+          10209
         ],
         [
           "loot",
@@ -4208,8 +4208,8 @@
             "rank": 7,
             "total": 8,
             "label": "Top 10",
-            "gold": 2127,
-            "exp": 6382,
+            "gold": 3714,
+            "exp": 10209,
             "fragments": 5,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -4257,19 +4257,19 @@
           "p2",
           {
             "type": "gold",
-            "amount": 2127
+            "amount": 3712
           },
           false
         ],
         [
           "exp",
           "p2",
-          6029
+          9645
         ],
         [
           "jobexp",
           "p2",
-          6029
+          9645
         ],
         [
           "loot",
@@ -4338,8 +4338,8 @@
             "rank": 7,
             "total": 8,
             "label": "Top 10",
-            "gold": 2127,
-            "exp": 6029,
+            "gold": 3712,
+            "exp": 9645,
             "fragments": 5,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -4387,19 +4387,19 @@
           "p4",
           {
             "type": "gold",
-            "amount": 2127
+            "amount": 3713
           },
           false
         ],
         [
           "exp",
           "p4",
-          6147
+          9833
         ],
         [
           "jobexp",
           "p4",
-          6147
+          9833
         ],
         [
           "loot",
@@ -4446,8 +4446,8 @@
             "rank": 7,
             "total": 8,
             "label": "Top 10",
-            "gold": 2127,
-            "exp": 6147,
+            "gold": 3713,
+            "exp": 9833,
             "fragments": 4,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -4495,19 +4495,19 @@
           "p1",
           {
             "type": "gold",
-            "amount": 2129
+            "amount": 3717
           },
           false
         ],
         [
           "exp",
           "p1",
-          5909
+          9453
         ],
         [
           "jobexp",
           "p1",
-          5909
+          9453
         ],
         [
           "loot",
@@ -4554,8 +4554,8 @@
             "rank": 8,
             "total": 8,
             "label": "Top 10",
-            "gold": 2129,
-            "exp": 5909,
+            "gold": 3717,
+            "exp": 9453,
             "fragments": 4,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -4603,19 +4603,19 @@
           "p2",
           {
             "type": "gold",
-            "amount": 2128
+            "amount": 3716
           },
           false
         ],
         [
           "exp",
           "p2",
-          6852
+          10960
         ],
         [
           "jobexp",
           "p2",
-          6852
+          10960
         ],
         [
           "loot",
@@ -4662,8 +4662,8 @@
             "rank": 8,
             "total": 8,
             "label": "Top 10",
-            "gold": 2128,
-            "exp": 6852,
+            "gold": 3716,
+            "exp": 10960,
             "fragments": 4,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -4711,19 +4711,19 @@
           "p4",
           {
             "type": "gold",
-            "amount": 2129
+            "amount": 3716
           },
           false
         ],
         [
           "exp",
           "p4",
-          6969
+          11148
         ],
         [
           "jobexp",
           "p4",
-          6969
+          11148
         ],
         [
           "loot",
@@ -4742,8 +4742,8 @@
             "rank": 8,
             "total": 8,
             "label": "Top 10",
-            "gold": 2129,
-            "exp": 6969,
+            "gold": 3716,
+            "exp": 11148,
             "fragments": 3,
             "bossName": "Glacier-King Ymirheim"
           }
@@ -4789,19 +4789,19 @@
           "p3",
           {
             "type": "gold",
-            "amount": 7130
+            "amount": 12447
           },
           false
         ],
         [
           "exp",
           "p3",
-          17695
+          28306
         ],
         [
           "jobexp",
           "p3",
-          17695
+          28306
         ],
         [
           "loot",

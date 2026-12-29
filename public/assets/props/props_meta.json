@@ -1,0 +1,102 @@
+{
+  "town_banner_0": {
+    "file": "assets/props/town_banner_0.png",
+    "w": 64,
+    "h": 108,
+    "ax": 32.0,
+    "ay": 94.0
+  },
+  "town_banner_1": {
+    "file": "assets/props/town_banner_1.png",
+    "w": 64,
+    "h": 108,
+    "ax": 32.0,
+    "ay": 94.0
+  },
+  "town_banner_2": {
+    "file": "assets/props/town_banner_2.png",
+    "w": 64,
+    "h": 108,
+    "ax": 32.0,
+    "ay": 94.0
+  },
+  "town_banner_3": {
+    "file": "assets/props/town_banner_3.png",
+    "w": 64,
+    "h": 108,
+    "ax": 32.0,
+    "ay": 94.0
+  },
+  "weapon_rack_0": {
+    "file": "assets/props/weapon_rack_0.png",
+    "w": 88,
+    "h": 84,
+    "ax": 44.0,
+    "ay": 65.9
+  },
+  "weapon_rack_1": {
+    "file": "assets/props/weapon_rack_1.png",
+    "w": 88,
+    "h": 84,
+    "ax": 44.0,
+    "ay": 65.9
+  },
+  "forge_hearth": {
+    "file": "assets/props/forge_hearth.png",
+    "w": 96,
+    "h": 86,
+    "ax": 48.0,
+    "ay": 62.2,
+    "flameY": 30
+  },
+  "coal_pile": {
+    "file": "assets/props/coal_pile.png",
+    "w": 84,
+    "h": 64,
+    "ax": 42.0,
+    "ay": 43.6
+  },
+  "hanging_lantern_0": {
+    "file": "assets/props/hanging_lantern_0.png",
+    "w": 66,
+    "h": 102,
+    "ax": 33.0,
+    "ay": 86.0
+  },
+  "hanging_lantern_1": {
+    "file": "assets/props/hanging_lantern_1.png",
+    "w": 66,
+    "h": 102,
+    "ax": 33.0,
+    "ay": 86.0
+  },
+  "barrel_stack_0": {
+    "file": "assets/props/barrel_stack_0.png",
+    "w": 88,
+    "h": 78,
+    "ax": 44.0,
+    "ay": 61.0
+  },
+  "barrel_stack_1": {
+    "file": "assets/props/barrel_stack_1.png",
+    "w": 88,
+    "h": 78,
+    "ax": 44.0,
+    "ay": 61.0
+  },
+  "brazier": {
+    "file": "assets/props/brazier.png",
+    "w": 68,
+    "h": 84,
+    "ax": 34.0,
+    "ay": 61.8,
+    "flameY": 38
+  },
+  "training_dummy": {
+    "file": "assets/props/training_dummy.png",
+    "w": 80,
+    "h": 104,
+    "ax": 40.0,
+    "ay": 86.4
+  }
+}

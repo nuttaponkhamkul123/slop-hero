@@ -7,6 +7,15 @@ import { weaponAbility } from '../items';
 import * as SP from '../spCards';
 import { SKILL_DAMAGE_SCALE, BLOOD_AURA_START_HP, ULT_COOLDOWN, ULT_CHARGE_MAX, ULT_LOCK_SECONDS, SHADOW_SKIPS_SHAPES } from '../config/constants';
 import { ALL_CLASS_SKILLS, SKILL_RUNES, DEFAULT_EQUIPPED_SKILLS, CLIENT_SKILL_SLOTS, DEFAULT_SKILL_FOR_SLOT } from '../data/skills';
+import { ITEMS } from '../items';
+import { addBossStagger, getBossBreakMult } from '../bossStagger';
+import {
+  hasAnySupportGems,
+  computeSkillSupportMods,
+  socketSupportGem,
+  unsocketSupportGem,
+  unlockSkillSocket
+} from '../supportGems';
 import type { Player, Mob } from '../entities/types';
 
 export class SkillSystem {
@@ -79,6 +88,51 @@ export class SkillSystem {
     this.gs.sendDirectMessage(player.id, `⚡ [${player.name}] customized their active ability loadout.`);
   }
 
+  handleSocketSupportGem(socketId: any, data: any) {
+    const player = this.gs.players.get(socketId);
+    if (!player || player.isDead || !data) return;
+    const res = socketSupportGem(player, data.slot, data.socketIndex, data.gemId, ITEMS);
+    const socket = this.gs.io.sockets.sockets.get(socketId);
+    if (socket) {
+      socket.emit('floating_text', { x: player.x, y: player.y - 0.75, text: res.message, color: res.color || '#facc15' });
+      if (res.ok) {
+        socket.emit('player_updated', player);
+        socket.emit('custom_skills_updated', { equippedSkills: player.equippedSkills });
+        if ((this.gs as any).savePlayerAccount) (this.gs as any).savePlayerAccount(socketId);
+      }
+    }
+  }
+
+  handleUnsocketSupportGem(socketId: any, data: any) {
+    const player = this.gs.players.get(socketId);
+    if (!player || player.isDead || !data) return;
+    const res = unsocketSupportGem(player, data.slot, data.socketIndex, ITEMS);
+    const socket = this.gs.io.sockets.sockets.get(socketId);
+    if (socket) {
+      socket.emit('floating_text', { x: player.x, y: player.y - 0.75, text: res.message, color: res.color || '#94a3b8' });
+      if (res.ok) {
+        socket.emit('player_updated', player);
+        socket.emit('custom_skills_updated', { equippedSkills: player.equippedSkills });
+        if ((this.gs as any).savePlayerAccount) (this.gs as any).savePlayerAccount(socketId);
+      }
+    }
+  }
+
+  handleUnlockSkillSocket(socketId: any, data: any) {
+    const player = this.gs.players.get(socketId);
+    if (!player || player.isDead || !data) return;
+    const res = unlockSkillSocket(player, data.slot);
+    const socket = this.gs.io.sockets.sockets.get(socketId);
+    if (socket) {
+      socket.emit('floating_text', { x: player.x, y: player.y - 0.8, text: res.message, color: res.color || '#38bdf8' });
+      if (res.ok) {
+        socket.emit('player_updated', player);
+        socket.emit('custom_skills_updated', { equippedSkills: player.equippedSkills });
+        if ((this.gs as any).savePlayerAccount) (this.gs as any).savePlayerAccount(socketId);
+      }
+    }
+  }
+
   // The skill definition used for a slot; a transformed hero uses the card's
   // own SP skill, its damage scaled by the card's upgrade level.
   resolvePlayerSkill(player: Player, slot: any, skillId: any) {
@@ -147,6 +201,8 @@ export class SkillSystem {
       return;
     }
     const runeId = (player.equippedSkills.runes && player.equippedSkills.runes[slot]) || 'none';
+    const isAftershockCast = !!(skillData && skillData._isAftershock);
+    const sup = hasAnySupportGems(player, slot) ? computeSkillSupportMods(player, slot) : null;
 
     const socket = this.gs.io.sockets.sockets.get(socketId);
     const playerTalents = player.skills || {};
@@ -173,19 +229,39 @@ export class SkillSystem {
     if (playerTalents.mana_flow) {
       mpCost = Math.max(2, Math.round(mpCost * (1 - playerTalents.mana_flow * 0.30)));
     }
+    if (sup && sup.mpMult !== 1) {
+      mpCost = Math.max(1, Math.round(mpCost * sup.mpMult));
+    }
 
     if (skill.cardId === 'sp_reaver' && player.overheatUntil > Date.now()) mpCost = 0;
 
-    if (!recall && player.mp < mpCost) {
-      if (socket) {
-        socket.emit('floating_text', {
-          x: player.x,
-          y: player.y - 0.7,
-          text: '⚠️ Not enough Mana!',
-          color: '#38bdf8'
-        });
+    const useLifetap = !!(sup && sup.lifetap && mpCost > 0);
+    const hpCost = useLifetap ? Math.min(Math.max(1, player.hp - 1), Math.max(2, Math.round(mpCost * 0.85))) : 0;
+
+    if (!recall && !isAftershockCast) {
+      if (useLifetap) {
+        if (player.hp <= 2) {
+          if (socket) {
+            socket.emit('floating_text', {
+              x: player.x,
+              y: player.y - 0.7,
+              text: '🩸 Not enough HP for Lifetap!',
+              color: '#e11d48'
+            });
+          }
+          return;
+        }
+      } else if (player.mp < mpCost) {
+        if (socket) {
+          socket.emit('floating_text', {
+            x: player.x,
+            y: player.y - 0.7,
+            text: '⚠️ Not enough Mana!',
+            color: '#38bdf8'
+          });
+        }
+        return;
       }
-      return;
     }
 
     const runeCounts = this.gs.getWeaponRuneCounts(player);
@@ -193,6 +269,9 @@ export class SkillSystem {
     if (runeCounts.tempest > 0) {
       // (the 0.4s floor never lengthens a cooldown that is already shorter, e.g. Rift Step's 0.1s)
       cooldown = Math.max(Math.min(0.4, cooldown), Number((cooldown * Math.pow(0.8, runeCounts.tempest)).toFixed(2)));
+    }
+    if (sup && sup.cdMult !== 1) {
+      cooldown = Math.max(Math.min(0.4, cooldown), Number((cooldown * sup.cdMult).toFixed(2)));
     }
     // Cooldown reduction from gear and attributes
     if (player.cdr > 0) cooldown = Number((cooldown * (1 - player.cdr)).toFixed(2));
@@ -211,8 +290,12 @@ export class SkillSystem {
       if (playerTalents.shadow_sprint) cooldown = Math.max(0.4, cooldown - playerTalents.shadow_sprint * 0.4);
     }
 
-    if (!recall) {
-      player.mp -= mpCost;
+    if (!recall && !isAftershockCast) {
+      if (useLifetap) {
+        player.hp = Math.max(1, player.hp - hpCost);
+      } else {
+        player.mp -= mpCost;
+      }
       player.skillCooldowns[slot] = cooldown;
       player.skillCooldowns[rawSlot] = cooldown;
       if (slot === 'slot1') player.skillCooldown = cooldown;
@@ -225,15 +308,25 @@ export class SkillSystem {
       if (socket) socket.emit('player_updated', player);
     }
 
+    // Apply Support Gem AoE scaling cleanly via shallow clone (no mutation of catalog skill defs)
+    let activeSkill = skill;
+    if (sup && sup.aoeMult !== 1) {
+      activeSkill = Object.assign({}, skill);
+      if (typeof activeSkill.radius === 'number') activeSkill.radius = Number((activeSkill.radius * sup.aoeMult).toFixed(2));
+      if (typeof activeSkill.r === 'number') activeSkill.r = Number((activeSkill.r * sup.aoeMult).toFixed(2));
+    }
+
     const mobsMap = this.gs.getMobsMap(player.zone);
     let totalDmgDealt = 0;
+    let chainBudget = sup && sup.chainCount > 0 ? sup.chainCount * 3 : 0;
 
     // `canCrit` only allows a crit; it is rolled like a basic attack, plus the
-    // skill's own critBonus (e.g. Fan of Knives, Shadowstep).
-    const skillCritChance = 0.15 + (player.critChanceBonus || 0) + (skill.critBonus || 0);
+    // skill's own critBonus (e.g. Fan of Knives, Shadowstep) and Support Gems.
+    const skillCritChance = 0.15 + (player.critChanceBonus || 0) + (activeSkill.critBonus || 0) + (sup ? sup.critChanceBonus : 0);
+    const echoScale = isAftershockCast ? 0.55 : 1;
     const applySkillDamage = (mob: Mob, baseDmg: any, canCrit = false) => {
       const isCrit = canCrit && Math.random() < skillCritChance;
-      let dmg = Math.max(1, Math.round(baseDmg * SKILL_DAMAGE_SCALE));
+      let dmg = Math.max(1, Math.round(baseDmg * SKILL_DAMAGE_SCALE * echoScale));
       if (runeId === 'flame') {
         dmg = Math.round(dmg * 1.25);
         mob.burnTimer = 3.5;
@@ -246,12 +339,62 @@ export class SkillSystem {
       if (runeId === 'tempest') {
         dmg = Math.round(dmg * 1.10);
       }
+      if (sup) {
+        if (sup.dmgMult !== 1) dmg = Math.round(dmg * sup.dmgMult);
+        if (isCrit && sup.critDmgMult !== 1) dmg = Math.round(dmg * sup.critDmgMult);
+        if (sup.executeBonus > 0 && ((mob.maxHp > 0 && mob.hp / mob.maxHp <= 0.35) || getBossBreakMult(mob) > 1)) {
+          dmg = Math.round(dmg * (1 + sup.executeBonus));
+        }
+        if (sup.chillFreeze && ((mob.chillTimer || 0) > 0 || (mob.frozenTimer || 0) > 0)) {
+          dmg = Math.round(dmg * 1.20);
+        }
+        if (sup.burn) {
+          mob.burnTimer = Math.max(mob.burnTimer || 0, 4.0);
+          mob.burnDmg = Math.max(mob.burnDmg || 0, 22);
+        }
+        if (sup.chillFreeze) {
+          mob.chillTimer = Math.max(mob.chillTimer || 0, 4.0);
+          if (Math.random() < 0.30) mob.frozenTimer = Math.max(mob.frozenTimer || 0, 1.4);
+        }
+      }
       if (player.berserkTimer > 0) {
         dmg = Math.round(dmg * 1.35);
       }
       if (player.bloodlust) dmg = Math.round(dmg * this.gs.bloodRage(player));
-      this.gs.applyDamageToMob(player, mob, dmg, isCrit);
+      this.gs.applyDamageToMob(player, mob, dmg, isCrit, isAftershockCast);
       totalDmgDealt += dmg;
+
+      // Heavy Impact Support: bonus Boss Stagger buildup
+      if (sup && sup.staggerMult > 1 && mob.isBoss && mob.state !== 'dead' && (this.gs as any).tickInterval) {
+        addBossStagger(this.gs, mob, player, Math.round((isCrit ? 18 : 9) * (sup.staggerMult - 1)));
+      }
+
+      // Chain Support: arc lightning to nearby foes (capped per cast for 60 FPS safety)
+      if (sup && sup.chainCount > 0 && chainBudget > 0 && mobsMap) {
+        let bounced = 0;
+        const targets: { mob: Mob; dist: number }[] = [];
+        for (const other of mobsMap.values()) {
+          if (other === mob || other.state === 'dead') continue;
+          const d = Math.hypot(other.x - mob.x, other.y - mob.y);
+          if (d <= 4.5) targets.push({ mob: other, dist: d });
+        }
+        targets.sort((a, b) => a.dist - b.dist);
+        const chainDmg = Math.max(1, Math.round(dmg * 0.50));
+        const chainPts: { x: number; y: number }[] = [{ x: mob.x, y: mob.y }];
+        for (const t of targets) {
+          if (bounced >= sup.chainCount || chainBudget <= 0) break;
+          this.gs.applyDamageToMob(player, t.mob, chainDmg, false, true);
+          totalDmgDealt += chainDmg;
+          chainPts.push({ x: t.mob.x, y: t.mob.y });
+          bounced++;
+          chainBudget--;
+        }
+        if (bounced > 0) {
+          this.gs.emitZone(player.zone, 'skill_fx', {
+            type: 'chain_lightning', x: mob.x, y: mob.y, targets: chainPts, color: '#facc15', playerId: player.id
+          });
+        }
+      }
     };
 
     // Helper for Dash vector calculations
@@ -295,17 +438,54 @@ export class SkillSystem {
     }
 
     // EXECUTE SPECIFIC ABILITY
-    const handler = Object.prototype.hasOwnProperty.call(BASE_SKILL_HANDLERS, skill.spShape ? 'sp_skill' : skill.id) ? BASE_SKILL_HANDLERS[skill.spShape ? 'sp_skill' : skill.id] : null;
+    const handler = Object.prototype.hasOwnProperty.call(BASE_SKILL_HANDLERS, activeSkill.spShape ? 'sp_skill' : activeSkill.id) ? BASE_SKILL_HANDLERS[activeSkill.spShape ? 'sp_skill' : activeSkill.id] : null;
     if (handler) {
-      handler({ gs: this.gs, player, skill, slot, rawSlot, cooldown, runeId, mobsMap, playerTalents, skillData, socket, recall, applySkillDamage, computeDashVector, mpCost, runeCounts, skillCritChance, socket0, skillId });
+      handler({ gs: this.gs, player, skill: activeSkill, slot, rawSlot, cooldown, runeId, mobsMap, playerTalents, skillData, socket, recall, applySkillDamage, computeDashVector, mpCost, runeCounts, skillCritChance, socket0, skillId });
     }
 
-    // Process Vampiric & Berserk heals (balanced with Max HP caps)
+    // Aftershock Support: echo the skill 0.45s later at 55% power (cannot echo itself)
+    if (sup && sup.aftershock && !isAftershockCast && !recall && activeSkill.spShape !== 'aura') {
+      const zone0 = player.zone;
+      const inst0 = player.dungeonInstanceId || null;
+      const echoX = Number.isFinite(skillData && skillData.targetX) ? skillData.targetX : player.x;
+      const echoY = Number.isFinite(skillData && skillData.targetY) ? skillData.targetY : player.y;
+      setTimeout(() => {
+        if (player.isDead || player.zone !== zone0 || (player.dungeonInstanceId || null) !== inst0) return;
+        if (activeSkill.isDash) {
+          // For movement skills, emit a crisp 55% shockwave burst at landing spot instead of re-teleporting
+          const burstR = Number((2.8 * sup.aoeMult).toFixed(2));
+          const liveMobs = this.gs.getMobsMap(player.zone);
+          const mult = (activeSkill.dmgMult || 1.2) * 0.55;
+          if (liveMobs) {
+            for (const m of liveMobs.values()) {
+              if (m.state === 'dead') continue;
+              if (Math.hypot(m.x - player.x, m.y - player.y) <= burstR) {
+                const dmg = Math.max(1, Math.round(player.dmg * mult * SKILL_DAMAGE_SCALE * sup.dmgMult));
+                this.gs.applyDamageToMob(player, m, dmg, false, true);
+              }
+            }
+          }
+          this.gs.emitZone(player.zone, 'skill_fx', { type: 'earthshaker', x: player.x, y: player.y, radius: burstR, color: '#f59e0b', playerId: player.id });
+          this.gs.emitZone(player.zone, 'floating_text', { x: player.x, y: player.y - 1.1, text: '✦ AFTERSHOCK', color: '#f59e0b', size: 13 });
+        } else {
+          this.gs.emitZone(player.zone, 'floating_text', { x: player.x, y: player.y - 1.1, text: '✦ AFTERSHOCK', color: '#f59e0b', size: 13 });
+          this.handlePlayerSkill(socketId, { ...skillData, skillSlot: rawSlot, targetX: echoX, targetY: echoY, _isAftershock: true });
+        }
+      }, 450);
+    }
+
+    // Process Vampiric, Soul Leech & Berserk heals (balanced with Max HP caps)
     if (runeId === 'vampiric' && totalDmgDealt > 0) {
       const maxDrain = Math.max(2, Math.round(player.maxHp * 0.08));
       const vHeal = Math.min(maxDrain, Math.max(1, Math.round(totalDmgDealt * 0.05)));
       player.hp = Math.min(player.maxHp, player.hp + vHeal);
       this.gs.emitZone(player.zone, 'floating_text', { x: player.x, y: player.y - 0.6, text: `+${vHeal} HP (Vampiric Drain)`, color: '#c084fc' });
+    }
+    if (sup && sup.leechPct > 0 && totalDmgDealt > 0) {
+      const maxLeech = Math.max(2, Math.round(player.maxHp * 0.10));
+      const lHeal = Math.min(maxLeech, Math.max(1, Math.round(totalDmgDealt * sup.leechPct)));
+      player.hp = Math.min(player.maxHp, player.hp + lHeal);
+      this.gs.emitZone(player.zone, 'floating_text', { x: player.x, y: player.y - 0.55, text: `+${lHeal} HP (Soul Leech)`, color: '#c084fc' });
     }
     if (player.berserkTimer > 0 && totalDmgDealt > 0) {
       const maxBHeal = Math.max(2, Math.round(player.maxHp * 0.06));

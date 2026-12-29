@@ -1,6 +1,7 @@
 // Item Database & Loot Tables for Slop Hero
 import { ELEMENT_INFO } from './elements';
 import { WING_SKIN_ITEMS } from './wingSkins';
+import { SUPPORT_GEM_ITEMS } from './supportGems';
 import { rollDropAttrs } from './itemAttributes';
 import consumables from './data/items/consumables.json';
 import materials from './data/items/materials.json';
@@ -37,6 +38,7 @@ const ITEM_CATEGORIES = {
 
 const ITEMS: Record<string, any> = {
   ...WING_SKIN_ITEMS,          // SP wing skins (wingSkins.ts)
+  ...SUPPORT_GEM_ITEMS,        // PoE 2-style Support Gems & Jeweller's Orbs (supportGems.ts)
   ...consumables,
   ...materials,
   ...treasures,

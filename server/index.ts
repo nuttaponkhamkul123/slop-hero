@@ -417,6 +417,18 @@ io.on('connection', (socket: Socket) => {
     gameServer.handleCustomizeSkill(socket.id, data);
   });
 
+  socket.on('socket_support_gem', (data: any) => {
+    gameServer.handleSocketSupportGem(socket.id, data);
+  });
+
+  socket.on('unsocket_support_gem', (data: any) => {
+    gameServer.handleUnsocketSupportGem(socket.id, data);
+  });
+
+  socket.on('unlock_skill_socket', (data: any) => {
+    gameServer.handleUnlockSkillSocket(socket.id, data);
+  });
+
   // Party System Socket Handlers
   socket.on('party_invite', (data: any) => {
     gameServer.handlePartyInvite(socket.id, data);
@@ -452,6 +464,10 @@ io.on('connection', (socket: Socket) => {
 
   socket.on('set_potion_slot', (data: any) => {
     gameServer.handleSetPotionSlot(socket.id, data);
+  });
+
+  socket.on('set_loot_filter', (data: any) => {
+    gameServer.handleSetLootFilter(socket.id, data);
   });
 
   socket.on('disconnect', () => {

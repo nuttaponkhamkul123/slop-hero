@@ -84,6 +84,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let allSkillsCatalog = {};
   let skillRunesCatalog = {};
+  let supportGemsCatalog = null;
+  let activeSupportPicker = null; // { slot, socketIndex } | null
   let selectedLoadoutSlot = 'slot1';
   let activeSkillsModalTab = 'talents'; // Default to passive talents tree
 
@@ -606,7 +608,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const fountainWaypointModal = document.getElementById('fountainWaypointModal');
   const btnCloseWaypointModal = document.getElementById('btnCloseWaypointModal');
   const waypointZoneGrid = document.getElementById('waypointZoneGrid');
+  const waypointZoneDetail = document.getElementById('waypointZoneDetail');
   const waypointHeroLvl = document.getElementById('waypointHeroLvl');
+  const waypointUnlockCount = document.getElementById('waypointUnlockCount');
+  let waypointZonesCache = [];
+  let waypointSelectedId = null;
 
   function closeFountainWaypointModal() {
     if (fountainWaypointModal) fountainWaypointModal.style.display = 'none';
@@ -617,32 +623,50 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.target === fountainWaypointModal) closeFountainWaypointModal();
     });
   }
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && fountainWaypointModal && fountainWaypointModal.style.display === 'flex') {
+      e.stopPropagation();
+      closeFountainWaypointModal();
+    }
+  }, true);
 
-  function openFountainWaypointModal(zones) {
-    if (!fountainWaypointModal || !waypointZoneGrid) return;
+  function renderFountainWaypointModal() {
+    if (!waypointZoneGrid) return;
     const playerLvl = (localPlayer && localPlayer.level) || 1;
-    if (waypointHeroLvl) waypointHeroLvl.textContent = `Lv. ${playerLvl}`;
-    const list = Array.isArray(zones) ? zones : [];
+    const list = waypointZonesCache;
+    const isUnlocked = (z) => (typeof z.unlocked === 'boolean') ? z.unlocked : (playerLvl >= (z.gateLevel || 1));
+    const unlockedCount = list.filter(isUnlocked).length;
+
+    if (waypointHeroLvl) waypointHeroLvl.innerHTML = `Hero Level: <b>Lv. ${playerLvl}</b>`;
+    if (waypointUnlockCount) waypointUnlockCount.innerHTML = `Zones Unlocked: <b>${unlockedCount} / ${list.length}</b>`;
+
+    if (!waypointSelectedId || !list.some(z => z.id === waypointSelectedId)) {
+      const highestUnlocked = [...list].reverse().find(isUnlocked);
+      waypointSelectedId = (highestUnlocked || list[0] || {}).id || null;
+    }
+
+    const lockIco = window.PixelIcons ? PixelIcons.html('lock') : '🔒';
     waypointZoneGrid.innerHTML = '';
     list.forEach((z, idx) => {
-      const unlocked = (typeof z.unlocked === 'boolean') ? z.unlocked : (playerLvl >= (z.gateLevel || 1));
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'waypoint-zone-card' + (unlocked ? '' : ' is-locked');
-      card.style.setProperty('--zone-color', z.color || '#38bdf8');
-      card.innerHTML = `
-        <div class="waypoint-zone-top">
-          <span class="waypoint-zone-idx">ZONE ${idx + 1}</span>
-          <span class="waypoint-zone-lv">Lv. ${z.minLevel}-${z.maxLevel}</span>
-        </div>
-        <div class="waypoint-zone-name">${escapeHtml(z.name)}</div>
-        <div class="waypoint-zone-boss">Boss: ${escapeHtml(z.bossName || 'Field Guardian')} (Lv.${z.bossLevel || z.maxLevel})</div>
-        <div class="waypoint-zone-action">
-          <span>${unlocked ? '✦ TELEPORT' : `🔒 REQUIRES LV.${z.gateLevel}+`}</span>
-          <span>${unlocked ? '→' : ''}</span>
-        </div>
+      const unlocked = isUnlocked(z);
+      const selected = z.id === waypointSelectedId;
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = `waypoint-row${selected ? ' is-selected' : ''}${unlocked ? '' : ' is-locked'}`;
+      row.innerHTML = `
+        <span class="waypoint-row-dot" style="background:${z.color || '#38bdf8'};"></span>
+        <span class="waypoint-row-text">
+          <span class="waypoint-row-name">${escapeHtml(z.name)}</span>
+          <span class="waypoint-row-sub">Zone ${idx + 1} · Lv. ${z.minLevel}–${z.maxLevel}</span>
+        </span>
+        ${unlocked ? '<span class="waypoint-row-tag is-open">OPEN</span>' : `<span class="waypoint-row-tag is-locked">${lockIco} Lv.${z.gateLevel}</span>`}
       `;
-      card.addEventListener('click', () => {
+      row.addEventListener('click', () => {
+        waypointSelectedId = z.id;
+        renderFountainWaypointModal();
+        if (window.soundEngine) window.soundEngine.playTargetLock();
+      });
+      row.addEventListener('dblclick', () => {
         if (!unlocked) {
           if (window.soundEngine) window.soundEngine.playUpgradeFail();
           return;
@@ -651,8 +675,56 @@ document.addEventListener('DOMContentLoaded', () => {
         closeFountainWaypointModal();
         if (window.soundEngine) window.soundEngine.playSkillWhoosh();
       });
-      waypointZoneGrid.appendChild(card);
+      waypointZoneGrid.appendChild(row);
     });
+
+    if (!waypointZoneDetail) return;
+    const activeIdx = list.findIndex(z => z.id === waypointSelectedId);
+    const active = activeIdx >= 0 ? list[activeIdx] : null;
+    if (!active) {
+      waypointZoneDetail.innerHTML = '<div class="waypoint-empty">No field zones available.</div>';
+      return;
+    }
+    const unlocked = isUnlocked(active);
+    const gateLv = active.gateLevel || 1;
+    const bossName = active.bossName || 'Field Guardian';
+    const bossLv = active.bossLevel || active.maxLevel;
+    const starIco = window.PixelIcons ? PixelIcons.html('star') : '';
+    const skullIco = window.PixelIcons ? PixelIcons.html('skull') : '';
+
+    waypointZoneDetail.innerHTML = `
+      <div class="waypoint-hero">
+        <div class="waypoint-hero-badge" style="--zone-color:${active.color || '#38bdf8'};">
+          <span>Z${activeIdx + 1}</span>
+        </div>
+        <div class="waypoint-hero-meta">
+          <div class="waypoint-hero-name">${escapeHtml(active.name)}</div>
+          <div class="waypoint-hero-sub">Field Zone ${activeIdx + 1} · Monster Lv. ${active.minLevel}–${active.maxLevel}</div>
+        </div>
+      </div>
+      <div class="waypoint-info-box">
+        <div class="waypoint-info-title">ZONE DETAILS</div>
+        <div class="waypoint-info-row"><span>${starIco} Recommended Level</span><b>Lv. ${active.minLevel} – ${active.maxLevel}</b></div>
+        <div class="waypoint-info-row"><span>${skullIco} Zone Boss</span><b>${escapeHtml(bossName)} (Lv. ${bossLv})</b></div>
+        <div class="waypoint-info-row ${unlocked ? 'is-met' : 'is-short'}"><span>Access Requirement</span><b>${unlocked ? 'Unlocked' : `Requires Lv. ${gateLv}+`}</b></div>
+      </div>
+      <button type="button" class="btn-primary waypoint-tp-btn" ${unlocked ? '' : 'disabled'}>${unlocked ? 'TELEPORT TO ZONE' : `LOCKED (REQUIRES LV. ${gateLv}+)`}</button>
+    `;
+    const tpBtn = waypointZoneDetail.querySelector('.waypoint-tp-btn');
+    if (tpBtn) {
+      tpBtn.addEventListener('click', () => {
+        if (!unlocked) return;
+        socket.emit('teleport_field_zone', { zoneId: active.id });
+        closeFountainWaypointModal();
+        if (window.soundEngine) window.soundEngine.playSkillWhoosh();
+      });
+    }
+  }
+
+  function openFountainWaypointModal(zones) {
+    if (!fountainWaypointModal || !waypointZoneGrid) return;
+    waypointZonesCache = Array.isArray(zones) ? zones : [];
+    renderFountainWaypointModal();
     fountainWaypointModal.style.display = 'flex';
     if (window.soundEngine) window.soundEngine.playSkillWhoosh();
   }
@@ -861,6 +933,48 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // ---- Auth / Realm Loading Dialog Controller ----
+  const authLoadingOverlay = document.getElementById('authLoadingOverlay');
+  const authLoadingTitle = document.getElementById('authLoadingTitle');
+  const authLoadingSub = document.getElementById('authLoadingSub');
+  let _authLoadingTimer = null;
+  let _authLoadingShownAt = 0;
+
+  function setAuthButtonsBusy(busy) {
+    if (btnSubmitLogin) btnSubmitLogin.disabled = busy;
+    if (btnSubmitRegister) btnSubmitRegister.disabled = busy;
+    if (btnEnterWorld) btnEnterWorld.disabled = busy;
+  }
+
+  function showAuthLoading(title, sub, timeoutMs = 12000) {
+    _authLoadingShownAt = performance.now();
+    if (authLoadingTitle) authLoadingTitle.textContent = title || 'LOADING...';
+    if (authLoadingSub) authLoadingSub.textContent = sub || 'Please wait...';
+    if (authLoadingOverlay) authLoadingOverlay.style.display = 'flex';
+    setAuthButtonsBusy(true);
+    clearTimeout(_authLoadingTimer);
+    _authLoadingTimer = setTimeout(() => {
+      hideAuthLoading(true);
+      if (document.body.classList.contains('pre-login')) {
+        showAuthAlert('การเชื่อมต่อใช้เวลานานเกินไป กรุณาลองใหม่อีกครั้ง (Connection timed out)');
+      }
+    }, timeoutMs);
+  }
+
+  function hideAuthLoading(immediate = false, onDone = null) {
+    clearTimeout(_authLoadingTimer);
+    _authLoadingTimer = null;
+    const elapsed = performance.now() - _authLoadingShownAt;
+    const delay = immediate ? 0 : Math.max(0, 260 - elapsed);
+    const finish = () => {
+      if (authLoadingOverlay) authLoadingOverlay.style.display = 'none';
+      setAuthButtonsBusy(false);
+      if (typeof onDone === 'function') onDone();
+    };
+    if (delay > 0) setTimeout(finish, delay);
+    else finish();
+  }
+
   // Submit Login
   if (btnSubmitLogin) {
     btnSubmitLogin.addEventListener('click', () => {
@@ -872,6 +986,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
       window.soundEngine.playCoin();
+      showAuthLoading('SIGNING IN...', `Authenticating ${u}...`);
       socket.emit('account_login', { username: u, password: p });
     });
   }
@@ -892,6 +1007,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const name = ((document.getElementById('csFullName') || {}).value || '').trim();
         if (name.length < 2) { showAuthAlert('ชื่อตัวละครต้องมีอย่างน้อย 2 ตัวอักษร'); return; }
         window.soundEngine.playLevelUp();
+        showAuthLoading('FORGING HERO...', `Creating ${name}...`);
         socket.emit('create_character', { token: authenticatedAccount && authenticatedAccount.token, name, characterClass: selectedClass });
         return;
       }
@@ -909,6 +1025,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
       window.soundEngine.playLevelUp();
+      showAuthLoading('CREATING ACCOUNT...', `Registering ${u} & forging ${h}...`);
       socket.emit('account_register', {
         username: u,
         password: p,
@@ -948,6 +1065,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function openCreateCharacter() {
     clearAuthAlert();
+    stopCharShowcase();
     setSignedInCard(false);
     setCreateMode(true);
     if (csCreate) csCreate.style.display = 'none';
@@ -966,11 +1084,343 @@ document.addEventListener('DOMContentLoaded', () => {
     window.soundEngine.playSkillWhoosh();
   }
 
+  // ---- Character Select Full Hero Showcase Renderer ----
+  const CS_CLS_COLOR = { warrior: '#d67b5c', mage: '#a682c8', rogue: '#6bb583' };
+  const CS_ZONE_LABELS = {
+    town: 'TOWN OF SLOP HERO',
+    field1: 'GREENMEADOW OUTSKIRTS',
+    field2: 'WHISPERING WOODS',
+    field3: 'ASHEN HIGHLANDS',
+    field4: 'FROSTFELL PEAKS',
+    field5: 'OBSIDIAN SANCTUM'
+  };
+  const CS_GEAR_SLOTS = [
+    ['weapon', 'WPN'],
+    ['helmet', 'HLM'],
+    ['armor', 'ARM'],
+    ['gloves', 'GLV'],
+    ['boots', 'BTS'],
+    ['cape', 'CPE']
+  ];
+  const CS_FACINGS = [
+    { view: 'S', flip: false },
+    { view: 'SE', flip: false },
+    { view: 'E', flip: false },
+    { view: 'NE', flip: false },
+    { view: 'N', flip: false },
+    { view: 'NE', flip: true },
+    { view: 'E', flip: true },
+    { view: 'SE', flip: true }
+  ];
+
+  const csShowcase = {
+    canvas: document.getElementById('csShowcaseCanvas'),
+    raf: 0,
+    hero: null,
+    facingIdx: 0,
+    pose: 'idle',
+    t: 0,
+    lastTs: 0,
+    dragX: null,
+    motes: Array.from({ length: 18 }, () => ({
+      x: (Math.random() - 0.5) * 210,
+      y: Math.random() * 210 - 170,
+      vy: -(8 + Math.random() * 14),
+      vx: (Math.random() - 0.5) * 6,
+      sz: Math.random() > 0.65 ? 3 : 2,
+      a: 0.16 + Math.random() * 0.32,
+      phase: Math.random() * Math.PI * 2
+    }))
+  };
+
+  function resizeCharShowcase() {
+    const cv = csShowcase.canvas;
+    if (!cv) return;
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(280, Math.round(rect.width || 520));
+    const h = Math.max(240, Math.round(rect.height || 340));
+    if (cv.width !== w || cv.height !== h) {
+      cv.width = w;
+      cv.height = h;
+    }
+  }
+
+  function drawCharShowcaseFrame(ts) {
+    if (!csShowcase.raf) return;
+    if (!viewCharSelect || viewCharSelect.style.display === 'none' || (authModal && authModal.style.display === 'none')) {
+      csShowcase.raf = 0;
+      return;
+    }
+    const dt = csShowcase.lastTs ? Math.min(0.05, (ts - csShowcase.lastTs) / 1000) : 0.016;
+    csShowcase.lastTs = ts;
+    csShowcase.t += dt;
+
+    const cv = csShowcase.canvas;
+    if (cv) {
+      resizeCharShowcase();
+      const ctx = cv.getContext('2d');
+      const w = cv.width, h = cv.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = Math.round(w * 0.5);
+      const footY = Math.round(h * 0.78);
+      const hero = csShowcase.hero;
+
+      // 1. Subtle warm overhead pale-yellow torchlight cone
+      const cone = ctx.createRadialGradient(cx, footY - 88, 12, cx, footY - 64, Math.max(w, h) * 0.54);
+      cone.addColorStop(0, 'rgba(245, 230, 168, 0.14)');
+      cone.addColorStop(0.5, 'rgba(232, 213, 138, 0.04)');
+      cone.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = cone;
+      ctx.fillRect(0, 0, w, h);
+
+      // 2. Quiet drifting warm dust motes (pale yellow)
+      ctx.save();
+      ctx.translate(cx, footY - 24);
+      for (let i = 0; i < csShowcase.motes.length; i++) {
+        const m = csShowcase.motes[i];
+        m.y += m.vy * dt;
+        m.x += Math.sin(csShowcase.t * 0.9 + m.phase) * 4 * dt + m.vx * dt;
+        if (m.y < -footY + 18) {
+          m.y = 14;
+          m.x = (Math.random() - 0.5) * 190;
+        }
+        const fade = Math.max(0, Math.min(1, 1 - Math.abs(m.y + 85) / 120));
+        ctx.globalAlpha = m.a * fade;
+        ctx.fillStyle = '#f5e6a8';
+        ctx.fillRect(Math.round(m.x), Math.round(m.y), m.sz, m.sz);
+      }
+      ctx.restore();
+
+      // 3. Dungeon Stone Plinth / Dais
+      ctx.save();
+      // Drop shadow
+      ctx.beginPath();
+      ctx.ellipse(cx, footY + 16, 102, 28, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+      ctx.fill();
+
+      // Lower stone rim
+      ctx.beginPath();
+      ctx.ellipse(cx, footY + 10, 90, 24, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#1b1e28';
+      ctx.fill();
+      ctx.strokeStyle = '#0d0f16';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Top stone surface
+      ctx.beginPath();
+      ctx.ellipse(cx, footY + 1, 86, 22, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#262a36';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(245, 230, 168, 0.24)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Inner engraved pale-yellow ring
+      const pulse = 0.45 + Math.sin(csShowcase.t * 2.1) * 0.15;
+      ctx.beginPath();
+      ctx.ellipse(cx, footY + 1, 70, 17, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(245, 230, 168, ${pulse.toFixed(3)})`;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Contact shadow directly under boots
+      if (hero) {
+        ctx.beginPath();
+        ctx.ellipse(cx, footY, 34, 9, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(8, 10, 16, 0.72)';
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 4. Full Animated Geared Pixel Hero Model
+      if (hero && window.PixelHeroes && renderer) {
+        const PH = window.PixelHeroes;
+        const cls = PH.classes.includes(hero.characterClass) ? hero.characterClass : 'warrior';
+        const facing = CS_FACINGS[csShowcase.facingIdx % CS_FACINGS.length] || CS_FACINGS[0];
+        const action = csShowcase.pose === 'run' ? 'run' : 'idle';
+        const idx = PH.loopIndex(cls, action, csShowcase.t);
+        const frame = renderer.heroFrameFor(hero, facing.view, action, idx);
+
+        // Compute generous showcase scale from actual visible height (feet -> head) so hero never clips
+        const ax = frame.ax || PH.AX;
+        const ay = frame.ay || PH.AY;
+        const lookKey = renderer.heroLookKey ? renderer.heroLookKey(hero) : null;
+        const headTop = PH.headTop ? PH.headTop(cls, lookKey) : 16;
+        const visibleH = Math.max(48, ay - headTop);
+        const scale = Math.max(3.0, Math.min(4.6, (footY - 34) / visibleH));
+        const nudge = PH.nudge ? PH.nudge(renderer.heroFrameFor(hero, facing.view, 'idle', 0)) : 0;
+
+        // Subtle warm ground glow if armor/weapon is enhanced (+5+)
+        const enh = renderer.enhanceTier ? renderer.enhanceTier(hero) : null;
+        if (enh && (enh.armor || enh.weapon)) {
+          const glowCol = (enh.armor && enh.armor.color) || (enh.weapon && enh.weapon.color) || '#f5e6a8';
+          const aura = ctx.createRadialGradient(cx, footY - 4, 4, cx, footY - 4, 62);
+          aura.addColorStop(0, glowCol + '38');
+          aura.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.ellipse(cx, footY - 2, 62, 18, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.translate(cx, footY);
+        if (facing.flip) ctx.scale(-1, 1);
+        const dw = Math.round(frame.width * scale);
+        const dh = Math.round(frame.height * scale);
+        const dx = Math.round((-ax + nudge) * scale);
+        const dy = Math.round(-ay * scale);
+        ctx.drawImage(frame, dx, dy, dw, dh);
+        ctx.restore();
+      }
+    }
+
+    csShowcase.raf = requestAnimationFrame(drawCharShowcaseFrame);
+  }
+
+  function startCharShowcase() {
+    if (csShowcase.raf) return;
+    csShowcase.lastTs = 0;
+    csShowcase.raf = requestAnimationFrame(drawCharShowcaseFrame);
+  }
+
+  function stopCharShowcase() {
+    if (csShowcase.raf) {
+      cancelAnimationFrame(csShowcase.raf);
+      csShowcase.raf = 0;
+    }
+  }
+
+  function updateCharShowcase() {
+    const chars = (authenticatedAccount && authenticatedAccount.characters) || [];
+    const c = chars[selectedSlot] || null;
+    csShowcase.hero = c;
+
+    const emptyEl = document.getElementById('csEmptyStage');
+    const plateEl = document.getElementById('csHeroPlate');
+    const zoneEl = document.getElementById('csHeroZone');
+    const nameEl = document.getElementById('csHeroName');
+    const clsEl = document.getElementById('csHeroClass');
+    const lvEl = document.getElementById('csHeroLv');
+    const jobEl = document.getElementById('csHeroJob');
+    const goldEl = document.getElementById('csHeroGold');
+    const gearEl = document.getElementById('csHeroGear');
+    const delBtn = document.getElementById('btnCsDelete');
+
+    if (!c) {
+      if (emptyEl) emptyEl.style.display = 'flex';
+      if (plateEl) plateEl.style.opacity = '0.45';
+      if (zoneEl) zoneEl.textContent = 'TOWN OF SLOP HERO';
+      if (nameEl) nameEl.textContent = '—';
+      if (clsEl) { clsEl.textContent = 'NONE'; clsEl.style.setProperty('--cls', '#8f8978'); }
+      if (lvEl) lvEl.textContent = '—';
+      if (jobEl) jobEl.textContent = '—';
+      if (goldEl) goldEl.textContent = '0';
+      if (gearEl) gearEl.innerHTML = '';
+      if (delBtn) delBtn.disabled = true;
+      return;
+    }
+
+    if (emptyEl) emptyEl.style.display = 'none';
+    if (plateEl) plateEl.style.opacity = '1';
+    if (delBtn) delBtn.disabled = false;
+
+    const clsKey = (c.characterClass || 'warrior').toLowerCase();
+    if (zoneEl) zoneEl.textContent = CS_ZONE_LABELS[c.zone] || String(c.zone || 'TOWN OF SLOP HERO').toUpperCase();
+    if (nameEl) nameEl.textContent = c.name || 'Hero';
+    if (clsEl) {
+      clsEl.textContent = clsKey.toUpperCase();
+      clsEl.style.setProperty('--cls', CS_CLS_COLOR[clsKey] || '#b5ae9a');
+    }
+    if (lvEl) lvEl.textContent = String(c.level || 1);
+    if (jobEl) jobEl.textContent = String(c.jobLevel || 1);
+    if (goldEl) goldEl.textContent = (c.gold || 0).toLocaleString();
+
+    if (gearEl) {
+      const eq = c.equipment || {};
+      gearEl.innerHTML = '';
+      CS_GEAR_SLOTS.forEach(([slotKey, abbr]) => {
+        const item = eq[slotKey];
+        const cell = document.createElement('div');
+        cell.className = 'cs-gear-slot' + (item ? ` filled rarity-${item.rarity || 'common'}` : '');
+        if (item) {
+          cell.title = `${item.name || item.id}${item.upgradeLevel ? ` +${item.upgradeLevel}` : ''}`;
+          cell.innerHTML = (window.PixelIcons ? PixelIcons.itemHtml(item) : '') +
+            (item.upgradeLevel ? `<span class="cs-gear-up">+${item.upgradeLevel}</span>` : '');
+        } else {
+          cell.title = `Empty ${slotKey}`;
+          cell.innerHTML = `<span class="cs-gear-empty">${abbr}</span>`;
+        }
+        gearEl.appendChild(cell);
+      });
+    }
+  }
+
+  // Stage rotation & pose controls + click-drag spin
+  const btnCsRotLeft = document.getElementById('btnCsRotLeft');
+  const btnCsRotRight = document.getElementById('btnCsRotRight');
+  const btnCsTogglePose = document.getElementById('btnCsTogglePose');
+  const btnCsNewChar = document.getElementById('btnCsNewChar');
+  if (btnCsRotLeft) btnCsRotLeft.addEventListener('click', () => {
+    csShowcase.facingIdx = (csShowcase.facingIdx + CS_FACINGS.length - 1) % CS_FACINGS.length;
+  });
+  if (btnCsRotRight) btnCsRotRight.addEventListener('click', () => {
+    csShowcase.facingIdx = (csShowcase.facingIdx + 1) % CS_FACINGS.length;
+  });
+  if (btnCsTogglePose) btnCsTogglePose.addEventListener('click', () => {
+    csShowcase.pose = csShowcase.pose === 'idle' ? 'run' : 'idle';
+    btnCsTogglePose.textContent = csShowcase.pose === 'idle' ? 'IDLE' : 'WALK';
+  });
+  if (btnCsNewChar) btnCsNewChar.addEventListener('click', openCreateCharacter);
+  if (csShowcase.canvas) {
+    csShowcase.canvas.addEventListener('pointerdown', (e) => {
+      csShowcase.dragX = e.clientX;
+      try { csShowcase.canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    csShowcase.canvas.addEventListener('pointermove', (e) => {
+      if (csShowcase.dragX === null) return;
+      const dx = e.clientX - csShowcase.dragX;
+      if (Math.abs(dx) >= 28) {
+        const step = dx > 0 ? 1 : -1;
+        csShowcase.facingIdx = (csShowcase.facingIdx + step + CS_FACINGS.length) % CS_FACINGS.length;
+        csShowcase.dragX = e.clientX;
+      }
+    });
+    const endDrag = () => { csShowcase.dragX = null; };
+    csShowcase.canvas.addEventListener('pointerup', endDrag);
+    csShowcase.canvas.addEventListener('pointercancel', endDrag);
+  }
+
+  // Keyboard navigation while on Character Select
+  window.addEventListener('keydown', (e) => {
+    if (!viewCharSelect || viewCharSelect.style.display === 'none') return;
+    if (authModal && authModal.style.display === 'none') return;
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    const chars = (authenticatedAccount && authenticatedAccount.characters) || [];
+    if (!chars.length) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      selectedSlot = (selectedSlot + 1) % chars.length;
+      renderCharList();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      selectedSlot = (selectedSlot - 1 + chars.length) % chars.length;
+      renderCharList();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      enterWorld();
+    }
+  });
+
   function displayCharacterCard(account, token) {
     authenticatedAccount = Object.assign({}, authenticatedAccount || {}, account, token ? { token } : {});
     const chars = authenticatedAccount.characters || [];
     if (selectedSlot >= chars.length) selectedSlot = Math.max(0, chars.length - 1);
-    renderCharList();
     setCreateMode(false);
     if (csCreate) csCreate.style.display = 'none';   // the old inline form; "New character" opens the full class screen
 
@@ -979,6 +1429,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (viewCharSelect) viewCharSelect.style.display = 'block';
     if (classPreview) classPreview.stop();
     setSignedInCard(true);
+    renderCharList();
+    startCharShowcase();
   }
 
   function renderCharList() {
@@ -988,32 +1440,56 @@ document.addEventListener('DOMContentLoaded', () => {
     const count = document.getElementById('csCount');
     if (count) count.textContent = `${chars.length} / ${max}`;
     csList.innerHTML = '';
+
+    if (!chars.length) {
+      const empty = document.createElement('div');
+      empty.className = 'cs-empty-list';
+      empty.textContent = 'No characters yet. Click + NEW CHARACTER below.';
+      csList.appendChild(empty);
+    }
+
     chars.forEach(c => {
       const row = document.createElement('div');
-      row.className = `cs-row ${c.slot === selectedSlot ? 'selected' : ''}`;
-      const portrait = window.PixelHeroes ? PixelHeroes.portrait(c.characterClass, 56) : '';
-      const CLS_COLOR = { warrior: '#ef7d57', mage: '#9a5bd6', rogue: '#38b764' };
-      row.style.setProperty('--cls', CLS_COLOR[c.characterClass] || '#94b0c2');
+      const isSelected = c.slot === selectedSlot;
+      row.className = `cs-row ${isSelected ? 'selected' : ''}`;
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+
+      let portrait = '';
+      if (window.PixelHeroes) {
+        const gKey = PixelHeroes.gearKey ? PixelHeroes.gearKey(c.characterClass, c.equipment) : null;
+        if (gKey && PixelHeroes.face) {
+          try { portrait = PixelHeroes.face(c.characterClass, gKey, null, 48).toDataURL(); } catch (_) {}
+        }
+        if (!portrait) portrait = PixelHeroes.portrait(c.characterClass, 48);
+      }
+      row.style.setProperty('--cls', CS_CLS_COLOR[c.characterClass] || '#b5ae9a');
       row.innerHTML = `<img class="cs-portrait" src="${portrait}" alt="">
         <div class="cs-row-info">
           <div class="cs-row-name"><span class="cs-name-text"></span><span class="cs-class-tag">${escapeHtml((c.characterClass || '').toUpperCase())}</span></div>
-          <div class="cs-row-meta">Job ${c.jobLevel} &middot; ${(c.gold || 0).toLocaleString()} Gold</div>
+          <div class="cs-row-meta">Job ${c.jobLevel || 1} &middot; ${(c.gold || 0).toLocaleString()}g</div>
         </div>
-        <div class="cs-row-lv"><small>LEVEL</small>${c.level}</div>`;
+        <div class="cs-row-lv"><small>LV</small>${c.level || 1}</div>`;
       row.querySelector('.cs-name-text').textContent = c.name;
-      row.addEventListener('click', () => { selectedSlot = c.slot; renderCharList(); });
+      row.addEventListener('click', () => {
+        if (selectedSlot !== c.slot) {
+          selectedSlot = c.slot;
+          csShowcase.facingIdx = 0;
+          renderCharList();
+          if (window.soundEngine && window.soundEngine.playCoin) window.soundEngine.playCoin();
+        }
+      });
       row.addEventListener('dblclick', enterWorld);
       csList.appendChild(row);
     });
-    if (chars.length < max) {
-      const add = document.createElement('div');
-      add.className = 'cs-row cs-new';
-      add.innerHTML = '<span class="cs-new-plus">+</span><span>NEW CHARACTER</span>';
-      add.addEventListener('click', openCreateCharacter);
-      csList.appendChild(add);
+
+    if (btnCsNewChar) {
+      btnCsNewChar.disabled = chars.length >= max;
+      btnCsNewChar.style.display = chars.length < max ? '' : 'none';
     }
     const enterBtn = document.getElementById('btnEnterWorld');
     if (enterBtn) enterBtn.disabled = !chars.length;
+    updateCharShowcase();
   }
 
   document.querySelectorAll('#csClassPick .cs-class-btn').forEach(btn => {
@@ -1046,18 +1522,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
   socket.on('character_list_response', (res) => {
     if (!res.success) {
+      hideAuthLoading(true);
       showAuthAlert(res.message || 'Something went wrong');
       window.soundEngine.playUpgradeFail();
       return;
     }
     const before = (authenticatedAccount.characters || []).length;
-    displayCharacterCard(res.account);
-    if (res.account.characters.length > before) {
-      selectedSlot = res.account.characters.length - 1;   // select the new hero
-      document.getElementById('csNewName').value = '';
-      renderCharList();
-    }
-    window.soundEngine.playCoin();
+    hideAuthLoading(false, () => {
+      displayCharacterCard(res.account);
+      if (res.account.characters.length > before) {
+        selectedSlot = res.account.characters.length - 1;   // select the new hero
+        document.getElementById('csNewName').value = '';
+        renderCharList();
+      }
+      window.soundEngine.playCoin();
+    });
   });
 
   function enterWorld() {
@@ -1066,10 +1545,11 @@ document.addEventListener('DOMContentLoaded', () => {
     window.soundEngine.init();
     window.soundEngine.playLevelUp();
     if (classPreview) classPreview.stop();
+    stopCharShowcase();
     joinedSlot = selectedSlot;
     renderer.camera.zoom = MAX_ZOOM; // every character enters fully zoomed in
+    showAuthLoading('ENTERING REALM...', `Loading ${c.name || 'Hero'} into Town of Slop Hero...`, 15000);
     socket.emit('join_game', { token: authenticatedAccount.token, slot: selectedSlot });
-    if (authModal) authModal.style.display = 'none';
     setupClassSkillHUD(c.characterClass);
   }
 
@@ -1079,6 +1559,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Switch Account Button
   if (btnLogoutSwitch) {
     btnLogoutSwitch.addEventListener('click', () => {
+      stopCharShowcase();
       authenticatedAccount = null;
       joinedSlot = null;
       switchAuthTab('login');
@@ -1257,6 +1738,28 @@ document.addEventListener('DOMContentLoaded', () => {
         return (skillRunesCatalog && skillRunesCatalog[rKey]) || { name: 'Standard', icon: '⚪', color: '#94a3b8' };
       };
 
+      const getSlotSupportSummary = (slotKey, skillDef) => {
+        const gemsMap = (supportGemsCatalog && supportGemsCatalog.gems) || {};
+        const arr = (eq.supportGems && Array.isArray(eq.supportGems[slotKey])) ? eq.supportGems[slotKey] : [];
+        const maxUnlocked = Math.max(1, Math.min(3, (eq.gemSockets && eq.gemSockets[slotKey]) || 1));
+        const active = [];
+        let cdMult = 1, mpMult = 1, lifetap = false;
+        for (let i = 0; i < maxUnlocked; i++) {
+          const def = arr[i] && gemsMap[arr[i]];
+          if (!def) continue;
+          active.push(def);
+          if (def.mods && def.mods.cdMult) cdMult *= def.mods.cdMult;
+          if (def.mods && def.mods.mpMult) mpMult *= def.mods.mpMult;
+          if (def.mods && def.mods.lifetap) lifetap = true;
+        }
+        cdMult = Math.max(0.55, Math.min(1.6, cdMult));
+        const baseMp = skillDef ? manaCost(skillDef.mpCost) : 0;
+        const effMp = Math.max(1, Math.round(baseMp * mpMult));
+        const costStr = lifetap ? `${Math.max(2, Math.round(effMp * 0.85))} HP (Lifetap)` : `${effMp} MP`;
+        const linkStr = active.length ? ` [Linked: ${active.map(g => g.shortName || g.name).join(', ')}]` : '';
+        return { cdMult, costStr, linkStr };
+      };
+
       const s1 = getSlotSkill(eq.slot1, 0);
       const s2 = getSlotSkill(eq.slot2, 1);
       const s3 = getSlotSkill(eq.slot3, 2);
@@ -1267,21 +1770,26 @@ document.addEventListener('DOMContentLoaded', () => {
       const r3 = getSlotRune('slot3');
       const rd = getSlotRune('dash');
 
+      const g1 = getSlotSupportSummary('slot1', s1);
+      const g2 = getSlotSupportSummary('slot2', s2);
+      const g3 = getSlotSupportSummary('slot3', s3);
+      const gd = getSlotSupportSummary('dash', sd);
+
       if (slotSkill1Icon && s1) SkillIcons.apply(slotSkill1Icon, s1.id);
       if (mobileSkill1Icon && s1) SkillIcons.apply(mobileSkill1Icon, s1.id);
-      if (slotSkill1 && s1) slotSkill1.title = `${s1.name} [Q] (${manaCost(s1.mpCost)} MP) [${r1.icon} ${r1.name}] - ${s1.desc}`;
+      if (slotSkill1 && s1) slotSkill1.title = `${s1.name} [Q] (${g1.costStr})${g1.linkStr} - ${s1.desc}`;
 
       if (slotSkill2Icon && s2) SkillIcons.apply(slotSkill2Icon, s2.id);
       if (mobileSkill2Icon && s2) SkillIcons.apply(mobileSkill2Icon, s2.id);
-      if (slotSkill2 && s2) slotSkill2.title = `${s2.name} [E] (${manaCost(s2.mpCost)} MP) [${r2.icon} ${r2.name}] - ${s2.desc}`;
+      if (slotSkill2 && s2) slotSkill2.title = `${s2.name} [E] (${g2.costStr})${g2.linkStr} - ${s2.desc}`;
 
       if (slotSkill3Icon && s3) SkillIcons.apply(slotSkill3Icon, s3.id);
       if (mobileSkill3Icon && s3) SkillIcons.apply(mobileSkill3Icon, s3.id);
-      if (slotSkill3 && s3) slotSkill3.title = `${s3.name} [R] (${manaCost(s3.mpCost)} MP) [${r3.icon} ${r3.name}] - ${s3.desc}`;
+      if (slotSkill3 && s3) slotSkill3.title = `${s3.name} [R] (${g3.costStr})${g3.linkStr} - ${s3.desc}`;
 
       if (slotDashIcon && sd) SkillIcons.apply(slotDashIcon, sd.id);
       if (mobileDashIcon && sd) SkillIcons.apply(mobileDashIcon, sd.id);
-      if (slotDash && sd) slotDash.title = `${sd.name} [Shift] (${manaCost(sd.mpCost)} MP) [${rd.icon} ${rd.name}] - ${sd.desc}`;
+      if (slotDash && sd) slotDash.title = `${sd.name} [Shift] (${gd.costStr})${gd.linkStr} - ${sd.desc}`;
 
       // slots holding a skill above the hero's level show a lock and the level it opens at
       const lvl = localPlayer.level || 1;
@@ -1304,6 +1812,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (r2.id === 'tempest') skill2CooldownMax = Math.max(0.4, Number((skill2CooldownMax * 0.8).toFixed(1)));
       if (r3.id === 'tempest') skill3CooldownMax = Math.max(0.4, Number((skill3CooldownMax * 0.8).toFixed(1)));
       if (rd.id === 'tempest') dashCooldownMax = Math.max(0.4, Number((dashCooldownMax * 0.8).toFixed(1)));
+      if (g1.cdMult !== 1) skill1CooldownMax = Math.max(0.4, Number((skill1CooldownMax * g1.cdMult).toFixed(1)));
+      if (g2.cdMult !== 1) skill2CooldownMax = Math.max(0.4, Number((skill2CooldownMax * g2.cdMult).toFixed(1)));
+      if (g3.cdMult !== 1) skill3CooldownMax = Math.max(0.4, Number((skill3CooldownMax * g3.cdMult).toFixed(1)));
+      if (gd.cdMult !== 1) dashCooldownMax = Math.max(0.4, Number((dashCooldownMax * gd.cdMult).toFixed(1)));
       return;
     }
 
@@ -1388,29 +1900,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Account Authentication Listeners
   socket.on('account_register_response', (res) => {
-    if (res.success && res.account) {
-      try {
-        localStorage.setItem('slophero_saved_user', res.account.username);
-      } catch (_) { }
-      displayCharacterCard(res.account, res.token);
-      window.soundEngine.playLevelUp();
-    } else {
-      showAuthAlert(res.message || 'การสมัครสมาชิกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
-      window.soundEngine.playUpgradeFail();
-    }
+    hideAuthLoading(false, () => {
+      if (res.success && res.account) {
+        try {
+          localStorage.setItem('slophero_saved_user', res.account.username);
+        } catch (_) { }
+        displayCharacterCard(res.account, res.token);
+        window.soundEngine.playLevelUp();
+      } else {
+        showAuthAlert(res.message || 'การสมัครสมาชิกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
+        window.soundEngine.playUpgradeFail();
+      }
+    });
   });
 
   socket.on('account_login_response', (res) => {
-    if (res.success && res.account) {
-      try {
-        localStorage.setItem('slophero_saved_user', res.account.username);
-      } catch (_) { }
-      displayCharacterCard(res.account, res.token);
-      window.soundEngine.playCoin();
-    } else {
-      showAuthAlert(res.message || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
-      window.soundEngine.playUpgradeFail();
-    }
+    hideAuthLoading(false, () => {
+      if (res.success && res.account) {
+        try {
+          localStorage.setItem('slophero_saved_user', res.account.username);
+        } catch (_) { }
+        displayCharacterCard(res.account, res.token);
+        window.soundEngine.playCoin();
+      } else {
+        showAuthAlert(res.message || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+        window.soundEngine.playUpgradeFail();
+      }
+    });
   });
 
   // The server sends its client-files version on every connection. Same
@@ -1516,6 +2032,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   socket.on('init_game', (data) => {
     // in the world now: show the canvas and HUD, drop the login scene (login.css)
+    if (authModal) authModal.style.display = 'none';
+    hideAuthLoading(false);
     document.body.classList.remove('pre-login');
     if (reconnectOverlay) reconnectOverlay.classList.remove('active');
     if (reconnectTitle) reconnectTitle.textContent = 'Connection lost';
@@ -1547,6 +2065,8 @@ document.addEventListener('DOMContentLoaded', () => {
       allSkillsCatalog = {};
     }
     skillRunesCatalog = data.skillRunes || {};
+    supportGemsCatalog = data.supportGemsCatalog || null;
+    window.SupportGemsCatalog = supportGemsCatalog;
     weaponAbilities = data.weaponAbilities || {};
     window.WeaponAbilities = weaponAbilities; // read by tooltip.js
     window.ArmorSets = data.armorSets || {};  // armor set bonuses, read by tooltip.js
@@ -2237,9 +2757,122 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const _craftingModalEl = document.getElementById('craftingModal');
+  // ---- Bottom-Right Loot Toasts & Newly-Obtained Inventory Highlight ----
+  const lootToastContainer = document.getElementById('lootToastContainer');
+  const newlyObtainedLoot = new Set();
+  const _activeLootToasts = new Map(); // mergeKey -> { el, count, timer }
+
+  function lootTrackKey(it) {
+    if (!it) return null;
+    if (it.uniqueId) return 'u:' + it.uniqueId;
+    const id = it.id || it.itemId;
+    return id ? 'i:' + id : null;
+  }
+
+  function syncNewLootDot() {
+    const hasNew = newlyObtainedLoot.size > 0;
+    const b1 = document.getElementById('btnOpenInventory');
+    const b2 = document.getElementById('mBtnOpenInventory');
+    const b3 = document.getElementById('btnQuickMenuBundle');
+    if (b1) b1.classList.toggle('has-new-loot', hasNew);
+    if (b2) b2.classList.toggle('has-new-loot', hasNew);
+    if (b3) b3.classList.toggle('has-new-loot', hasNew);
+  }
+
+  function pruneNewLootSet(player) {
+    if (!newlyObtainedLoot.size || !player || !player.inventory) return;
+    const present = new Set();
+    for (const it of player.inventory.items || []) {
+      const k = lootTrackKey(it);
+      if (k) present.add(k);
+    }
+    for (const k of Array.from(newlyObtainedLoot)) {
+      if (!present.has(k)) newlyObtainedLoot.delete(k);
+    }
+    syncNewLootDot();
+  }
+
+  function markItemNewlyObtained(key) {
+    if (!key) return;
+    newlyObtainedLoot.add(key);
+    syncNewLootDot();
+  }
+
+  function showLootToast(t) {
+    if (!lootToastContainer || !t) return;
+    const kind = t.kind || 'item';
+    const rarity = String(t.rarity || 'common').toLowerCase();
+    const isGold = kind === 'gold';
+    const isSalvage = kind === 'salvage';
+    const mergeKey = isGold ? (t.bagged ? 'gold_bag' : 'gold')
+      : (isSalvage ? null : (!t.uniqueId && t.itemId ? `item:${t.itemId}:${t.bagged ? 1 : 0}` : null));
+
+    const fmtTitle = (cnt) => {
+      if (isGold) return `+${Math.round(cnt).toLocaleString()} Gold`;
+      if (isSalvage) return `+${Math.round(t.gold || 0).toLocaleString()}g Salvaged`;
+      return `${t.name || 'Item'}${cnt > 1 ? ` ×${cnt}` : ''}`;
+    };
+    const subLine = isSalvage ? `${t.name || 'Gear'} → Gold`
+      : t.bagged ? 'Dungeon Bag (Clear Boss to Keep)'
+      : t.uniqueEffect ? '★ Chase Unique Obtained!'
+      : isGold ? 'Added to Purse' : 'Added to Inventory';
+
+    if (mergeKey && _activeLootToasts.has(mergeKey)) {
+      const rec = _activeLootToasts.get(mergeKey);
+      rec.count += (t.count || 1);
+      const nameEl = rec.el.querySelector('.loot-toast-name');
+      if (nameEl) nameEl.textContent = fmtTitle(rec.count);
+      rec.el.classList.remove('is-pop', 'is-leaving');
+      void rec.el.offsetWidth;
+      rec.el.classList.add('is-pop');
+      clearTimeout(rec.timer);
+      rec.timer = setTimeout(() => dismissToast(rec, mergeKey), 3800);
+      return;
+    }
+
+    const el = document.createElement('div');
+    el.className = `loot-toast rarity-${rarity}${isGold ? ' is-gold' : ''}${isSalvage ? ' is-salvage' : ''}`;
+    const iconHtml = window.PixelIcons
+      ? (t.iconKey ? PixelIcons.html(t.iconKey) : PixelIcons.itemHtml({ id: t.itemId, name: t.name, slot: t.slot, type: t.type }))
+      : '';
+    el.innerHTML = `
+      <span class="loot-toast-ico rarity-${isGold ? 'legendary' : rarity}">${iconHtml}</span>
+      <span class="loot-toast-body">
+        <span class="loot-toast-name">${escapeHtml(fmtTitle(t.count || 1))}</span>
+        <span class="loot-toast-sub">${escapeHtml(subLine)}</span>
+      </span>`;
+    lootToastContainer.appendChild(el);
+
+    // Cap visible toasts to 5 so combat never gets crowded
+    while (lootToastContainer.children.length > 5) {
+      const oldest = lootToastContainer.firstElementChild;
+      if (oldest) oldest.remove();
+    }
+
+    const rec = { el, count: t.count || 1, timer: null };
+    const dismissToast = (r, mk) => {
+      if (mk && _activeLootToasts.get(mk) === r) _activeLootToasts.delete(mk);
+      r.el.classList.add('is-leaving');
+      setTimeout(() => r.el.remove(), 300);
+    };
+    if (mergeKey) _activeLootToasts.set(mergeKey, rec);
+    rec.timer = setTimeout(() => dismissToast(rec, mergeKey), 3800);
+  }
+
+  socket.on('loot_toast', (data) => {
+    if (!data) return;
+    showLootToast(data);
+    if (data.kind === 'item' && !data.bagged && !data.isQuickPotion) {
+      const key = data.uniqueId ? ('u:' + data.uniqueId) : (data.itemId ? ('i:' + data.itemId) : null);
+      markItemNewlyObtained(key);
+      if (inventoryModal && inventoryModal.style.display === 'flex') renderInventoryGrid();
+    }
+  });
+
   socket.on('player_updated', (updatedPlayer) => {
     if (updatedPlayer.role === 'admin' && !adminCatalog) requestAdminCatalog();
     localPlayer = updatedPlayer;
+    pruneNewLootSet(localPlayer);
     updatePlayerHUD(localPlayer);
     setupClassSkillHUD(localPlayer.characterClass);
     if (inventoryModal && inventoryModal.style.display === 'flex') renderInventoryGrid();
@@ -2398,38 +3031,73 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // SP card skills: pick a sound from the skill's shape and element
+  // SP card skills: rich elemental + shape SFX dispatch
   function playSpSkillSound(fx) {
     const se = window.soundEngine;
-    // variant warrior signature shapes
-    const VARIANT = {
-      fault: 'playEarthshaker', spear: 'playShuriken', jump: 'playBlink', wall: 'playFireball', rune: 'playTargetLock',
-      invoke: 'playExplosion', ricochet: 'playShuriken', phantom: 'playShadowDash', hurl: 'playEarthshaker',
-      banner: 'playShield', rally: 'playBladeCharge', boomerang: 'playSweepingEdge', firebird: 'playFireball', sacrifice: 'playExplosion'
-    };
-    if (VARIANT[fx.shape] && se[VARIANT[fx.shape]]) return se[VARIANT[fx.shape]]();
+    if (!se) return;
+    if (fx.cardId === 'sp_eclipse_reaper') return se.playElementSkill('eclipse', fx.shape);
+    if (fx.element && se.playElementSkill) {
+      se.playElementSkill(fx.element, fx.shape);
+      return;
+    }
     if (fx.shape === 'aura') return fx.off ? se.playSkillWhoosh() : se.playBerserk();
-    if (fx.skillId === 'wpn_riftwalker_edge') { se.playBlink(); return se.playExplosion(); }
+    if (fx.skillId === 'wpn_riftwalker_edge') { se.playBlink(); return se.playElementSkill('void', 'blink'); }
     if (fx.shape === 'blink') return se.playBlink();
     if (fx.shape === 'dash') return se.playBladeCharge();
     if (fx.shape === 'pull') return se.playSingularity();
     if (fx.shape === 'buff') return se.playShield();
-    if (fx.element === 'lightning') return se.playThunder();
-    if (fx.element === 'ice') return se.playFrostNova();
-    if (fx.element === 'earth') return se.playToxicBomb();
-    if (fx.shape === 'volley' || fx.shape === 'chain') return se.playFanOfKnives();
-    if (fx.element === 'fire' || fx.shape === 'blast' || fx.shape === 'rain') return se.playExplosion();
-    if (fx.shape === 'nova' || fx.shape === 'pulse') return se.playEarthshaker();
-    return se.playSkillWhoosh();
+    return se.playElementSkill('physical', fx.shape);
   }
 
-  // Boss attack telegraphs (server/bossMechanics.ts): paint the danger zone, boom when it lands
+  // Boss & Elite attack telegraphs: crisp warning chime + impact boom when it lands
   socket.on('boss_telegraph', (t) => {
     if (!renderer) return;
     renderer.addBossTelegraph(t);
-    if (!t.quiet) setTimeout(() => { if (window.soundEngine) window.soundEngine.playExplosion(); }, t.delay || 1000);
+    if (!t.quiet && window.soundEngine) {
+      if (window.soundEngine.playTelegraphWarning) window.soundEngine.playTelegraphWarning(!!t.isBoss);
+      setTimeout(() => { if (window.soundEngine) window.soundEngine.playExplosion(); }, t.delay || 1000);
+    }
   });
   socket.on('boss_telegraph_cancel', (d) => { if (renderer && d) renderer.cancelBossTelegraphs(d.bossId); });
+  socket.on('boss_stagger', () => {
+    if (window.soundEngine && window.soundEngine.playBossStagger) window.soundEngine.playBossStagger();
+    if (renderer && renderer.triggerScreenShake) renderer.triggerScreenShake(12, 0.30);
+  });
+  socket.on('unique_proc', () => {
+    if (window.soundEngine && window.soundEngine.playUniqueProc) window.soundEngine.playUniqueProc();
+  });
+
+  // ---- Smart Loot Filter & Auto-Salvage Persistence ----
+  window.slopLootHideBelow = 0;
+  let _autoSalvageBelow = 0;
+  try {
+    window.slopLootHideBelow = Math.max(0, Math.min(4, parseInt(localStorage.getItem('slop_loot_hide') || '0', 10) || 0));
+    _autoSalvageBelow = Math.max(0, Math.min(3, parseInt(localStorage.getItem('slop_auto_salvage') || '0', 10) || 0));
+  } catch (_) {}
+  function syncLootFilterToServer() {
+    if (socket && socket.connected) {
+      socket.emit('set_loot_filter', { autoSalvageBelow: _autoSalvageBelow });
+    }
+  }
+  const _lootHideEl = document.getElementById('lootHideSelect');
+  const _lootSalvEl = document.getElementById('lootAutoSalvageSelect');
+  if (_lootHideEl) {
+    _lootHideEl.value = String(window.slopLootHideBelow);
+    _lootHideEl.addEventListener('change', () => {
+      window.slopLootHideBelow = Math.max(0, Math.min(4, parseInt(_lootHideEl.value, 10) || 0));
+      try { localStorage.setItem('slop_loot_hide', String(window.slopLootHideBelow)); } catch (_) {}
+    });
+  }
+  if (_lootSalvEl) {
+    _lootSalvEl.value = String(_autoSalvageBelow);
+    _lootSalvEl.addEventListener('change', () => {
+      _autoSalvageBelow = Math.max(0, Math.min(3, parseInt(_lootSalvEl.value, 10) || 0));
+      try { localStorage.setItem('slop_auto_salvage', String(_autoSalvageBelow)); } catch (_) {}
+      syncLootFilterToServer();
+    });
+  }
+  socket.on('connect', syncLootFilterToServer);
+  socket.on('init_game', syncLootFilterToServer);
 
   socket.on('skill_fx', (fx) => {
     if (renderer) renderer.addSkillEffect(fx);
@@ -3056,15 +3724,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const handleShopClick = (npc, buildingId, openFn) => {
           const bld = buildingId ? townObstacles.find(o => o.id === buildingId) : null;
           if (!npc) return false;
+          const isIndoor = !!(bld && bld.rooms && bld.rooms.length);
+          // Indoor NPCs cannot be clicked or interacted with from outside their house
+          if (isIndoor && !playerInsideBox(bld)) return false;
           const hitNpc = Math.hypot(npc.x - worldPos.x, npc.y - worldPos.y) < 1.3;
-          const hitBld = clickInsideBox(bld);
-          if (!hitNpc && !hitBld) return false;
-          if (playerInsideBox(bld) || Math.hypot(npc.x - localPlayer.x, npc.y - localPlayer.y) <= 3.5) {
+          if (!hitNpc) return false;
+          if (isIndoor || Math.hypot(npc.x - localPlayer.x, npc.y - localPlayer.y) <= 3.5) {
             openFn();
           } else {
-            const tx = (bld && bld.door) ? bld.door.x : npc.x;
-            const ty = (bld && bld.door) ? bld.door.y - 0.85 : npc.y + 1.0;
-            socket.emit('player_input', { type: 'click_move', x: tx, y: ty });
+            socket.emit('player_input', { type: 'click_move', x: npc.x, y: npc.y + 1.0 });
           }
           return true;
         };
@@ -4252,13 +4920,66 @@ document.addEventListener('DOMContentLoaded', () => {
     chatInput.blur();
   }
 
+  // ---- Shining On-Screen Raid Event Rail Banner ----
+  const raidEventRail = document.getElementById('raidEventRail');
+  const raidRailText = document.getElementById('raidRailText');
+  let _raidRailTimer = null;
+  function showRaidEventRail(rawText, variant) {
+    if (!raidEventRail || !raidRailText) return;
+    const clean = String(rawText || '').replace(/^[☠️⚔️💨🏆🌟🔥]+\s*/, '').trim();
+    const badgeEl = raidEventRail.querySelector('.raid-rail-badge');
+    if (badgeEl) {
+      badgeEl.textContent = variant === 'victory' ? '🏆 RAID CLEARED' : variant === 'retreat' ? '💨 RAID RETREAT' : '☠ RAID EVENT';
+    }
+    raidEventRail.classList.remove('is-victory', 'is-retreat', 'is-showing');
+    if (variant === 'victory') raidEventRail.classList.add('is-victory');
+    else if (variant === 'retreat') raidEventRail.classList.add('is-retreat');
+    raidRailText.innerHTML = escapeHtml(clean)
+      .replace(/\[([^\]]+)\]/g, '<b class="raid-hl">$1</b>');
+    raidEventRail.style.display = 'block';
+    void raidEventRail.offsetWidth;
+    raidEventRail.classList.add('is-showing');
+    if (variant === 'spawn' && window.soundEngine && window.soundEngine.playBossWarning) {
+      window.soundEngine.playBossWarning();
+    } else if (variant === 'victory' && window.soundEngine && window.soundEngine.playLevelUp) {
+      window.soundEngine.playLevelUp();
+    }
+    clearTimeout(_raidRailTimer);
+    _raidRailTimer = setTimeout(() => {
+      raidEventRail.classList.remove('is-showing');
+      setTimeout(() => { if (!raidEventRail.classList.contains('is-showing')) raidEventRail.style.display = 'none'; }, 350);
+    }, 9500);
+  }
+  if (raidEventRail) {
+    raidEventRail.addEventListener('click', () => {
+      clearTimeout(_raidRailTimer);
+      raidEventRail.classList.remove('is-showing');
+      raidEventRail.style.display = 'none';
+    });
+  }
+
   function appendChatMessage(msg) {
     const div = document.createElement('div');
-    div.className = `chat-msg ${msg.senderClass || ''}`;
+    const txt = String((msg && msg.text) || '');
+    const isRaidSpawn = msg.senderId === 'system' && (/RAID EVENT!/i.test(txt) || /has awakened in \[/i.test(txt));
+    const isRaidVictory = msg.senderId === 'system' && (/RAID BOSS SLAIN|RAID CLEARED|RAID VICTORY|fell to the heroes|bounty awarded/i.test(txt));
+    const isRaidRetreat = msg.senderId === 'system' && (/retreats into the deep/i.test(txt));
+    const isRaidMsg = isRaidSpawn || isRaidVictory || isRaidRetreat;
+
+    div.className = `chat-msg ${msg.senderClass || ''}${isRaidMsg ? ' raid-event' : ''}${isRaidVictory ? ' is-victory' : ''}`;
     if (msg.senderId === 'system') {
-      div.textContent = msg.text;
+      if (isRaidMsg) {
+        const tag = isRaidVictory ? 'RAID CLEAR' : isRaidRetreat ? 'RAID' : 'RAID EVENT';
+        const formatted = escapeHtml(txt.replace(/^[☠️⚔️💨🏆🌟🔥]+\s*/, ''))
+          .replace(/RAID EVENT!\s*/i, '')
+          .replace(/\[([^\]]+)\]/g, '<b class="raid-hl">$1</b>');
+        div.innerHTML = `<span class="raid-chat-badge">${tag}</span> <span class="raid-chat-body">${formatted}</span>`;
+        showRaidEventRail(txt, isRaidVictory ? 'victory' : isRaidRetreat ? 'retreat' : 'spawn');
+      } else {
+        div.textContent = txt;
+      }
     } else {
-      div.innerHTML = `<span class="sender">[${msg.senderName}]:</span> ${escapeHtml(msg.text)}`;
+      div.innerHTML = `<span class="sender">[${escapeHtml(msg.senderName)}]:</span> ${escapeHtml(txt)}`;
     }
     chatMessages.appendChild(div);
     chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -6142,8 +6863,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function itemMatchesFilter(item) {
     if (!itemMatchesSearch(item, invSearch)) return false;
+    if (invFilter === 'all') return !equipBlocker(item);
     if (invFilter === 'gear') return (item.type === 'equipment' || item.type === 'sp_card') && !isOtherClassGear(item);
-    if (invFilter === 'other') return isOtherClassGear(item);
+    if (invFilter === 'other') return !!equipBlocker(item);
     if (invFilter === 'consumable') return item.type === 'consumable';
     if (invFilter === 'loot') return item.type === 'treasure' || item.type === 'material';
     return true;
@@ -6168,6 +6890,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const blocker = equipBlocker(item);
     if (blocker) return `Can't equip: ${blocker}`;
     if (item.type === 'rune') return 'Click to open Socket Forge';
+    if (item.type === 'support_gem') return 'Click to open Skills & link gem';
+    if (item.type === 'jeweller_orb') return 'Click to open Skills & unlock socket';
     if (item.id === 'socket_expander') return 'Click to open Socket Forge';
     if (item.id === 'bag_expander_sm') return 'Click to expand: +1 Row (+6 slots)';
     if (item.id === 'bag_expander_md') return 'Click to expand: +2 Rows (+12 slots)';
@@ -6296,11 +7020,25 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
       if (item.favorite) cell.classList.add('is-favorite');
+      const newKey = lootTrackKey(item);
+      const isNewLoot = !!(newKey && newlyObtainedLoot.has(newKey));
+      if (isNewLoot) cell.classList.add('is-new-loot');
       cell.innerHTML = `
         <div class="inv-icon">${PixelIcons.itemHtml(item)}</div>
-        ${favBadge(item)}
+        ${isNewLoot ? '<span class="new-loot-badge">NEW</span>' : favBadge(item)}
         ${item.upgradeLevel ? `<span class="upgrade-badge">+${item.upgradeLevel}</span>` : ''}
         ${item.count > 1 ? `<div class="inv-badge">x${item.count}</div>` : ''}`;
+      if (isNewLoot) {
+        const clearNew = () => {
+          if (!newlyObtainedLoot.has(newKey)) return;
+          newlyObtainedLoot.delete(newKey);
+          cell.classList.remove('is-new-loot');
+          const nb = cell.querySelector('.new-loot-badge');
+          if (nb) nb.remove();
+          syncNewLootDot();
+        };
+        cell.addEventListener('pointerenter', clearNew, { once: true });
+      }
       GameTooltip.item(cell, item, { compare: item.slot ? eq[item.slot] : null, hint: `${bagHint(item)}${item.favorite ? ' - Favorite (right-click to unfavorite)' : item.type === 'equipment' ? ' - right-click favorite, Shift+right-click salvage' : ' - right-click to favorite'}` });
       cell.addEventListener('contextmenu', (e) => {
         e.preventDefault();
@@ -6314,6 +7052,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (item.type === 'equipment' || item.type === 'sp_card') {
           socket.emit('equip_item', { itemIndex: index });
           window.soundEngine.playLevelUp();
+        } else if (item.type === 'support_gem' || item.type === 'jeweller_orb') {
+          if (inventoryModal) inventoryModal.style.display = 'none';
+          activeSkillsModalTab = 'loadout';
+          if (skillTreeModal) {
+            skillTreeModal.style.display = 'flex';
+            if (tabSkillLoadout) tabSkillLoadout.classList.add('active');
+            if (tabPassiveTree) tabPassiveTree.classList.remove('active');
+            if (panelSkillLoadout) panelSkillLoadout.style.display = 'block';
+            if (panelPassiveTree) panelPassiveTree.style.display = 'none';
+            renderCustomSkillLoadout();
+          }
         } else if (item.type === 'rune' || item.id === 'socket_expander') {
           enchTab = 'socket';
           enchSelected = 'eq:weapon';
@@ -6915,33 +7664,16 @@ document.addEventListener('DOMContentLoaded', () => {
           : { kind: 'fail', title: 'Failed', sub: 'The drill shattered harmlessly.' });
   });
 
-  // Hook Quick Potions inside inventory modal: click opens potion type picker with bag counts
-  const modalHp = document.getElementById('invHpSlot');
-  const modalMp = document.getElementById('invMpSlot');
-  const invPotionPicker = document.getElementById('invPotionPicker');
-  let _openPotionPickerKind = null;
-
-  function closePotionPicker() {
-    _openPotionPickerKind = null;
-    if (invPotionPicker) invPotionPicker.style.display = 'none';
-    if (modalHp) modalHp.classList.remove('is-picker-open');
-    if (modalMp) modalMp.classList.remove('is-picker-open');
-  }
-
-  function openPotionPicker(kind) {
-    if (!invPotionPicker || !localPlayer) return;
-    if (_openPotionPickerKind === kind && invPotionPicker.style.display === 'flex') {
-      closePotionPicker();
-      return;
-    }
-    _openPotionPickerKind = kind;
+  // Shared Potion Type Picker renderer (used by both Inventory and HUD Quick Potion Bar)
+  function populatePotionPicker(container, kind, onClose) {
+    if (!container || !localPlayer) return;
     const isHp = kind === 'health';
     const currentId = selectedPotion(localPlayer, kind);
     const choices = POTION_CHOICES[kind] || [];
     const statLabel = isHp ? 'HP' : 'MP';
     const keyNum = isHp ? '1' : '2';
 
-    invPotionPicker.innerHTML = `<div class="inv-potion-picker-head">SELECT ${statLabel} POTION (KEY ${keyNum})</div>`;
+    container.innerHTML = `<div class="inv-potion-picker-head">SELECT ${statLabel} POTION (KEY ${keyNum})</div>`;
     for (let i = 0; i < choices.length; i++) {
       const c = choices[i];
       const count = potionCount(localPlayer, c.id);
@@ -6963,15 +7695,80 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         setPotionSlot(kind, c.id);
-        closePotionPicker();
+        if (onClose) onClose();
       });
-      invPotionPicker.appendChild(btn);
+      container.appendChild(btn);
     }
+  }
 
+  // Hook Quick Potions inside inventory modal: click opens potion type picker with bag counts
+  const modalHp = document.getElementById('invHpSlot');
+  const modalMp = document.getElementById('invMpSlot');
+  const invPotionPicker = document.getElementById('invPotionPicker');
+  let _openPotionPickerKind = null;
+
+  function closePotionPicker() {
+    _openPotionPickerKind = null;
+    if (invPotionPicker) invPotionPicker.style.display = 'none';
+    if (modalHp) modalHp.classList.remove('is-picker-open');
+    if (modalMp) modalMp.classList.remove('is-picker-open');
+  }
+
+  function openPotionPicker(kind) {
+    if (!invPotionPicker || !localPlayer) return;
+    if (_openPotionPickerKind === kind && invPotionPicker.style.display === 'flex') {
+      closePotionPicker();
+      return;
+    }
+    _openPotionPickerKind = kind;
+    const isHp = kind === 'health';
+    populatePotionPicker(invPotionPicker, kind, closePotionPicker);
     invPotionPicker.style.display = 'flex';
     if (modalHp) modalHp.classList.toggle('is-picker-open', isHp);
     if (modalMp) modalMp.classList.toggle('is-picker-open', !isHp);
   }
+
+  // Hook Quick Potions on the HUD action bar: same picker as Inventory!
+  const hudPotionPicker = document.getElementById('hudPotionPicker');
+  let _openHudPotionPickerKind = null;
+
+  function closeHudPotionPicker() {
+    _openHudPotionPickerKind = null;
+    if (hudPotionPicker) hudPotionPicker.style.display = 'none';
+    if (slotHealthPotion) slotHealthPotion.classList.remove('is-picker-open');
+    if (slotManaPotion) slotManaPotion.classList.remove('is-picker-open');
+  }
+
+  function openHudPotionPicker(kind) {
+    if (!hudPotionPicker || !localPlayer) return;
+    if (_openHudPotionPickerKind === kind && hudPotionPicker.style.display === 'flex') {
+      closeHudPotionPicker();
+      return;
+    }
+    _openHudPotionPickerKind = kind;
+    const isHp = kind === 'health';
+    populatePotionPicker(hudPotionPicker, kind, closeHudPotionPicker);
+    hudPotionPicker.style.display = 'flex';
+    if (slotHealthPotion) slotHealthPotion.classList.toggle('is-picker-open', isHp);
+    if (slotManaPotion) slotManaPotion.classList.toggle('is-picker-open', !isHp);
+  }
+
+  if (hudPotionPicker) {
+    hudPotionPicker.addEventListener('mousedown', (e) => e.stopPropagation());
+    hudPotionPicker.addEventListener('click', (e) => e.stopPropagation());
+  }
+  document.addEventListener('click', (e) => {
+    if (!_openHudPotionPickerKind || !hudPotionPicker) return;
+    if (hudPotionPicker.contains(e.target)) return;
+    if ((slotHealthPotion && slotHealthPotion.contains(e.target)) || (slotManaPotion && slotManaPotion.contains(e.target))) return;
+    closeHudPotionPicker();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && _openHudPotionPickerKind) {
+      e.stopPropagation();
+      closeHudPotionPicker();
+    }
+  }, true);
 
   if (modalHp) {
     modalHp.addEventListener('click', (e) => {
@@ -7583,22 +8380,26 @@ document.addEventListener('DOMContentLoaded', () => {
   if (slotDash) slotDash.addEventListener('click', () => useSkill('dash'));
   if (slotHealthPotion) {
     slotHealthPotion.addEventListener('click', (e) => {
+      e.stopPropagation();
       if (e.shiftKey) drinkPotion('health');
-      else switchPotionSlot('health');
+      else openHudPotionPicker('health');
     });
     slotHealthPotion.addEventListener('contextmenu', (e) => {
       e.preventDefault();
-      switchPotionSlot('health');
+      e.stopPropagation();
+      openHudPotionPicker('health');
     });
   }
   if (slotManaPotion) {
     slotManaPotion.addEventListener('click', (e) => {
+      e.stopPropagation();
       if (e.shiftKey) drinkPotion('mana');
-      else switchPotionSlot('mana');
+      else openHudPotionPicker('mana');
     });
     slotManaPotion.addEventListener('contextmenu', (e) => {
       e.preventDefault();
-      switchPotionSlot('mana');
+      e.stopPropagation();
+      openHudPotionPicker('mana');
     });
   }
 
@@ -7606,14 +8407,14 @@ document.addEventListener('DOMContentLoaded', () => {
   if (btnSwapHp) {
     btnSwapHp.addEventListener('click', (e) => {
       e.stopPropagation();
-      switchPotionSlot('health');
+      openHudPotionPicker('health');
     });
   }
   const btnSwapMp = document.getElementById('btnSwapMp');
   if (btnSwapMp) {
     btnSwapMp.addEventListener('click', (e) => {
       e.stopPropagation();
-      switchPotionSlot('mana');
+      openHudPotionPicker('mana');
     });
   }
 
@@ -7787,20 +8588,52 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const lockIcon = () => (window.PixelIcons ? PixelIcons.html('lock', 'sk-lock') : '');
 
-    // 1. Hotbar: four slots (also drop targets for dragged skills)
+    // 1. Hotbar: four slots (also drop targets for dragged skills + miniature Support Gem socket pips)
+    const gemsMap = (supportGemsCatalog && supportGemsCatalog.gems) || {};
+    const maxSupSockets = (supportGemsCatalog && supportGemsCatalog.maxSockets) || 3;
+    const getUnlockedCount = (slotKey) => {
+      const raw = equipped.gemSockets && typeof equipped.gemSockets[slotKey] === 'number' ? equipped.gemSockets[slotKey] : 1;
+      return Math.max(1, Math.min(maxSupSockets, raw));
+    };
+    const getLinkedGems = (slotKey) => {
+      const n = getUnlockedCount(slotKey);
+      const raw = (equipped.supportGems && Array.isArray(equipped.supportGems[slotKey])) ? equipped.supportGems[slotKey] : [];
+      const out = [];
+      for (let i = 0; i < n; i++) out.push((raw[i] && gemsMap[raw[i]]) ? raw[i] : null);
+      return out;
+    };
+    const bagItems = (localPlayer.inventory && localPlayer.inventory.items) || [];
+    const countBagItem = (id) => bagItems.reduce((sum, it) => sum + (it && it.id === id ? (it.count || 1) : 0), 0);
+
     loadoutSlotsRow.className = 'sk-hotbar';
     loadoutSlotsRow.innerHTML = '';
     SLOTS.forEach(sl => {
       const skill = findSkillDef(getSlotSkillId(sl.key));
+      const unlockedCnt = getUnlockedCount(sl.key);
+      const linked = getLinkedGems(sl.key);
+      let pipsHtml = '<span class="sk-slot-pips">';
+      for (let i = 0; i < maxSupSockets; i++) {
+        if (i >= unlockedCnt) {
+          pipsHtml += '<span class="sk-pip is-locked" title="Locked Support Socket"></span>';
+        } else if (linked[i] && gemsMap[linked[i]]) {
+          const g = gemsMap[linked[i]];
+          pipsHtml += `<span class="sk-pip is-filled" style="background:${g.color};color:${g.color};" title="${escapeHtml(g.name)}"></span>`;
+        } else {
+          pipsHtml += '<span class="sk-pip" title="Empty Support Socket"></span>';
+        }
+      }
+      pipsHtml += '</span>';
+
       const el = document.createElement('div');
       el.className = 'sk-slot' + (selectedLoadoutSlot === sl.key ? ' is-selected' : '');
       el.setAttribute('role', 'button');
       el.tabIndex = 0;
       el.innerHTML = `<span class="sk-key">${SLOT_KEYS[sl.key]}</span>
         <span class="sk-slot-icon">${SkillIcons.svg(skill ? skill.id : 'empty')}</span>
-        <span class="sk-slot-text"><span class="sk-slot-name">${escapeHtml(skill ? skill.name : 'Empty')}</span><span class="sk-slot-label">${sl.label}</span></span>`;
+        <span class="sk-slot-text"><span class="sk-slot-name">${escapeHtml(skill ? skill.name : 'Empty')}</span><span class="sk-slot-label">${sl.label}</span>${pipsHtml}</span>`;
       const pick = () => {
         selectedLoadoutSlot = sl.key;
+        if (activeSupportPicker && activeSupportPicker.slot !== sl.key) activeSupportPicker = null;
         if (skill) selectedSkillId = skill.id;
         renderCustomSkillLoadout();
         window.soundEngine.playTargetLock();
@@ -7817,6 +8650,152 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       loadoutSlotsRow.appendChild(el);
     });
+
+    // 1b. PoE 2-style Linked Support Gem Tray for the selected hotbar slot
+    let sgTray = document.getElementById('supportGemTray');
+    if (!sgTray && loadoutSlotsRow.parentNode) {
+      sgTray = document.createElement('div');
+      sgTray.id = 'supportGemTray';
+      sgTray.className = 'sg-tray';
+      const anchor = sigInfo || loadoutSlotsRow;
+      anchor.parentNode.insertBefore(sgTray, anchor.nextSibling);
+    }
+    if (sgTray) {
+      const selSlot = selectedLoadoutSlot || 'slot1';
+      const selSlotSkill = findSkillDef(getSlotSkillId(selSlot));
+      const unlockedCnt = getUnlockedCount(selSlot);
+      const linked = getLinkedGems(selSlot);
+      const lesserOrbId = (supportGemsCatalog && supportGemsCatalog.lesserOrbId) || 'lesser_jeweller_orb';
+      const greaterOrbId = (supportGemsCatalog && supportGemsCatalog.greaterOrbId) || 'greater_jeweller_orb';
+      const lesserCnt = countBagItem(lesserOrbId);
+      const greaterCnt = countBagItem(greaterOrbId);
+      const pxIcon = (name) => (window.PixelIcons ? PixelIcons.html(name) : '');
+
+      const gemTipHtml = (g, footerNote) => {
+        const pros = (g.pros || []).map(p => `<div class="tip-line"><span style="color:#4ade80;">+ ${escapeHtml(p)}</span></div>`).join('');
+        const cons = (g.cons || []).map(c => `<div class="tip-line"><span style="color:#f87171;">- ${escapeHtml(c)}</span></div>`).join('');
+        return `<div class="tip-head"><div class="tip-name" style="color:${g.color || '#c084fc'};">${escapeHtml(g.name)}</div><div class="tip-meta">Support Gem · ${escapeHtml((g.tier || 'rare').toUpperCase())}</div></div>${pros}${cons}<div class="tip-flavour">${escapeHtml(g.desc || '')}</div>${footerNote ? `<div class="tip-line" style="color:#facc15;font-size:11px;margin-top:4px;"><span>${escapeHtml(footerNote)}</span></div>` : ''}`;
+      };
+
+      // Map of every Support Gem currently linked anywhere in the build (for PoE 2 1-per-build rule)
+      const usedElsewhere = {};
+      SLOTS.forEach(s => {
+        getLinkedGems(s.key).forEach(gid => { if (gid) usedElsewhere[gid] = s.key; });
+      });
+
+      sgTray.innerHTML = `
+        <div class="sg-tray-top">
+          <div class="sg-tray-title">
+            <span class="sg-tray-key">${SLOT_KEYS[selSlot]}</span>
+            <b>${escapeHtml(selSlotSkill ? selSlotSkill.name : 'Skill')}</b>
+            <span class="sg-tray-sub">Support Gems (${linked.filter(Boolean).length}/${unlockedCnt})</span>
+          </div>
+          <div class="sg-orbs">
+            <span class="sg-orb-chip" title="Lesser Jeweller's Orb — unlocks Socket 2">${pxIcon(lesserOrbId)} <b>${lesserCnt}</b></span>
+            <span class="sg-orb-chip" title="Greater Jeweller's Orb — unlocks Socket 3">${pxIcon(greaterOrbId)} <b>${greaterCnt}</b></span>
+          </div>
+        </div>
+        <div class="sg-links"></div>`;
+
+      const linksRow = sgTray.querySelector('.sg-links');
+      for (let i = 0; i < maxSupSockets; i++) {
+        if (i > 0) {
+          const bar = document.createElement('span');
+          bar.className = 'sg-link-bar' + (i < unlockedCnt && linked[i - 1] && linked[i] ? ' is-lit' : '');
+          linksRow.appendChild(bar);
+        }
+        const isLocked = i >= unlockedCnt;
+        const gemId = !isLocked ? linked[i] : null;
+        const gDef = gemId && gemsMap[gemId];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+
+        if (isLocked) {
+          const isNextUnlock = (i === unlockedCnt);
+          const needOrb = i === 1 ? lesserOrbId : greaterOrbId;
+          const orbHave = i === 1 ? lesserCnt : greaterCnt;
+          const orbLabel = i === 1 ? 'Lesser Orb' : 'Greater Orb';
+          const canUnlock = isNextUnlock && orbHave > 0;
+          btn.className = 'sg-socket is-locked' + (canUnlock ? ' can-unlock' : '');
+          btn.disabled = !isNextUnlock;
+          btn.innerHTML = `<span class="sg-sock-ico">${canUnlock ? pxIcon(needOrb) : lockIcon()}</span>
+            <span class="sg-sock-meta"><span class="sg-sock-name">Socket ${i + 1}</span><span class="sg-sock-sub">${canUnlock ? `Unlock (${orbLabel})` : `Needs ${orbLabel}`}</span></span>`;
+          if (window.GameTooltip && window.GameTooltip.html) {
+            window.GameTooltip.html(btn, `<div class="tip-head"><div class="tip-name" style="color:${i === 1 ? '#38bdf8' : '#f59e0b'};">Locked Support Socket #${i + 1}</div></div><div class="tip-flavour">${isNextUnlock ? `Use 1x ${i === 1 ? "Lesser Jeweller's Orb (Olaf's Shop / Elites)" : "Greater Jeweller's Orb (Boss Drops)"} to unlock this socket.` : 'Unlock Socket 2 first.'}</div>`);
+          }
+          btn.addEventListener('click', () => {
+            if (!isNextUnlock) return;
+            socket.emit('unlock_skill_socket', { slot: selSlot });
+            window.soundEngine.playLevelUp();
+          });
+        } else if (gDef) {
+          btn.className = 'sg-socket is-filled';
+          btn.style.setProperty('--sg-color', gDef.color || '#c084fc');
+          btn.innerHTML = `<span class="sg-sock-ico">${pxIcon(gDef.id)}</span>
+            <span class="sg-sock-meta"><span class="sg-sock-name" style="color:${gDef.color};">${escapeHtml(gDef.shortName || gDef.name)}</span><span class="sg-sock-sub">Click to unsocket</span></span>`;
+          if (window.GameTooltip && window.GameTooltip.html) {
+            window.GameTooltip.html(btn, gemTipHtml(gDef, 'Click to unsocket back to bag (free)'));
+          }
+          btn.addEventListener('click', () => {
+            activeSupportPicker = null;
+            if (window.GameTooltip && window.GameTooltip.hide) window.GameTooltip.hide();
+            socket.emit('unsocket_support_gem', { slot: selSlot, socketIndex: i });
+            window.soundEngine.playTargetLock();
+          });
+        } else {
+          const isOpen = !!(activeSupportPicker && activeSupportPicker.slot === selSlot && activeSupportPicker.socketIndex === i);
+          btn.className = 'sg-socket' + (isOpen ? ' is-active' : '');
+          btn.innerHTML = `<span class="sg-sock-ico">+</span>
+            <span class="sg-sock-meta"><span class="sg-sock-name">Socket ${i + 1}</span><span class="sg-sock-sub">Click to link gem</span></span>`;
+          btn.addEventListener('click', () => {
+            activeSupportPicker = isOpen ? null : { slot: selSlot, socketIndex: i };
+            renderCustomSkillLoadout();
+            window.soundEngine.playTargetLock();
+          });
+        }
+        linksRow.appendChild(btn);
+      }
+
+      // Inline Support Gem Picker when an empty socket is clicked
+      if (activeSupportPicker && activeSupportPicker.slot === selSlot && activeSupportPicker.socketIndex < unlockedCnt) {
+        const ownedGems = bagItems.filter(it => it && it.type === 'support_gem' && gemsMap[it.gemId || it.id]);
+        const picker = document.createElement('div');
+        picker.className = 'sg-picker';
+        picker.innerHTML = `<div class="sg-picker-head"><span>Pick a Support Gem from your bag for <b>[${SLOT_KEYS[selSlot]}] Socket ${activeSupportPicker.socketIndex + 1}</b> (1 unique gem per build)</span><button type="button" class="sg-picker-close">✕ Close</button></div><div class="sg-picker-grid"></div>`;
+        picker.querySelector('.sg-picker-close').addEventListener('click', () => {
+          activeSupportPicker = null;
+          renderCustomSkillLoadout();
+        });
+        const grid = picker.querySelector('.sg-picker-grid');
+        if (!ownedGems.length) {
+          grid.innerHTML = `<div class="sg-pick-empty">No Support Gems in bag yet — buy starter gems at <b>Olaf's Shop</b> in Town or loot them from monsters &amp; bosses!</div>`;
+        } else {
+          ownedGems.forEach(it => {
+            const gid = it.gemId || it.id;
+            const g = gemsMap[gid];
+            const usedIn = usedElsewhere[gid];
+            const itemBtn = document.createElement('button');
+            itemBtn.type = 'button';
+            itemBtn.className = 'sg-pick-item';
+            itemBtn.style.setProperty('--sg-color', g.color || '#c084fc');
+            itemBtn.disabled = !!usedIn;
+            itemBtn.innerHTML = `${pxIcon(g.id)}<span class="sg-pick-info"><span class="sg-pick-name" style="color:${g.color};">${escapeHtml(g.name)}${(it.count || 1) > 1 ? ` ×${it.count}` : ''}</span><span class="sg-pick-tag">${usedIn ? `Already linked on [${SLOT_KEYS[usedIn]}]` : escapeHtml((g.pros && g.pros[0]) || '')}</span></span>`;
+            if (window.GameTooltip && window.GameTooltip.html) {
+              window.GameTooltip.html(itemBtn, gemTipHtml(g, usedIn ? `Already linked to [${SLOT_KEYS[usedIn]}] (max 1 per build)` : 'Click to link to this socket'));
+            }
+            itemBtn.addEventListener('click', () => {
+              const targetIdx = activeSupportPicker ? activeSupportPicker.socketIndex : 0;
+              activeSupportPicker = null;
+              if (window.GameTooltip && window.GameTooltip.hide) window.GameTooltip.hide();
+              socket.emit('socket_support_gem', { slot: selSlot, socketIndex: targetIdx, gemId: gid });
+              window.soundEngine.playBladeCharge();
+            });
+            grid.appendChild(itemBtn);
+          });
+        }
+        sgTray.appendChild(picker);
+      }
+    }
 
     // 2. The unlock path
     skillsCatalogGrid.className = 'sk-board';
@@ -8454,6 +9433,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const distChest = npcs.personalChest ? Math.hypot(npcs.personalChest.x - px, npcs.personalChest.y - py) : Infinity;
       const distJames = npcs.james ? Math.hypot(npcs.james.x - px, npcs.james.y - py) : Infinity;
       const distJerry = npcs.jerry ? Math.hypot(npcs.jerry.x - px, npcs.jerry.y - py) : Infinity;
+      const inBld = (id) => {
+        const b = townObstacles.find(o => o.id === id);
+        return !!(b && b.rooms && b.rooms.some(r => px > r.x0 && px < r.x1 && py > r.y0 && py < r.y1));
+      };
       const fountainObs = townObstacles.find(o => o.id === 'fountain_center' || o.type === 'fountain') || { x: 20, y: 20 };
       const distFountain = Math.hypot(fountainObs.x - px, fountainObs.y - py);
       if (distFountain <= 3.6) {
@@ -8462,7 +9445,7 @@ document.addEventListener('DOMContentLoaded', () => {
           label: 'WAYPOINT',
           action: () => socket.emit('open_field_waypoints')
         };
-      } else if (distJerry <= 3) {
+      } else if (distJerry <= 3 && inBld('building_attributes')) {
         targetInteract = {
           icon: 'attr_roller',
           label: 'ATTRIBUTES',
@@ -8474,25 +9457,25 @@ document.addEventListener('DOMContentLoaded', () => {
           label: 'FORGE',
           action: () => window.RiftUI.openForge()
         };
-      } else if (distChest <= 2.8) {
+      } else if (distChest <= 2.8 && inBld('town_treasury')) {
         targetInteract = {
           icon: 'chest',
           label: 'STORAGE',
           action: () => openPersonalChestModal()
         };
-      } else if (distOlaf <= 3.5) {
+      } else if (distOlaf <= 3.5 && inBld('building_general')) {
         targetInteract = {
           icon: 'coin',
           label: 'SHOP',
           action: () => openShopModal()
         };
-      } else if (distBrom <= 3.5) {
+      } else if (distBrom <= 3.5 && inBld('building_smithy')) {
         targetInteract = {
           icon: 'hammer',
           label: 'REFORGE',
           action: () => openReforgeModal()
         };
-      } else if (distValka <= 3.5) {
+      } else if (distValka <= 3.5 && inBld('building_enchanter')) {
         targetInteract = {
           icon: 'anvil',
           label: 'ENHANCE',
@@ -8831,9 +9814,155 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    // Chat collapsible toggle
+    // Chat collapsible toggle, movable drag bar & resizable corner handle
+    const chatContainer = document.getElementById('chatContainer');
+    const chatDragBar = document.getElementById('chatDragBar');
+    const chatResizeHandle = document.getElementById('chatResizeHandle');
+    const btnChatReset = document.getElementById('btnChatReset');
+    const btnChatMin = document.getElementById('btnChatMin');
+    const CHAT_RECT_KEY = 'slop_chat_rect';
+
+    const saveChatRect = () => {
+      if (!chatContainer) return;
+      const r = chatContainer.getBoundingClientRect();
+      const detached = chatContainer.classList.contains('is-detached');
+      try {
+        localStorage.setItem(CHAT_RECT_KEY, JSON.stringify({
+          detached,
+          left: Math.round(r.left),
+          top: Math.round(r.top),
+          w: Math.round(chatContainer.offsetWidth),
+          h: Math.round(chatContainer.offsetHeight)
+        }));
+      } catch (_) {}
+    };
+
+    const applyChatBounds = (left, top, w, h, detached) => {
+      if (!chatContainer) return;
+      const cw = Math.max(240, Math.min(Math.min(640, window.innerWidth - 20), w));
+      const ch = Math.max(120, Math.min(Math.min(480, window.innerHeight - 60), h));
+      chatContainer.style.width = cw + 'px';
+      chatContainer.style.height = ch + 'px';
+      if (detached) {
+        chatContainer.classList.add('is-detached');
+        const cx = Math.max(8, Math.min(window.innerWidth - cw - 8, left));
+        const cy = Math.max(8, Math.min(window.innerHeight - ch - 8, top));
+        chatContainer.style.left = cx + 'px';
+        chatContainer.style.top = cy + 'px';
+        chatContainer.style.right = 'auto';
+        chatContainer.style.bottom = 'auto';
+      }
+    };
+
+    const resetChatBox = () => {
+      if (!chatContainer) return;
+      chatContainer.classList.remove('is-detached', 'is-minimized');
+      chatContainer.style.left = '';
+      chatContainer.style.top = '';
+      chatContainer.style.right = '';
+      chatContainer.style.bottom = '';
+      chatContainer.style.width = '';
+      chatContainer.style.height = '';
+      if (btnChatMin) btnChatMin.textContent = '–';
+      try { localStorage.removeItem(CHAT_RECT_KEY); } catch (_) {}
+    };
+
+    if (chatContainer) {
+      // Restore saved chat position/size on desktop
+      if (window.innerWidth > 768) {
+        try {
+          const saved = JSON.parse(localStorage.getItem(CHAT_RECT_KEY) || 'null');
+          if (saved && Number.isFinite(saved.w) && Number.isFinite(saved.h)) {
+            applyChatBounds(saved.left || 16, saved.top || (window.innerHeight - saved.h - 16), saved.w, saved.h, !!saved.detached);
+          }
+        } catch (_) {}
+      }
+      // Keep pointer interaction on chat from clicking the game canvas underneath
+      chatContainer.addEventListener('mousedown', (e) => e.stopPropagation());
+    }
+
+    if (btnChatReset) {
+      btnChatReset.addEventListener('click', (e) => {
+        e.stopPropagation();
+        resetChatBox();
+      });
+    }
+    if (btnChatMin && chatContainer) {
+      btnChatMin.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const min = chatContainer.classList.toggle('is-minimized');
+        btnChatMin.textContent = min ? '+' : '–';
+      });
+    }
+    if (chatDragBar && chatContainer) {
+      chatDragBar.addEventListener('dblclick', (e) => {
+        if (e.target.closest('button')) return;
+        resetChatBox();
+      });
+      chatDragBar.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || e.target.closest('button')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const r = chatContainer.getBoundingClientRect();
+        const offsetX = e.clientX - r.left;
+        const offsetY = e.clientY - r.top;
+        const w = chatContainer.offsetWidth;
+        const h = chatContainer.offsetHeight;
+        chatContainer.classList.add('is-dragging');
+        const onMove = (m) => {
+          applyChatBounds(m.clientX - offsetX, m.clientY - offsetY, w, h, true);
+        };
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          chatContainer.classList.remove('is-dragging');
+          saveChatRect();
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+    }
+    if (chatResizeHandle && chatContainer) {
+      chatResizeHandle.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const r = chatContainer.getBoundingClientRect();
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const startW = chatContainer.offsetWidth;
+        const startH = chatContainer.offsetHeight;
+        const startLeft = r.left;
+        const startBottom = r.bottom;
+        const isDetached = chatContainer.classList.contains('is-detached');
+        chatContainer.classList.remove('is-minimized');
+        if (btnChatMin) btnChatMin.textContent = '–';
+        chatContainer.classList.add('is-resizing');
+        const onMove = (m) => {
+          const dx = m.clientX - startX;
+          const dy = startY - m.clientY; // dragging top-right handle UP grows taller!
+          const nextW = Math.max(240, Math.min(Math.min(640, window.innerWidth - 20), startW + dx));
+          const nextH = Math.max(120, Math.min(Math.min(480, window.innerHeight - 60), startH + dy));
+          if (isDetached) {
+            const nextTop = Math.max(8, startBottom - nextH);
+            applyChatBounds(startLeft, nextTop, nextW, nextH, true);
+          } else {
+            chatContainer.style.width = nextW + 'px';
+            chatContainer.style.height = nextH + 'px';
+          }
+        };
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          chatContainer.classList.remove('is-resizing');
+          saveChatRect();
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+    }
+
     if (btnChatToggle) {
-      const chatContainer = document.getElementById('chatContainer');
       btnChatToggle.addEventListener('click', (e) => {
         e.stopPropagation();
         if (chatContainer) {
@@ -8843,7 +9972,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Collapse chat on small mobile screens initially
-    const chatContainer = document.getElementById('chatContainer');
     if (chatContainer && window.innerWidth <= 768) {
       chatContainer.classList.add('is-collapsed');
     }
@@ -8852,11 +9980,80 @@ document.addEventListener('DOMContentLoaded', () => {
   // Prevent DOM layout thrashing by caching height percentage
   function setElementHeightPct(el, pct) {
     if (!el) return;
-    const rounded = Math.round(pct * 10) / 10;
+    // GPU-composited scaleY avoids CSS Layout/Reflow every frame during skill cooldowns!
+    const rounded = Math.round(Math.max(0, Math.min(100, pct)) * 10) / 10;
     if (el._lastPct !== rounded) {
       el._lastPct = rounded;
-      el.style.height = `${rounded}%`;
+      el.style.transform = `scaleY(${(rounded * 0.01).toFixed(3)})`;
     }
+  }
+
+  // ---- Live FPS / Frame-Time p99 Performance HUD (Settings -> Graphics or F3) ----
+  const _perfSamples = new Float32Array(120);
+  let _perfIdx = 0, _perfCount = 0, _perfLastPaint = 0, _perfHudEl = null, _perfVisible = false;
+  try { _perfVisible = localStorage.getItem('slop_perf_hud') === '1'; } catch (_) {}
+  function syncPerfHudSettingsUi() {
+    const lbl = document.getElementById('lblPerfHudVal');
+    if (lbl) lbl.textContent = _perfVisible ? 'On' : 'Off';
+    document.querySelectorAll('[data-perfhud]').forEach(btn => {
+      btn.classList.toggle('active', (btn.dataset.perfhud === '1') === _perfVisible);
+    });
+  }
+  function ensurePerfHud() {
+    if (_perfHudEl || typeof document === 'undefined') return _perfHudEl;
+    const el = document.createElement('div');
+    el.id = 'slopPerfHud';
+    if (_perfVisible) el.classList.add('is-visible');
+    el.innerHTML = '<span class="perf-fps">60 FPS</span><span class="perf-avg">avg 16.6ms</span><span class="perf-p99">p99 16.6ms</span><span class="perf-gl">GL2</span>';
+    document.body.appendChild(el);
+    _perfHudEl = el;
+    return el;
+  }
+  window.toggleSlopPerfHud = function (forceVal) {
+    _perfVisible = typeof forceVal === 'boolean' ? forceVal : !_perfVisible;
+    try { localStorage.setItem('slop_perf_hud', _perfVisible ? '1' : '0'); } catch (_) {}
+    const el = ensurePerfHud();
+    if (el) el.classList.toggle('is-visible', _perfVisible);
+    syncPerfHudSettingsUi();
+  };
+  document.querySelectorAll('[data-perfhud]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      window.toggleSlopPerfHud(btn.dataset.perfhud === '1');
+    });
+  });
+  syncPerfHudSettingsUi();
+  if (_perfVisible) ensurePerfHud();
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'F3') { e.preventDefault(); window.toggleSlopPerfHud(); }
+  });
+  function updatePerfHud(now, dtSec) {
+    const ms = Math.max(0.1, Math.min(250, dtSec * 1000));
+    _perfSamples[_perfIdx] = ms;
+    _perfIdx = (_perfIdx + 1) % _perfSamples.length;
+    if (_perfCount < _perfSamples.length) _perfCount++;
+    if (!_perfVisible || now - _perfLastPaint < 250 || _perfCount < 4) return;
+    _perfLastPaint = now;
+    const el = ensurePerfHud();
+    if (!el) return;
+    let sum = 0;
+    const sorted = [];
+    for (let i = 0; i < _perfCount; i++) { sum += _perfSamples[i]; sorted.push(_perfSamples[i]); }
+    sorted.sort((a, b) => a - b);
+    const avg = sum / _perfCount;
+    const p99 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.98))];
+    const fps = Math.round(1000 / Math.max(1, avg));
+    const glOn = !!(window.BlenderVfxEngine && window.BlenderVfxEngine.getGlLayer && window.BlenderVfxEngine.getGlLayer());
+    const fpsEl = el.querySelector('.perf-fps');
+    if (fpsEl) {
+      fpsEl.textContent = fps + ' FPS';
+      fpsEl.className = 'perf-fps' + (fps < 42 ? ' bad' : (fps < 55 ? ' warn' : ''));
+    }
+    const avgEl = el.querySelector('.perf-avg');
+    if (avgEl) avgEl.textContent = 'avg ' + avg.toFixed(1) + 'ms';
+    const p99El = el.querySelector('.perf-p99');
+    if (p99El) p99El.textContent = 'p99 ' + p99.toFixed(1) + 'ms';
+    const glEl = el.querySelector('.perf-gl');
+    if (glEl) glEl.textContent = glOn ? 'WebGL2' : '2D';
   }
 
   // Cached state for hot-loop aura toggle & contextual prompt throttling
@@ -8888,6 +10085,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const dt = Math.min(0.1, (currentTime - lastFrameTime) / 1000);
     lastFrameTime = currentTime;
+    updatePerfHud(currentTime, dt);
     trackFrameRate(currentTime);
     updateAimFacing(currentTime);
     updateAutoPotion(currentTime);
@@ -8898,7 +10096,8 @@ document.addEventListener('DOMContentLoaded', () => {
         _ksVisible = false;
         _ksActive = 0;
       } else if (_ksFill) {
-        setWidth(_ksFill, Math.max(0, Math.min(100, (rem / _ksDuration) * 100)));
+        const ksScale = Math.max(0, Math.min(1, rem / _ksDuration));
+        _ksFill.style.transform = `scaleX(${ksScale.toFixed(3)})`;
       }
     }
 

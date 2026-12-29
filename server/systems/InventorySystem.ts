@@ -116,7 +116,8 @@ export class InventorySystem {
 
     const qty = Math.max(1, Math.min(999, parseInt(String(count), 10) || 1));
     const itemDef = ITEMS[itemId];
-    if (!itemDef || !itemDef.buyPrice || itemDef.type !== 'consumable') return;
+    const shoppable = itemDef && itemDef.buyPrice && (itemDef.type === 'consumable' || itemDef.type === 'support_gem' || itemDef.type === 'jeweller_orb');
+    if (!shoppable) return;
 
     const totalPrice = itemDef.buyPrice * qty;
     const socket = this.gs.io.sockets.sockets.get(socketId);

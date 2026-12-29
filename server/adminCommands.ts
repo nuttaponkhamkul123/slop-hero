@@ -710,7 +710,7 @@ const COMMANDS: Record<string, AdminCommandDef> = {
 };
 
 // Mob bodies the client can draw (for /spawn)
-const MOB_TYPES = ['slime', 'goblin', 'skeleton', 'golem', 'frost_wolf', 'ice_elemental', 'frost_titan'];
+const MOB_TYPES = ['slime', 'goblin', 'skeleton', 'golem', 'frost_wolf', 'ice_elemental', 'frost_titan', 'skeleton_archer', 'cultist', 'volatile_imp', 'dire_boar', 'shield_knight'];
 
 // Dropdown data for the in-game admin menu. Non-admins only learn that they aren't one.
 function buildCatalog(gameServer: any, player: Player) {

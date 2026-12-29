@@ -325,10 +325,7 @@ button, input, select, textarea { font-family: var(--font-px); }
 .inv-slot-compact { transition: none !important; }
 .inv-slot-compact:hover, .equip-slot:hover { transform: none !important; --hi: var(--gold); }
 /* rarity reads from the cell outline only */
-.rarity-common { --line: var(--slate) !important; }
-.rarity-rare { --line: var(--sky) !important; }
-.rarity-epic { --line: var(--epic) !important; }
-.rarity-legendary { --line: var(--orange) !important; }
+.rarity-common, .rarity-uncommon, .rarity-rare, .rarity-epic, .rarity-legendary, .rarity-mythic, .rarity-divine { --line: var(--ink) !important; }
 .equip-slot-tag { font-family: var(--font-display) !important; color: var(--steel) !important; }
 
 /* ---------- skills window / talents ---------- */

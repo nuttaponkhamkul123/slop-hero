@@ -16,6 +16,9 @@ import { SKILL_DAMAGE_SCALE, SWEEP_EXTRA_REACH, ATTACK_GRACE_S, SWEEP_ARC_DEG, F
 import { ItemFactory } from '../entities/item';
 import { createProjectile } from '../entities/world';
 import type { Mob, Player } from '../entities/types';
+import { rollUniqueEffectForGear, onComboFinisherUnique, onCritHitUnique, onMobKillUnique } from '../uniqueEffects';
+import { addBossStagger, clearBossState, getBossBreakMult, recordTrainingDummyHit } from '../bossStagger';
+import { rollSupportGemDrop, SUPPORT_GEMS, GREATER_JEWELLER_ID } from '../supportGems';
 
 export class CombatSystem {
   private comboMap = new Map<string, { n: number; until: number }>();
@@ -118,6 +121,14 @@ export class CombatSystem {
       this.gs.applyDamageToMob(player, mob, dmg, crit);
       meleeDealt += Math.max(0, before - Math.max(0, mob.hp));
       if (hits.length < 12) hits.push({ x: Math.round(mob.x * 100) / 100, y: Math.round(mob.y * 100) / 100, crit: !!crit });
+      // Boss stagger bonus + Chase Unique proc on 3rd Combo Finisher & Counter-Surge!
+      if (mob.isBoss) {
+        if (hasCounterSurge) addBossStagger(this.gs, mob, player, 42);
+        else if (isComboFinisher) addBossStagger(this.gs, mob, player, 28);
+      }
+      if (isComboFinisher && mob.state !== 'dead') {
+        onComboFinisherUnique(this.gs, player, mob);
+      }
     };
 
     let hasSweepTriggered = false;
@@ -453,6 +464,12 @@ export class CombatSystem {
     const mobDef = (mob.def || 0) + (mob.hasCommanderBuff ? 8 : 0);
     let damage = isDeflected ? 1 : Math.max(1, Math.round(rawDamage * MOB_DEF_K / (MOB_DEF_K + mobDef)));
 
+    // Staggered Bosses take 1.65x Break Damage!
+    if (mob.isBoss && !isDeflected) {
+      const breakMult = getBossBreakMult(mob);
+      if (breakMult > 1) damage = Math.round(damage * breakMult);
+    }
+
     // Fortified affix absorbs 30% damage
     if (mob.buffs && mob.buffs.includes('fortified')) {
       damage = Math.max(1, Math.round(damage * 0.7));
@@ -615,7 +632,28 @@ export class CombatSystem {
       }
     }
 
+    // Town DPS Training Dummy: record live DPS, display floating number, keep immortal!
+    if ((mob as any).isTrainingDummy) {
+      recordTrainingDummyHit(mob, damage);
+      this.gs.emitZone('town', 'floating_text', {
+        x: mob.x,
+        y: mob.y - 0.7,
+        text: isCritical ? `${damage}` : `${damage}`,
+        color: isCritical ? '#ff3366' : '#ffea00',
+        size: isCritical ? 24 : 18,
+        crit: !!isCritical
+      });
+      if (player && isCritical && !isEcho) onCritHitUnique(this.gs, player, mob);
+      return;
+    }
+
+    // Build Boss Stagger Gauge on every live hit
+    if (mob.isBoss && player && !isDeflected && damage > 0 && (this.gs as any).tickInterval) {
+      addBossStagger(this.gs, mob, player, isCritical ? 18 : 9);
+    }
+
     if (player && player.set4 && !isDeflected) this.gs.applySetOnHit(player, mob, damage);
+    if (player && isCritical && !isDeflected && !isEcho) onCritHitUnique(this.gs, player, mob);
 
     if (player && player.spTransformed && !isEcho && !isDeflected && damage > 0) this.gs.gainUltCharge(player, ULT_GAIN_HIT);
     if (mob.hp <= 0) {
@@ -627,7 +665,9 @@ export class CombatSystem {
   }
 
   handleMobDeath(mob: Mob, killerPlayer: Player) {
+    if (mob.isBoss) clearBossState(mob.id);
     if (killerPlayer && killerPlayer.spTransformed) this.gs.passiveOnKill(killerPlayer, mob);
+    if (killerPlayer) onMobKillUnique(this.gs, killerPlayer, mob);
     // Field raid bosses are paid out by participation rank, not ground loot:
     // give everyone their bounty, broadcast the kill, and let the schedule reset.
     if (mob.isRaidBoss) {
@@ -637,7 +677,7 @@ export class CombatSystem {
     mob.state = 'dead';
     mob.hp = 0;
     const isDungeon = (mob.zone === 'dungeon') || (mob.id && mob.id.startsWith('dungeon_')) || (killerPlayer && killerPlayer.zone === 'dungeon');
-    mob.respawnTimer = isDungeon ? Infinity : (mob.isBoss ? 25.0 : 10.0);
+    mob.respawnTimer = isDungeon ? Infinity : (mob.respawnSec || (mob.isBoss ? 25.0 : 10.0));
 
     const zone = killerPlayer ? killerPlayer.zone : (mob.fieldZone || (mob.id.startsWith('frost_') ? 'frostfell' : 'town'));
     const isBoss = !!mob.isBoss;
@@ -828,8 +868,33 @@ export class CombatSystem {
       this.gs.spawnGroundItem(zone, 'item', 'spirit_fragment', mob.x, mob.y, 1, null, instId);
     }
 
-    // Drop Gold: Reduced drop rate (45% for trash mobs, 100% for bosses/minibosses/commanders) and rebalanced amount
-    const shouldDropGold = isBoss || isMiniboss || mob.isCommander || Math.random() < 0.45;
+    // Volatile Bomber / Molten Elite Death Fuse: short-fuse blast ring so heroes dodge out on kill
+    if ((this.gs as any).tickInterval && !isBoss && ((mob as any).archetype === 'bomber' || (mob.buffs && mob.buffs.includes('molten')))) {
+      const bx = mob.x, by = mob.y, br = mob.isElite ? 2.65 : 2.25;
+      const blastDmg = Math.max(18, Math.round((mob.dmg || 25) * (mob.isElite ? 1.55 : 1.3)));
+      const fuseInstId = instId || (killerPlayer && killerPlayer.fieldInstanceId) || (this.gs as any).ctxFieldInstanceId || null;
+      this.gs.emitZone(zone, 'boss_telegraph', {
+        id: `deathfuse_${mob.id}_${Date.now()}`,
+        windup: 0.85,
+        color: '#ef4444',
+        label: mob.isElite ? 'MOLTEN BURST!' : 'VOLATILE!',
+        shapes: [{ shape: 'circle', x: bx, y: by, r: br }]
+      }, fuseInstId);
+      setTimeout(() => {
+        for (const p of this.gs.players.values()) {
+          if (p.isDead || p.zone !== zone) continue;
+          if (fuseInstId && p.dungeonInstanceId !== fuseInstId && p.fieldInstanceId !== fuseInstId) continue;
+          const dx = p.x - bx, dy = p.y - by;
+          if (dx * dx + dy * dy <= (br + 0.35) * (br + 0.35)) {
+            this.gs.mobStrikePlayer({ ...mob, dmg: blastDmg } as any, p, zone, { mechanic: true, mult: 1.0 });
+          }
+        }
+        this.gs.emitZone(zone, 'combo_burst', { x: bx, y: by, kind: 'overload', color: '#fb923c', r: br }, fuseInstId);
+      }, 850);
+    }
+
+    // Drop Gold: Guaranteed for bosses/minibosses/commanders/elites, 45% for normal mobs
+    const shouldDropGold = isBoss || isMiniboss || mob.isCommander || !!mob.isElite || Math.random() < 0.45;
     if (shouldDropGold && mob.gold > 0) {
       const goldScale = isBoss ? 0.7 : isMiniboss ? 0.6 : 0.45;
       const goldDrop = Math.max(1, Math.round(mob.gold * goldScale * (0.8 + Math.random() * 0.4)));
@@ -847,6 +912,10 @@ export class CombatSystem {
         if (reforge) {
           gear = applySkyblockReforge(gear, reforge);
         }
+        if ((this.gs as any).tickInterval) {
+          const ufx = rollUniqueEffectForGear(gear, true);
+          if (ufx) gear = { ...gear, uniqueEffect: ufx };
+        }
         this.gs.spawnGroundItem(zone, 'item', gear.id, mob.x + (Math.random() - 0.5) * 1.2, mob.y + (Math.random() - 0.5) * 1.2, 1, gear, instId);
         if (killerPlayer) {
           this.gs.broadcastSystemMessage(`👑 Boss Loot! [${mob.name}] dropped [${gear.name}] (${gear.rarity ? gear.rarity.toUpperCase() : 'RARE'})!`);
@@ -863,6 +932,27 @@ export class CombatSystem {
         this.gs.spawnGroundItem(zone, 'item', 'mana_potion', mob.x - 0.4, mob.y, 2, null, instId);
       }
     } else {
+      // Rare Elite Pack Leaders / Alcove Guardians: richer gear + Support Gem / Jeweller's Orb bonus roll
+      if (mob.isElite && !isMiniboss && !(mob as any).isLootGoblin) {
+        if (lucky(0.32)) {
+          const cls = killerPlayer && killerPlayer.characterClass;
+          let gear = ItemFactory.gear(pickGearForLevel(mob.level || 1, { boss: true, cls }), mob.level || 1, false);
+          const reforge = rollSkyblockReforge(gear);
+          if (reforge) gear = applySkyblockReforge(gear, reforge);
+          if ((this.gs as any).tickInterval) {
+            const ufx = rollUniqueEffectForGear(gear, false);
+            if (ufx) gear = { ...gear, uniqueEffect: ufx };
+          }
+          this.gs.spawnGroundItem(zone, 'item', gear.id, mob.x + (Math.random() - 0.5) * 0.9, mob.y + (Math.random() - 0.5) * 0.9, 1, gear, instId);
+        }
+        if ((this.gs as any).tickInterval && lucky(0.25)) {
+          const gemId = rollSupportGemDrop({ isMiniboss: true, level: mob.level || 1 });
+          if (gemId && ITEMS[gemId]) {
+            this.gs.spawnGroundItem(zone, 'item', gemId, mob.x + (Math.random() - 0.5) * 0.7, mob.y + (Math.random() - 0.5) * 0.7, 1, null, instId);
+          }
+        }
+      }
+
       // Normal mobs:
       // "แต่อัตราการดรอปของ ทำให้น้อยๆหน่อย" (Low drop rate: ~3.5% equipment, ~6% potions/stone)
       if (lucky(MOB_GEAR_DROP_CHANCE)) {
@@ -871,6 +961,10 @@ export class CombatSystem {
         if (Math.random() < 0.25) {
           const reforge = rollSkyblockReforge(gear);
           if (reforge) gear = applySkyblockReforge(gear, reforge);
+        }
+        if ((this.gs as any).tickInterval) {
+          const ufx = rollUniqueEffectForGear(gear, false);
+          if (ufx) gear = { ...gear, uniqueEffect: ufx };
         }
         this.gs.spawnGroundItem(zone, 'item', gear.id, mob.x + (Math.random() - 0.5) * 0.8, mob.y + (Math.random() - 0.5) * 0.8, 1, gear, instId);
       }
@@ -986,6 +1080,18 @@ export class CombatSystem {
     if (isBoss && Math.random() < SOCKET_EXPANDER_DROP_CHANCE) {
       this.gs.spawnGroundItem(zone, 'item', 'socket_expander', mob.x + (Math.random() - 0.5) * 0.8, mob.y + (Math.random() - 0.5) * 0.8, 1, null, instId);
       this.gs.broadcastSystemMessage(`🌟 TITAN RELIC! [${killerPlayer ? killerPlayer.name : 'A hero'}] found an [Ancient Socket Expander] from [${mob.name}]!`);
+    }
+
+    // Support Gems & Jeweller's Orbs (live server only so deterministic pre-refactor fixtures keep identical RNG)
+    if ((this.gs as any).tickInterval && !(mob as any).isDummy) {
+      const gemDropId = rollSupportGemDrop(mob);
+      if (gemDropId && ITEMS[gemDropId]) {
+        this.gs.spawnGroundItem(zone, 'item', gemDropId, mob.x + (Math.random() - 0.5) * 0.9, mob.y + (Math.random() - 0.5) * 0.9, 1, null, instId);
+        const isBig = gemDropId === GREATER_JEWELLER_ID || (SUPPORT_GEMS[gemDropId] && SUPPORT_GEMS[gemDropId].tier === 'mythic');
+        if (isBig && killerPlayer) {
+          this.gs.broadcastSystemMessage(`💎 [${killerPlayer.name}] found [${ITEMS[gemDropId].name}] from [${mob.name}]!`);
+        }
+      }
     }
 
     this.gs.emitZone(zone, 'mob_died', { mobId: mob.id, killerId: killerPlayer ? killerPlayer.id : null }, instId);

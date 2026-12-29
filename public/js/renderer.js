@@ -36,7 +36,7 @@ const SHOPKEEPERS = {
 };
 const SMITH_BLOW_S = 1.3;   // Brom's hammer cycle; the blow lands at 68% of it
 // Furthest a mob body is drawn from its anchor, in unscaled pixels (drawMob)
-const MOB_BODY_EXTENT = { slime: 24, goblin: 38, skeleton: 38, golem: 72, frost_wolf: 38, ice_elemental: 32, frost_titan: 80 };
+const MOB_BODY_EXTENT = { slime: 24, goblin: 38, skeleton: 38, golem: 72, frost_wolf: 38, ice_elemental: 32, frost_titan: 80, skeleton_archer: 42, cultist: 44, volatile_imp: 38, dire_boar: 46, shield_knight: 48 };
 // Other tinted props animate; their cached picture is redrawn this often
 const ANIMATED_TINT_REFRESH_MS = 120;
 // Basic swings closer together than this (after the previous one ends) chain
@@ -2042,6 +2042,12 @@ class IsometricRenderer {
       }
     }
 
+    // Trim legacy CPU particle floods for skills already rendered in 60-FPS WebGL2 Blender VFX
+    const prevBurstScale = this._particleBurstScale;
+    if (this.canDrawBlenderSkillVfx && this.canDrawBlenderSkillVfx(fx)) {
+      this._particleBurstScale = 0.16;
+    }
+    try {
     if (fx.type === 'sp_skill') {
       this.spSkillBurst(fx, isSpMove);
       if (fx.skillId === 'wpn_riftwalker_edge') this.riftStepBurst(fx);
@@ -2295,6 +2301,9 @@ class IsometricRenderer {
       this.addParticles(fx.x, fx.y, 'spark', 50);
       this.triggerScreenShake(22, 0.45);
     }
+    } finally {
+      this._particleBurstScale = prevBurstScale;
+    }
   }
 
   // Continuous Dynamic Multi-Wave Particle Emitter for Active Skills
@@ -2375,6 +2384,17 @@ class IsometricRenderer {
   // element: embers, ice shards, forked sparks, holy motes, shadow wisps, rocks
   spSkillBurst(fx, isMove) {
     const first = !!fx.playerId;
+    // Skills rendered by our 60-FPS WebGL2 Blender 3D VFX already include baked 3D embers/shockwaves;
+    // keep dash animation & screen shake while skipping heavy legacy pxParts CPU particle dumps!
+    if (this.canDrawBlenderSkillVfx && this.canDrawBlenderSkillVfx(fx)) {
+      if (isMove) {
+        if (first) this.triggerDashAnimation({ playerId: fx.playerId, duration: fx.shape === 'blink' ? 300 : 340, facing: fx.facing });
+        this.triggerScreenShake(7, 0.16);
+      } else if (!fx.quiet && fx.shape !== 'aura' && !fx.stars) {
+        this.triggerScreenShake(fx.points ? 6 : 8, 0.16);
+      }
+      return;
+    }
     if (fx.quiet) {
       // repeats on every swing (Arc Conduit): a few sparks per target, no shake
       for (const pt of fx.points || []) this.pxBurst(fx, pt.x, pt.y, 0.25, false);
@@ -8562,7 +8582,8 @@ class IsometricRenderer {
     const cw = Math.ceil(dw / px), ch = Math.ceil(dh / px);
     if (!this[key]) {
       const c = document.createElement('canvas');
-      const L = this[key] = { c, g: c.getContext('2d', { willReadFrequently: true }) };
+      // Keep the FX canvas GPU-backed (no willReadFrequently!) since endFxPixels no longer calls getImageData
+      const L = this[key] = { c, g: c.getContext('2d') };
       // anything drawn on the canvas goes over the texels already in the buffer, as when
       // they were canvas rects too: lay pending texels down first (just the box written since)
       for (const m of ['fill', 'stroke', 'fillRect', 'strokeRect', 'drawImage', 'fillText', 'strokeText', 'putImageData']) {
@@ -8717,48 +8738,19 @@ class IsometricRenderer {
     const L = this[(opts && opts.key) || '_fxLayer'];
     if (!L || !L.open) return;
     L.open = false;
-    const { c, g, px, ox, oy, cw, ch } = L;
-    if (this.lowEffects || this.potatoMode) {
-      // low graphics: skip the read-back, ramp shading and glow; the layer is
-      // still drawn on the texel grid, so it stays blocky
-      if (L.dirty) this.fxFlushTexels(L);
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(c, 0, 0, cw, ch, ox, oy, cw * px, ch * px);
-      ctx.restore();
-      return;
-    }
-    const img = g.getImageData(0, 0, cw, ch);
-    if (L.dirty) {
-      this.fxComposeTexels(L, img.data);
-      L.dirty = false;
-    }
-    // light buffer: the bright pixels only, blurred into a soft additive glow
-    const glow = (this.particleScale || 1) >= 0.9 ? this.fxGlowBuffer(cw, ch) : null;
-    const hasGlow = this.pixelateFx(img, glow && glow.img);
-    g.putImageData(img, 0, 0);
+    const { c, px, ox, oy, cw, ch } = L;
+    // Pure GPU composite path — ZERO getImageData / pixelateFx / putImageData CPU readback stalls!
+    if (L.dirty) this.fxFlushTexels(L);
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalAlpha = 1;
-    if (glow && hasGlow) {
-      glow.g.putImageData(glow.img, 0, 0);
-      // two halvings with smoothing make a cheap blur, then it is stretched back
-      const hw = Math.max(1, Math.ceil(cw / 2)), hh = Math.max(1, Math.ceil(ch / 2));
-      const qw = Math.max(1, Math.ceil(cw / 4)), qh = Math.max(1, Math.ceil(ch / 4));
-      const b = glow.blur;
-      b.g.globalCompositeOperation = 'copy';
-      b.g.imageSmoothingEnabled = true;
-      b.g.drawImage(glow.c, 0, 0, cw, ch, 0, 0, hw, hh);
-      b.g.drawImage(b.c, 0, 0, hw, hh, 0, 0, qw, qh);
+    if (!this.lowEffects && !this.potatoMode && (this.particleScale || 1) >= 0.8) {
+      // Lightweight single-pass GPU additive glow halo (0.05ms on GPU vs 15-40ms CPU readback)
       ctx.globalCompositeOperation = 'lighter';
       ctx.imageSmoothingEnabled = true;
-      ctx.globalAlpha = (opts && opts.glow) || 0.7;
-      ctx.drawImage(b.c, 0, 0, qw, qh, ox - px * 2, oy - px * 2, cw * px + px * 4, ch * px + px * 4);
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = Math.min(0.45, ((opts && opts.glow) || 0.7) * 0.42);
+      ctx.drawImage(c, 0, 0, cw, ch, ox - px * 1.5, oy - px * 1.5, cw * px + px * 3, ch * px + px * 3);
     }
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(c, 0, 0, cw, ch, ox, oy, cw * px, ch * px);
@@ -10715,16 +10707,12 @@ class IsometricRenderer {
       spots.push({ x: p.x, y: p.y, r: reach + 0.4, up: 40 * z });
     }
     if (!active.length) return;
-    const area = this.fxAreaRect(spots);
-    if (area === null) return;
-    const ctx = this.potatoMode ? mainCtx : this.beginFxPixels(mainCtx, area);
-    if (!ctx) return;
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.lineCap = 'round';
-    for (let i = 0; i < active.length; i++) this.drawSpTogglesInto(ctx, active[i], z, t);
-    ctx.restore();
-    if (!this.potatoMode) this.endFxPixels(mainCtx);
+    // Draw SP toggles directly on GPU mainCtx (avoids an extra offscreen pass every single frame)
+    mainCtx.save();
+    mainCtx.globalCompositeOperation = 'lighter';
+    mainCtx.lineCap = 'round';
+    for (let i = 0; i < active.length; i++) this.drawSpTogglesInto(mainCtx, active[i], z, t);
+    mainCtx.restore();
   }
 
   drawSpToggles(mainCtx, player, z, t) {
@@ -11379,7 +11367,7 @@ class IsometricRenderer {
     const maxP = this.maxParticles || 150;
     if (this.animations.particles.length >= maxP) return;
 
-    let scaledCount = Math.round(count * (this.particleScale || 1.0));
+    let scaledCount = Math.round(count * (this.particleScale || 1.0) * (this._particleBurstScale || 1.0));
     if (scaledCount <= 0 && count > 0) scaledCount = 1;
     if (this.animations.particles.length + scaledCount > maxP) {
       scaledCount = Math.max(0, maxP - this.animations.particles.length);
@@ -11678,7 +11666,10 @@ class IsometricRenderer {
     this.lastGameState = gameState;
     this.localPlayerId = localPlayerId;
     this._me = (gameState && gameState.players && gameState.players.find(p => p.id === localPlayerId)) || null;
-    if (this._me) this.prewarmHeroSheets(this._me);
+    if (this._me) {
+      this.prewarmHeroSheets(this._me);
+      if (window.BlenderVfxEngine) window.BlenderVfxEngine.warmForPlayer(this._me);
+    }
     if (this.hitstopTimer > 0) {
       this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
       dt *= 0.15; // crisp brief slow-mo impact frame on crits
@@ -11778,6 +11769,11 @@ class IsometricRenderer {
           }
           continue;
         }
+        // Town water (tile 3) is baked with Blender 3D canal water in TownLife; only paint gentle shimmer on top
+        if (this.currentTheme === 'town' && tileType === 3 && window.TownLife && window.TownLife.groundTexture(map, 0)) {
+          animatedTiles.push({ x, y, tileType, depth: x + y, shimmer: true });
+          continue;
+        }
         const overlay = !!(pal && OVERLAY_TILE_DETAILS.has(pal.detail));
         // (matches drawFieldTileDetail: only every third sparkle tile has a sparkle)
         if (overlay && pal.detail === 'sparkle' && ((x * 73 + y * 151) % 97) % 3 !== 0) continue;
@@ -11812,13 +11808,9 @@ class IsometricRenderer {
       ctx.restore();
     }
 
-    // Summoning circles lie on the floor, under everything standing on it
+    // Summoning circles lie on the floor, under everything standing on it (drawn directly on GPU)
     if (this.mobSpawns.size) {
-      // summon circles are ground effects: pixelated in their own layer, under the monsters
-      const area = this.fxAreaRect([...this.mobSpawns.values()].map(m => ({ x: m.x, y: m.y, r: m.boss ? 1.4 : 0.8, up: 40 * zoom })));
-      const g = this.potatoMode || area === null ? null : this.beginFxPixels(ctx, area);
-      this.drawMobSpawnCircles(g || ctx);
-      if (g) this.endFxPixels(ctx);
+      this.drawMobSpawnCircles(ctx);
     }
 
     // Boss attack telegraphs lie on the floor too, under whoever is about to get hit
@@ -11839,62 +11831,63 @@ class IsometricRenderer {
       }
     }
     if (groundNovas.length) {
-      // (their own layer covers just them, not the whole view)
-      const spots = [];
-      const up = 260 * zoom;
+      const blenderGroundQueue = [];
+      const legacyGroundNovas = [];
       for (let i = 0; i < groundNovas.length; i++) {
         const fx = groundNovas[i];
-        const r = Math.min(8, Math.max(fx.radius || 0, fx.range || 0, fx.areaR || 0, fx.width || 0) + 1);
-        const hero = fx.playerId && gameState.players ? gameState.players.find(p => p.id === fx.playerId) : null;
-        spots.push({ x: fx.x, y: fx.y, r, up }, { x: fx.startX, y: fx.startY, r, up });
-        if (hero) spots.push({ x: hero.x, y: hero.y, r, up });
-        for (const list of [fx.points, fx.bolts, fx.stars, fx.path]) if (Array.isArray(list)) for (const q of list) spots.push({ x: q.x, y: q.y, r: 1.5, up });
+        const progress = 1.0 - (fx.life / fx.maxLife);
+        const alpha = Math.max(0, fx.life / fx.maxLife);
+        if (fx.type === 'death_blossom' || fx.type === 'eclipse_execution') {
+          const pl = fx.playerId && gameState.players ? gameState.players.find(p => p.id === fx.playerId) : null;
+          if (pl && !isNaN(pl.x) && !isNaN(pl.y)) { fx.x = pl.x; fx.y = pl.y; }
+        }
+        if (this.canDrawBlenderSkillVfx && this.canDrawBlenderSkillVfx(fx)) {
+          blenderGroundQueue.push({ fx, progress, alpha });
+        } else {
+          legacyGroundNovas.push({ fx, progress, alpha });
+        }
       }
-      const novaArea = this.fxAreaRect(spots);
-      if (novaArea !== null) {
-        const g = this.beginFxPixels(ctx, novaArea);
-        const blenderGroundQueue = [];
-        if (g) {
-          for (const fx of groundNovas) {
-            this._fxQuiet = !!fx.lite;
-            const progress = 1.0 - (fx.life / fx.maxLife);
-            const alpha = Math.max(0, fx.life / fx.maxLife);
-            if (fx.type === 'death_blossom' || fx.type === 'eclipse_execution') {
-              const pl = fx.playerId && gameState.players ? gameState.players.find(p => p.id === fx.playerId) : null;
-              if (pl && !isNaN(pl.x) && !isNaN(pl.y)) { fx.x = pl.x; fx.y = pl.y; }
-            }
-            if (this.canDrawBlenderSkillVfx && this.canDrawBlenderSkillVfx(fx)) {
-              blenderGroundQueue.push({ fx, progress, alpha });
-              continue;
-            }
-            const base = g.getTransform();
-            try {
-              if (fx.type === 'death_blossom' || fx.type === 'eclipse_execution') {
-                const toS = (wx, wy, wz = 0) => Isometric.worldToScreen(wx, wy, wz, this.camera, this.viewW, this.viewH);
-                this.drawBaseRogueSkill(g, fx, progress, alpha, toS, zoom);
-              } else {
-                this.drawSpSkill(g, fx, progress, alpha);
-                if (!fx.lite) this.drawFxPixelExtras(g, fx, progress, alpha);
+      if (legacyGroundNovas.length) {
+        const spots = [];
+        const up = 260 * zoom;
+        for (let i = 0; i < legacyGroundNovas.length; i++) {
+          const fx = legacyGroundNovas[i].fx;
+          const r = Math.min(8, Math.max(fx.radius || 0, fx.range || 0, fx.areaR || 0, fx.width || 0) + 1);
+          const hero = fx.playerId && gameState.players ? gameState.players.find(p => p.id === fx.playerId) : null;
+          spots.push({ x: fx.x, y: fx.y, r, up }, { x: fx.startX, y: fx.startY, r, up });
+          if (hero) spots.push({ x: hero.x, y: hero.y, r, up });
+          for (const list of [fx.points, fx.bolts, fx.stars, fx.path]) if (Array.isArray(list)) for (const q of list) spots.push({ x: q.x, y: q.y, r: 1.5, up });
+        }
+        const novaArea = this.fxAreaRect(spots);
+        if (novaArea !== null) {
+          const g = this.beginFxPixels(ctx, novaArea);
+          if (g) {
+            for (const item of legacyGroundNovas) {
+              const { fx, progress, alpha } = item;
+              this._fxQuiet = !!fx.lite;
+              const base = g.getTransform();
+              try {
+                if (fx.type === 'death_blossom' || fx.type === 'eclipse_execution') {
+                  const toS = (wx, wy, wz = 0) => Isometric.worldToScreen(wx, wy, wz, this.camera, this.viewW, this.viewH);
+                  this.drawBaseRogueSkill(g, fx, progress, alpha, toS, zoom);
+                } else {
+                  this.drawSpSkill(g, fx, progress, alpha);
+                  if (!fx.lite) this.drawFxPixelExtras(g, fx, progress, alpha);
+                }
+              } catch (err) {
+                this.reportDrawError('sp_skill:' + (fx.skillId || fx.shape || fx.type), err);
+                this.recoverContext(g, base);
+                fx.life = 0;
               }
-            } catch (err) {
-              this.reportDrawError('sp_skill:' + (fx.skillId || fx.shape || fx.type), err);
-              this.recoverContext(g, base);
-              fx.life = 0;
             }
-          }
-          this._fxQuiet = false;
-          this.endFxPixels(ctx);
-        }
-        // Render 60 FPS Blender ground novas at crisp native resolution under heroes
-        for (let bi = 0; bi < blenderGroundQueue.length; bi++) {
-          const item = blenderGroundQueue[bi];
-          try {
-            this.drawBlenderSkillVfx(ctx, item.fx, item.progress, item.alpha);
-          } catch (err) {
-            this.reportDrawError('blender_ground_vfx:' + (item.fx.skillId || item.fx.type), err);
-            item.fx.life = 0;
+            this._fxQuiet = false;
+            this.endFxPixels(ctx);
           }
         }
+      }
+      // Render all 60 FPS Blender ground novas in ONE batched WebGL2 GPU pass under heroes!
+      if (blenderGroundQueue.length && this.flushBlenderVfxQueue) {
+        this.flushBlenderVfxQueue(ctx, blenderGroundQueue);
       }
     }
 
@@ -12822,11 +12815,12 @@ class IsometricRenderer {
         leftSideColor = '#6a432e';
         rightSideColor = '#503222';
         break;
-      case 3: // Water
-        const wave = Math.sin(this.animations.time * 2 + x * 0.5 + y * 0.5) * 15;
-        topColor = `rgb(14, ${116 + Math.round(wave)}, 144)`;
-        leftSideColor = '#0e7490';
-        rightSideColor = '#155e75';
+      case 3: // Crystal Sapphire River / Pond Water
+        const wave = Math.sin(this.animations.time * 2.2 + x * 0.65 + y * 0.55) * 14;
+        const depthTint = Math.sin(x * 0.45 - y * 0.35) * 8;
+        topColor = `rgb(${16 + Math.round(depthTint * 0.3)}, ${128 + Math.round(wave + depthTint)}, ${168 + Math.round(wave * 0.7)})`;
+        leftSideColor = '#0c5c75';
+        rightSideColor = '#09475c';
         break;
       case 4: // Dungeon Room Flagstone
         const dThemeTile = DUNGEON_THEME_TILES[this.currentTheme];
@@ -12939,13 +12933,21 @@ class IsometricRenderer {
       const detail = FIELD_TILE_PALETTE[tileType].detail;
       if (!(view && OVERLAY_TILE_DETAILS.has(detail))) this.drawFieldTileDetail(ctx, detail, screen, hw, hh, x, y);
     } else if (tileType === 3) {
-      // Water Shimmer Highlights
+      // Crystal River Water: layered turquoise depth shimmer & sun-caustic ripples
+      const tAnim = this.animations.time;
+      const w1 = Math.sin(tAnim * 2.4 + x * 0.9 + y * 0.7) * (hw * 0.24);
+      const w2 = Math.cos(tAnim * 1.9 + x * 0.6 - y * 0.8) * (hw * 0.18);
       ctx.beginPath();
-      const waveShift = Math.sin(this.animations.time * 3 + x + y) * (hw * 0.3);
-      ctx.moveTo(screen.x - hw * 0.3 + waveShift, screen.y);
-      ctx.lineTo(screen.x + hw * 0.3 + waveShift, screen.y);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-      ctx.lineWidth = 1.5;
+      ctx.moveTo(screen.x - hw * 0.34 + w1, screen.y - hh * 0.16);
+      ctx.quadraticCurveTo(screen.x + w1 * 0.4, screen.y - hh * 0.26, screen.x + hw * 0.26 + w1, screen.y - hh * 0.14);
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.48)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(screen.x - hw * 0.22 + w2, screen.y + hh * 0.2);
+      ctx.quadraticCurveTo(screen.x + w2 * 0.3, screen.y + hh * 0.12, screen.x + hw * 0.32 + w2, screen.y + hh * 0.22);
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.30)';
+      ctx.lineWidth = 1.2;
       ctx.stroke();
     } else if (tileType === 4) {
       // Dungeon Flagstone subtle mortar seams
@@ -13673,7 +13675,7 @@ class IsometricRenderer {
     if (obs.type === 'market_stall' && obs.y > 20.5) variant = (variant % 4) + 4;
     const spr = PP.sprite(obs.type, variant);
     if (!spr) return;
-    const P = 1.3 * z, t = this.animations.time;
+    const P = 1.3 * z * (spr.scale || 1), t = this.animations.time;
     const x0 = Math.round(screen.x - spr.ax * P), y0 = Math.round(screen.y - spr.ay * P);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
@@ -15096,7 +15098,12 @@ class IsometricRenderer {
 
     // Rare+ loot beam: crisp stepped pixel-art pillar so drops feel exciting
     const rarity = (item.customItemData && item.customItemData.rarity) || item.rarity || '';
-    if (rarity === 'rare' || rarity === 'epic' || rarity === 'legendary' || rarity === 'mythic' || rarity === 'divine') {
+    const hasUnique = !!(item.customItemData && item.customItemData.uniqueEffect);
+    const rarityRank = rarity === 'divine' ? 7 : rarity === 'mythic' ? 6 : rarity === 'legendary' ? 5 : rarity === 'epic' ? 4 : rarity === 'rare' ? 3 : rarity === 'uncommon' ? 2 : 1;
+    const hideBelow = window.slopLootHideBelow || 0;
+    const hideItem = hideBelow > 0 && item.type === 'item' && !hasUnique && item.itemId !== 'health_potion' && item.itemId !== 'mana_potion' && item.itemId !== 'revival_stone' && item.itemId !== 'spirit_fragment' && rarityRank <= hideBelow;
+    if (hideItem) return;
+    if (hasUnique || rarity === 'rare' || rarity === 'epic' || rarity === 'legendary' || rarity === 'mythic' || rarity === 'divine') {
       const beamColor = rarity === 'divine' ? '#fef08a'
         : rarity === 'mythic' ? '#f43f5e'
         : rarity === 'legendary' ? '#f59e0b'
@@ -15155,9 +15162,12 @@ class IsometricRenderer {
 
     if (window.PixelIcons) {
       const iconName = item.type === 'gold' ? 'coin' : PixelIcons.item({ itemId: item.itemId, ...(item.customItemData || {}), type: item.customItemData ? item.customItemData.type : item.type });
-      const size = Math.round(12 * Math.max(2, Math.round(z * 2)));
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(PixelIcons.image(iconName), Math.round(screen.x - size / 2), Math.round(screen.y - 12 * z + bounce - size / 2), size, size);
+      const iconImg = PixelIcons.image(iconName);
+      const is3d = iconImg && iconImg.naturalWidth >= 48;
+      const size = Math.round((is3d ? 16 : 12) * Math.max(2, Math.round(z * 2)));
+      ctx.imageSmoothingEnabled = !!is3d;
+      if (is3d && ctx.imageSmoothingQuality) ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(iconImg, Math.round(screen.x - size / 2), Math.round(screen.y - 12 * z + bounce - size / 2), size, size);
     }
 
     // Glowing Halo
@@ -17972,7 +17982,26 @@ class IsometricRenderer {
         else c.rect(x, y, w, h);
       };
 
-      if (mob.type === 'slime') {
+      if (mob.type === 'training_dummy') {
+        // --- True 2:1 Isometric 3D Blender Training Dummy ---
+        ctx.save();
+        const sway = Math.sin(time * 2.5) * 0.03;
+        ctx.rotate(sway);
+        const dummySpr = window.PixelProps && window.PixelProps.blenderProp && window.PixelProps.blenderProp('training_dummy');
+        if (dummySpr && dummySpr.img) {
+          const ds = 1.12 * z * (dummySpr.scale || 0.56);
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(dummySpr.img, Math.round(-dummySpr.ax * ds), Math.round(-dummySpr.ay * ds), Math.round(dummySpr.img.width * ds), Math.round(dummySpr.img.height * ds));
+        } else {
+          ctx.fillStyle = '#451a03';
+          ctx.fillRect(-10 * z, -4 * z, 20 * z, 5 * z);
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(-3 * z, -42 * z, 6 * z, 40 * z);
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(-9 * z, -34 * z, 18 * z, 22 * z);
+        }
+        ctx.restore();
+      } else if (mob.type === 'slime') {
         // --- 8-AXIS 3D Volumetric Gelatin Slime ---
         ctx.save();
         // Note: We do NOT horizontally flip the whole slime context, so that radial gradient
@@ -20659,16 +20688,43 @@ class IsometricRenderer {
       ctx,
       screen.x,
       overheadY,
-      isMiniboss ? `⚔️ ${mob.name}` : mob.name,
+      isMiniboss ? `⚔️ ${mob.name}` : (isBoss && mob.bossPhase > 1 ? `[P${mob.bossPhase}] ${mob.name}` : mob.name),
       mob.hp,
       mob.maxHp,
-      isBoss ? '#f59e0b' : isMiniboss ? '#f472b6' : '#fca5a5',
-      `Lv.${mob.level}${isMiniboss ? ' [MINIBOSS]' : ''}`,
+      mob.isTrainingDummy ? '#38bdf8' : isBoss ? '#f59e0b' : isMiniboss ? '#f472b6' : '#fca5a5',
+      mob.isTrainingDummy ? 'DPS TEST' : `Lv.${mob.level}${isMiniboss ? ' [MINIBOSS]' : ''}`,
       mob.buffs,
       mob.isCommander,
       mob.hasCommanderBuff,
       { key: 'm' + mob.id }
     );
+
+    // Boss Stagger / Break Gauge right below the boss HP bar!
+    if (isBoss && mob.maxStagger > 0) {
+      const bw = Math.round(64 * z);
+      const bh = Math.max(4, Math.round(5 * z));
+      const bx = Math.round(screen.x - bw / 2);
+      const by = Math.round(overheadY + 11 * z);
+      const pct = mob.staggered ? 1 : Math.max(0, Math.min(1, (mob.stagger || 0) / mob.maxStagger));
+      ctx.save();
+      ctx.fillStyle = 'rgba(10, 14, 24, 0.88)';
+      ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+      if (mob.staggered) {
+        const flash = 0.65 + 0.35 * Math.sin(this.animations.time * 18);
+        ctx.fillStyle = `rgba(103, 232, 249, ${flash.toFixed(2)})`;
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.font = `bold ${Math.max(9, Math.round(9 * z))}px "DotGothic16", monospace`;
+        ctx.fillStyle = '#fde047';
+        ctx.textAlign = 'center';
+        ctx.fillText('STAGGERED 1.65x!', screen.x, by + bh + 9 * z);
+      } else {
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(bx, by, Math.round(bw * pct), bh);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(bx, by, Math.round(bw * pct), Math.max(1, Math.round(bh * 0.35)));
+      }
+      ctx.restore();
+    }
 
     if (mob.frozen || mob.scorch || mob.frost) this.drawMobStatus(ctx, mob, screen, z, overheadY);
 
@@ -21428,6 +21484,10 @@ class IsometricRenderer {
         if (buffs.includes('frostbite')) icons.push({ icon: 'snow', color: '#41a6f6' });
         if (buffs.includes('venomous')) icons.push({ icon: 'poison', color: '#38b764' });
         if (buffs.includes('ignited')) icons.push({ icon: 'fire', color: '#ef7d57' });
+        if (buffs.includes('hasted')) icons.push({ icon: 'whirl', color: '#facc15' });
+        if (buffs.includes('shielded')) icons.push({ icon: 'shield', color: '#67e8f9' });
+        if (buffs.includes('vampiric')) icons.push({ icon: 'skull', color: '#f43f5e' });
+        if (buffs.includes('molten')) icons.push({ icon: 'fire', color: '#fb923c' });
         if (buffs.includes('splitter')) icons.push({ icon: 'burst', color: '#a7f070' });
         if (buffs.includes('blinker')) icons.push({ icon: 'whirl', color: '#9a5bd6' });
         if (buffs.includes('warden')) icons.push({ icon: 'shield', color: '#41a6f6' });
@@ -21523,6 +21583,8 @@ class IsometricRenderer {
     const findPlayer = (id) => gs && gs.players && gs.players.find(p => p.id === id);
     const fxs = this.animations.skillEffects || [];
     for (const fx of fxs) {
+      // Skip skills rendered in the batched WebGL2 Blender VFX pass (no offscreen 2D layer needed!)
+      if (this.canDrawBlenderSkillVfx && this.canDrawBlenderSkillVfx(fx)) continue;
       const r = Math.min(8, Math.max(fx.radius || 0, fx.range || 0, fx.areaR || 0, fx.width || 0) + 1);
       const up = 260 * z;
       add(fx.x, fx.y, r, up);
@@ -21639,6 +21701,7 @@ class IsometricRenderer {
         for (let i = 0; i < this.animations.skillEffects.length; i++) {
           const fx = this.animations.skillEffects[i];
           if (fx.life <= 0 || !isWarriorFx(fx)) continue;
+          if (this.canDrawBlenderSkillVfx && this.canDrawBlenderSkillVfx(fx)) continue;
           const r = Math.min(8, Math.max(fx.radius || 0, fx.range || 0, 3) + 1);
           const up = 220 * z;
           wSpots.push({ x: fx.x, y: fx.y, r, up });
@@ -21663,20 +21726,20 @@ class IsometricRenderer {
         // another hero's skill under Settings > Other Players' Effects: drawn without its particles
         this._fxQuiet = !!fx.lite;
 
-        // Continuous Multi-Wave Particle Emitter for Active Skills
+        // lightning novas were already painted on the floor, under the heroes (see the ground pass)
+        if (this.isGroundNova(fx)) continue;
+
+        // 60 FPS Luminous Blender 3D VFX: queue for single batched WebGL2 GPU pass (skip legacy CPU particle spam!)
+        if (this.canDrawBlenderSkillVfx && this.canDrawBlenderSkillVfx(fx)) {
+          blenderVfxQueue.push({ fx, progress, alpha });
+          continue;
+        }
+
+        // Continuous Multi-Wave Particle Emitter (only for non-Blender legacy skills)
         fx.emitTimer = (fx.emitTimer || 0) + dt;
         if (fx.emitTimer >= 0.045) {
           fx.emitTimer = 0;
           this.emitSkillParticlesTick(fx, progress, alpha);
-        }
-
-        // lightning novas were already painted on the floor, under the heroes (see the ground pass)
-        if (this.isGroundNova(fx)) continue;
-
-        // 60 FPS Luminous Blender 3D VFX: queue for native full-res GPU pass on mainCtx
-        if (this.canDrawBlenderSkillVfx && this.canDrawBlenderSkillVfx(fx)) {
-          blenderVfxQueue.push({ fx, progress, alpha });
-          continue;
         }
 
         if (fx.type === 'sp_skill') {
@@ -23406,17 +23469,9 @@ class IsometricRenderer {
     this.endFxPixels(mainCtx);
     ctx = mainCtx;
 
-    // 2.5. Full-resolution 60 FPS Luminous Blender 3D Skill VFX pass (zero pixel-layer squash!)
-    if (blenderVfxQueue.length > 0) {
-      for (let bi = 0; bi < blenderVfxQueue.length; bi++) {
-        const item = blenderVfxQueue[bi];
-        try {
-          this.drawBlenderSkillVfx(mainCtx, item.fx, item.progress, item.alpha);
-        } catch (err) {
-          this.reportDrawError('blender_vfx:' + (item.fx.skillId || item.fx.type), err);
-          item.fx.life = 0;
-        }
-      }
+    // 2.5. Full-resolution 60 FPS Batched WebGL2 Blender 3D Skill VFX pass (ONE GPU pass + ONE blit!)
+    if (blenderVfxQueue.length > 0 && this.flushBlenderVfxQueue) {
+      this.flushBlenderVfxQueue(mainCtx, blenderVfxQueue);
     }
 
     // 3. Floating Combat Damage Numbers (Ultra-High FPS Hardware-Accelerated Vector Text)

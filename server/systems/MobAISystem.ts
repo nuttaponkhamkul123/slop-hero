@@ -8,6 +8,8 @@ import { calculateElementalMultiplier } from '../elements';
 import * as SP from '../spCards';
 import { SKILL_DAMAGE_SCALE } from '../config/constants';
 import type { Mob, Player } from '../entities/types';
+import { onPerfectDodgeUnique, onPlayerLowHpUnique } from '../uniqueEffects';
+import { tickBossPhases, tickTrainingDummy } from '../bossStagger';
 
 export class MobAISystem {
   constructor(private readonly gs: GameServer) {}
@@ -42,15 +44,31 @@ export class MobAISystem {
     };
 
     for (const mob of mobsMap.values()) {
+      // Town Training Dummy stays stationary and updates its idle DPS timer
+      if ((mob as any).isTrainingDummy) {
+        tickTrainingDummy(mob);
+        continue;
+      }
       if (mob.state === 'dead') {
         if (zone === 'dungeon' || (mob.id && mob.id.startsWith('dungeon_'))) {
           // Dungeon mobs NEVER respawn during an active run! Must leave and re-enter.
           continue;
         }
-        mob.respawnTimer -= dt * (mob.fieldZone ? 2.0 : 1.0);
+        mob.respawnTimer -= dt;
         if (mob.respawnTimer <= 0) {
+          // Never pop a field monster right on top of a hero looting or fighting nearby
+          if (mob.fieldZone && zonePlayers.some(p => {
+            const dx = p.x - mob.spawnX, dy = p.y - mob.spawnY;
+            return dx * dx + dy * dy < 49.0; // 7-tile safe radius
+          })) {
+            mob.respawnTimer = 2.5;
+            continue;
+          }
           mob.state = 'idle';
           mob.hp = mob.maxHp;
+          if ((mob as any).maxShield > 0) mob.shield = (mob as any).maxShield;
+          if ((mob as any)._archAction) (mob as any)._archAction = null;
+          if ((mob as any)._archCd) (mob as any)._archCd = 0;
           mob.x = mob.spawnX;
           mob.y = mob.spawnY;
           mob.targetPlayerId = null;
@@ -221,10 +239,15 @@ export class MobAISystem {
           continue;
         }
 
-        // Reactive mob & Elite archetypes (charger / bomber / caster) derived deterministically from mob.id
+        // Multi-Phase Boss Arena Mechanics (Phase 2 Safe Ring + Phase 3 Cataclysm Meteors)
+        if (mob.isBoss && (this.gs as any).tickInterval) {
+          tickBossPhases(this.gs, mob, zone, dt, zonePlayers, instanceId);
+        }
+
+        // Reactive mob & Elite archetypes (archer / caster / charger / bomber / tank / brawler)
         // Uses boss_telegraph danger zones so players actively dodge & trigger Perfect Dodge!
         if (!mob.mechanics && !mob.isBoss && !mob.isMiniboss && !mob.riftMob) {
-          let arch = (mob as any)._arch;
+          let arch = (mob as any).archetype || (mob as any)._arch;
           if (arch === undefined) {
             const idStr = String(mob.id || '');
             let h = 0;
@@ -238,6 +261,8 @@ export class MobAISystem {
             (mob as any)._arch = arch;
           }
           const mAny = mob as any;
+          const isHasted = !!(mob.buffs && mob.buffs.includes('hasted'));
+          const cdScale = isHasted ? 0.78 : 1.0;
           if (mAny._archAction) {
             mAny._archAction.left -= dt;
             if (mAny._archAction.left <= 0) {
@@ -262,13 +287,29 @@ export class MobAISystem {
                     this.gs.mobStrikePlayer(mob, p, zone, { mechanic: true, mult: mAny.isElite ? 1.45 : 1.25 });
                   }
                 }
-              } else if (act.kind === 'bomb' || act.kind === 'cast') {
+              } else if (act.kind === 'snipe') {
+                // Piercing arrow volley down the telegraphed line (archer stays at range!)
+                for (let pi = 0; pi < zonePlayers.length; pi++) {
+                  const p = zonePlayers[pi];
+                  const lx = act.x2 - act.x, ly = act.y2 - act.y;
+                  const len2 = lx * lx + ly * ly || 1;
+                  const t = Math.max(0, Math.min(1, ((p.x - act.x) * lx + (p.y - act.y) * ly) / len2));
+                  const dx = p.x - (act.x + lx * t), dy = p.y - (act.y + ly * t);
+                  if (dx * dx + dy * dy <= 0.85 * 0.85) {
+                    this.gs.mobStrikePlayer(mob, p, zone, { mechanic: true, mult: mAny.isElite ? 1.35 : 1.15 });
+                  }
+                }
+                this.gs.emitZone(zone, 'entity_attack_fx', { attackerId: mob.id, attackerType: 'mob', targetId: targetPlayer.id, x: mob.x, y: mob.y }, instanceId);
+              } else if (act.kind === 'bomb' || act.kind === 'cast' || act.kind === 'slam') {
                 const rSq = (act.r + 0.35) * (act.r + 0.35);
+                const mult = act.kind === 'bomb' ? (mAny.isElite ? 1.55 : 1.3)
+                  : act.kind === 'slam' ? (mAny.isElite ? 1.5 : 1.35)
+                  : (mAny.isElite ? 1.3 : 1.15);
                 for (let pi = 0; pi < zonePlayers.length; pi++) {
                   const p = zonePlayers[pi];
                   const dx = p.x - act.x, dy = p.y - act.y;
                   if (dx * dx + dy * dy <= rSq) {
-                    this.gs.mobStrikePlayer(mob, p, zone, { mechanic: true, mult: act.kind === 'bomb' ? (mAny.isElite ? 1.55 : 1.3) : 1.15 });
+                    this.gs.mobStrikePlayer(mob, p, zone, { mechanic: true, mult });
                   }
                 }
               }
@@ -276,13 +317,29 @@ export class MobAISystem {
             continue;
           }
           if (mAny._archCd > 0) mAny._archCd -= dt;
-          else if (arch === 'charger' && distToPlayerSq >= 5.0 && distToPlayerSq <= 36.0) {
+          else if (arch === 'archer' && distToPlayerSq >= 6.5 && distToPlayerSq <= 81.0) {
+            const d = Math.sqrt(distToPlayerSq) || 1;
+            const len = Math.min(9.0, d + 2.2);
+            const x2 = mob.x + (pdx / d) * len;
+            const y2 = mob.y + (pdy / d) * len;
+            mAny._archAction = { kind: 'snipe', x: mob.x, y: mob.y, x2, y2, left: 0.75 };
+            mAny._archCd = ((mAny.isElite ? 3.2 : 4.0) + Math.random() * 1.4) * cdScale;
+            mob.facing = this.gs.calculateFacing(mob.x, mob.y, targetPlayer.x, targetPlayer.y);
+            this.gs.emitZone(zone, 'boss_telegraph', {
+              id: `arch_${mob.id}_${now}`,
+              windup: 0.75,
+              color: '#facc15',
+              label: mAny.isElite ? 'SNIPER VOLLEY!' : 'SHOT',
+              shapes: [{ shape: 'line', x: mob.x, y: mob.y, x2, y2, width: mAny.isElite ? 1.0 : 0.8 }]
+            }, instanceId);
+            continue;
+          } else if (arch === 'charger' && distToPlayerSq >= 5.0 && distToPlayerSq <= 36.0) {
             const d = Math.sqrt(distToPlayerSq) || 1;
             const len = Math.min(5.6, d + 1.4);
             const x2 = mob.x + (pdx / d) * len;
             const y2 = mob.y + (pdy / d) * len;
             mAny._archAction = { kind: 'charge', x: mob.x, y: mob.y, x2, y2, left: 0.85 };
-            mAny._archCd = (mAny.isElite ? 4.2 : 5.5) + Math.random() * 1.8;
+            mAny._archCd = ((mAny.isElite ? 4.2 : 5.5) + Math.random() * 1.8) * cdScale;
             mob.facing = this.gs.calculateFacing(mob.x, mob.y, targetPlayer.x, targetPlayer.y);
             this.gs.emitZone(zone, 'boss_telegraph', {
               id: `arch_${mob.id}_${now}`,
@@ -295,7 +352,7 @@ export class MobAISystem {
           } else if (arch === 'bomber' && distToPlayerSq <= 11.5) {
             const rad = mAny.isElite ? 2.55 : 2.1;
             mAny._archAction = { kind: 'bomb', x: mob.x, y: mob.y, r: rad, left: 1.05 };
-            mAny._archCd = (mAny.isElite ? 4.5 : 6.0) + Math.random() * 2.0;
+            mAny._archCd = ((mAny.isElite ? 4.5 : 6.0) + Math.random() * 2.0) * cdScale;
             this.gs.emitZone(zone, 'boss_telegraph', {
               id: `arch_${mob.id}_${now}`,
               windup: 1.05,
@@ -304,10 +361,23 @@ export class MobAISystem {
               shapes: [{ shape: 'circle', x: mob.x, y: mob.y, r: rad }]
             }, instanceId);
             continue;
-          } else if (arch === 'caster' && distToPlayerSq >= 5.0 && distToPlayerSq <= 36.0) {
+          } else if (arch === 'tank' && distToPlayerSq <= 8.5) {
+            const rad = mAny.isElite ? 2.6 : 2.25;
+            mAny._archAction = { kind: 'slam', x: mob.x, y: mob.y, r: rad, left: 0.92 };
+            mAny._archCd = ((mAny.isElite ? 4.4 : 5.6) + Math.random() * 1.6) * cdScale;
+            mob.facing = this.gs.calculateFacing(mob.x, mob.y, targetPlayer.x, targetPlayer.y);
+            this.gs.emitZone(zone, 'boss_telegraph', {
+              id: `arch_${mob.id}_${now}`,
+              windup: 0.92,
+              color: '#38bdf8',
+              label: mAny.isElite ? 'AEGIS SLAM!' : 'SHIELD SLAM',
+              shapes: [{ shape: 'circle', x: mob.x, y: mob.y, r: rad }]
+            }, instanceId);
+            continue;
+          } else if (arch === 'caster' && distToPlayerSq >= 5.0 && distToPlayerSq <= 49.0) {
             const rad = mAny.isElite ? 1.75 : 1.45;
             mAny._archAction = { kind: 'cast', x: targetPlayer.x, y: targetPlayer.y, r: rad, left: 0.9 };
-            mAny._archCd = (mAny.isElite ? 3.8 : 4.8) + Math.random() * 1.6;
+            mAny._archCd = ((mAny.isElite ? 3.8 : 4.8) + Math.random() * 1.6) * cdScale;
             mob.facing = this.gs.calculateFacing(mob.x, mob.y, targetPlayer.x, targetPlayer.y);
             this.gs.emitZone(zone, 'boss_telegraph', {
               id: `arch_${mob.id}_${now}`,
@@ -320,13 +390,31 @@ export class MobAISystem {
           }
         }
 
+        // Archers & explicit field casters prefer keeping tactical distance (kite back slightly if rushed)
+        const explicitArch = (mob as any).archetype;
+        if ((explicitArch === 'archer' || explicitArch === 'caster') && distToPlayerSq > 1.44 && distToPlayerSq < 25.0) {
+          mob.facing = this.gs.calculateFacing(mob.x, mob.y, targetPlayer.x, targetPlayer.y);
+          if (distToPlayerSq < 7.0) {
+            const d = Math.sqrt(distToPlayerSq) || 1;
+            const backSpeed = (mob.speed || 2.7) * (mob.chillTimer > 0 ? 0.5 : 0.72);
+            const bx = -(pdx / d) * backSpeed * dt;
+            const by = -(pdy / d) * backSpeed * dt;
+            if (!this.gs.isColliding(mob.x + bx, mob.y + by, zone)) {
+              mob.x += bx;
+              mob.y += by;
+            }
+          }
+          continue;
+        }
+
         if (distToPlayerSq <= 1.44) {
           mob.facing = this.gs.calculateFacing(mob.x, mob.y, targetPlayer.x, targetPlayer.y);
           // Brief global hit lockout per player so a whole pack can't machine-gun one target
           if (mob.attackCooldown <= 0 && now < (targetPlayer.nextMobHitAt || 0)) {
             mob.attackCooldown = 0.15 + Math.random() * 0.2;
           } else if (mob.attackCooldown <= 0) {
-            mob.attackCooldown = 1.2 + Math.random() * 0.5; // jitter desyncs packs
+            const hasteCd = (mob.buffs && mob.buffs.includes('hasted')) ? 0.78 : 1.0;
+            mob.attackCooldown = (1.2 + Math.random() * 0.5) * hasteCd; // jitter desyncs packs
             targetPlayer.nextMobHitAt = now + (mob.isBoss ? 150 : 350);
 
             this.gs.mobStrikePlayer(mob, targetPlayer, zone);
@@ -334,6 +422,7 @@ export class MobAISystem {
         } else {
           const distToPlayer = Math.sqrt(distToPlayerSq);
           let effectiveSpeed = mob.hasCommanderBuff ? mob.speed * 1.25 : mob.speed;
+          if (mob.buffs && mob.buffs.includes('hasted')) effectiveSpeed *= 1.25;
           if (mob.chillTimer > 0) effectiveSpeed *= 0.5;
           const step = Math.min(distToPlayer, effectiveSpeed * dt);
           const mx = (pdx / distToPlayer) * step;
@@ -396,6 +485,7 @@ export class MobAISystem {
       if (pSock) pSock.emit('player_updated', targetPlayer);
       this.gs.emitZone(zone, 'floating_text', { x: targetPlayer.x, y: targetPlayer.y - 1.1, text: '⚡ PERFECT DODGE! (+1.75x CRIT)', color: '#67e8f9', size: 19, crit: true });
       this.gs.emitZone(zone, 'combo_burst', { x: targetPlayer.x, y: targetPlayer.y, kind: 'overload', color: '#67e8f9', r: 2.2 });
+      onPerfectDodgeUnique(this.gs, targetPlayer);
       return;
     }
 
@@ -471,7 +561,10 @@ export class MobAISystem {
     damageDealt = this.gs.absorbIncomingDamage(targetPlayer, damageDealt, zone);
 
     targetPlayer.hp -= damageDealt;
-    if (damageDealt > 0) this.gs.checkSecondWind(targetPlayer, zone);
+    if (damageDealt > 0) {
+      this.gs.checkSecondWind(targetPlayer, zone);
+      onPlayerLowHpUnique(this.gs, targetPlayer);
+    }
     if (targetPlayer.undyingTimer > 0 && targetPlayer.hp < 1) {
       targetPlayer.hp = 1;
       this.gs.emitZone(zone, 'floating_text', { x: targetPlayer.x, y: targetPlayer.y - 1.0, text: '💀 UNDYING RAGE!', color: '#c084fc', size: 18 });
@@ -488,6 +581,11 @@ export class MobAISystem {
       }
       if (mob.buffs.includes('ignited')) {
         this.gs.applyStatusEffect(targetPlayer, 'burn', 3.0, 14);
+      }
+      if (mob.buffs.includes('vampiric') && damageDealt > 0 && mob.hp > 0 && mob.hp < mob.maxHp) {
+        const leech = Math.max(5, Math.round(damageDealt * 0.25));
+        mob.hp = Math.min(mob.maxHp, mob.hp + leech);
+        this.gs.emitZone(zone, 'floating_text', { x: mob.x, y: mob.y - 0.85, text: `+${leech}`, color: '#f43f5e', size: 13 });
       }
     }
 

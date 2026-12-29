@@ -33,29 +33,50 @@
 
   const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   const pack = ([r, g, b]) => (255 << 24) | (b << 16) | (g << 8) | r;
+  const packRgb = (r, g, b) => (255 << 24) | ((b < 0 ? 0 : b > 255 ? 255 : b | 0) << 16) | ((g < 0 ? 0 : g > 255 ? 255 : g | 0) << 8) | (r < 0 ? 0 : r > 255 ? 255 : r | 0);
+  const rampRgb = list => list.map(rgb);
   const ramp = list => list.map(h => pack(rgb(h)));
 
-  const RAMPS = {
-    grass: ramp(['#2a4a1f', '#335a24', '#3e6a2a', '#497a30', '#558937', '#62973e', '#71a547', '#83b352']),
-    dry: ramp(['#3b4220', '#4a5126', '#5a612d', '#6a7034', '#7b7e3b', '#8b8b44', '#9a984e', '#aaa65a']),
-    stone: ramp(['#3d3a35', '#4b4741', '#5a554d', '#69635a', '#787167', '#878074', '#958e81', '#a39b8d']),
-    mortar: ramp(['#2a2724', '#322e2a', '#3a3631']),
-    moss: ramp(['#22311b', '#2a3d20', '#334a26']),
-    earth: ramp(['#2e2419', '#3a2d20', '#473727', '#55422f', '#634d37', '#715a41']),
-    flag: ramp(['#3a3934', '#4a4842', '#5b5850', '#6c685f', '#7d786d', '#8e887c', '#9d978a']),
-    wood: ramp(['#34200f', '#452b16', '#56371d', '#684425', '#7a522e', '#8b5f37', '#9a6c40']),
-    rock: ramp(['#202227', '#2a2d33', '#35383f', '#41454c', '#4d525a']),
-    paving: ramp(['#4a4743', '#57534e', '#65625b', '#76726a', '#878279', '#989288', '#a8a297', '#b7b1a5']),
-    brass: ramp(['#4a3a1c', '#6a5428', '#8a6e34', '#a98840', '#c5a252', '#dcbc6a']),
-    rugRed: ramp(['#4c1215', '#731a1f', '#99242a', '#bc333a', '#d85056']),
-    rugBlue: ramp(['#132245', '#1d376b', '#284d91', '#3865b5', '#5884d4']),
-    runeSlate: ramp(['#1c1f29', '#252936', '#303546', '#3d4357', '#4d546c', '#606882']),
-    runeGlow: ramp(['#5c2810', '#9a3f15', '#c95a1e', '#ea7b2e', '#fbbf24']),
-    soot: ramp(['#1f1c1a', '#2b2623', '#38312d', '#473e38', '#574c45'])
+  // Smooth painterly 24-bit ramp sampling (eliminates harsh Bayer crosshatch noise!)
+  function sample(r, v) {
+    const maxI = r.length - 1;
+    const clamped = v <= 0 ? 0 : v >= maxI ? maxI : v;
+    const i = clamped | 0;
+    const f = clamped - i;
+    const a = r[i], b = r[i < maxI ? i + 1 : maxI];
+    return packRgb(
+      a[0] + (b[0] - a[0]) * f,
+      a[1] + (b[1] - a[1]) * f,
+      a[2] + (b[2] - a[2]) * f
+    );
+  }
+
+  // Warm sunlit medieval fantasy palette (smooth 24-bit ramps)
+  const SRAMPS = {
+    grass:     rampRgb(['#2d5824', '#386c2b', '#448132', '#52943a', '#63a744', '#76ba4f', '#8dcb5e']),
+    sunGrass:  rampRgb(['#446c2a', '#568132', '#6a963c', '#7faa47', '#96be55', '#aed067']),
+    sandstone: rampRgb(['#5d554a', '#70675a', '#857b6c', '#9a8f7e', '#afa390', '#c3b7a2', '#d6cab6']),
+    mortar:    rampRgb(['#3d3730', '#49423a', '#554d44']),
+    moss:      rampRgb(['#2d4a23', '#3b5f2c', '#4a7536']),
+    sand:      rampRgb(['#6b5539', '#836947', '#9c7f57', '#b5966a', '#cca97a', '#dec090']),
+    shore:     rampRgb(['#4d463a', '#6a604e', '#887b64', '#a6987e', '#c0b297']),
+    paving:    rampRgb(['#6c655c', '#827a6f', '#989083', '#aea597', '#c4bbb0', '#d8d0c4', '#eae3d7']),
+    brass:     rampRgb(['#6e5120', '#946e2b', '#ba8f39', '#dbb04c', '#f2ce6b', '#ffe596']),
+    manaVein:  rampRgb(['#1b4965', '#2a7da8', '#46b3e6', '#82dcff']),
+    rugRed:    rampRgb(['#5c161c', '#851f28', '#ad2b35', '#cf3d47', '#e55c65']),
+    rugBlue:   rampRgb(['#192d57', '#254482', '#335cad', '#4576d1', '#6896eb']),
+    wood:      rampRgb(['#452914', '#5c381c', '#754925', '#8f5b2f', '#a86e3b', '#be824b']),
+    basalt:    rampRgb(['#252326', '#333036', '#423f47', '#524f59', '#64606c']),
+    ember:     rampRgb(['#5c2210', '#963814', '#cf5619', '#f07c24', '#fcbd40']),
+    runeSlate: rampRgb(['#1e2336', '#282f47', '#343d5c', '#434f75', '#55638f', '#6b7aa8']),
+    rock:      rampRgb(['#262930', '#333742', '#424754', '#535969', '#666d80'])
   };
-  const FLOWERS = ['#f4f1e8', '#f6d84a', '#ec8fb0', '#b9a3ec', '#f39a4a'].map(h => pack(rgb(h)));
-  const PEBBLE = pack(rgb('#8e8a7f'));
-  const PEBBLE_DARK = pack(rgb('#4f4b44'));
+  const RAMPS = {
+    grass: ramp(['#2a4a1f', '#335a24', '#3e6a2a', '#497a30', '#558937', '#62973e', '#71a547', '#83b352'])
+  };
+  const FLOWERS = ['#fff8eb', '#fde047', '#f472b6', '#c084fc', '#fb923c'].map(h => pack(rgb(h)));
+  const PEBBLE = pack(rgb('#a39b8c'));
+  const PEBBLE_DARK = pack(rgb('#625b50'));
 
   function quant(r, v, tx, ty) {
     const i = Math.floor(v + BAYER[((ty & 3) << 2) | (tx & 3)] - 0.5);
@@ -65,6 +86,61 @@
   // ---------------------------------------------------------------- ground
   const GRASS = 0, COBBLE = 1, DIRT = 2, WATER = 3, FLAGSTONE = 4, BRIDGE = 5, PLAZA = 6, CLIFF = 7;
   const PAVED = new Set([COBBLE, PLAZA, BRIDGE]);
+
+  // Blender-baked 3D seamless PBR town terrain textures (loaded once, sampled in world-space)
+  const BLENDER_TEX_FILES = {
+    grass: 'assets/terrain/town_grass.png?v=1',
+    cobble: 'assets/terrain/town_cobble.png?v=1',
+    plaza: 'assets/terrain/town_plaza.png?v=1',
+    flagstone: 'assets/terrain/town_flagstone.png?v=1',
+    bridge: 'assets/terrain/town_bridge.png?v=1',
+    water: 'assets/terrain/town_water.png?v=1'
+  };
+  const BLENDER_TEX = {};
+  let blenderTexPending = Object.keys(BLENDER_TEX_FILES).length;
+  let blenderTexReady = false;
+  if (typeof Image !== 'undefined' && typeof document !== 'undefined') {
+    Object.entries(BLENDER_TEX_FILES).forEach(([name, src]) => {
+      const im = new Image();
+      const finish = () => {
+        blenderTexPending--;
+        if (blenderTexPending <= 0) blenderTexReady = true;
+      };
+      im.onload = () => {
+        try {
+          const cv = document.createElement('canvas');
+          cv.width = im.naturalWidth || 256;
+          cv.height = im.naturalHeight || 256;
+          const g = cv.getContext('2d');
+          g.drawImage(im, 0, 0);
+          const id = g.getImageData(0, 0, cv.width, cv.height);
+          BLENDER_TEX[name] = { w: cv.width, h: cv.height, data: id.data };
+        } catch (_) {}
+        finish();
+      };
+      im.onerror = finish;
+      im.src = src;
+    });
+  } else {
+    blenderTexReady = true;
+  }
+
+  function sampleBlenderTex(tex, u, v, mult) {
+    if (!tex) return 0;
+    const w = tex.w, h = tex.h;
+    const iu = ((Math.floor(u * w) % w) + w) % w;
+    const iv = ((Math.floor(v * h) % h) + h) % h;
+    const i = (iv * w + iu) << 2;
+    const d = tex.data;
+    const m = mult < 0.28 ? 0.28 : mult > 1.25 ? 1.25 : mult;
+    let r = (d[i] * m) | 0;
+    let g = (d[i + 1] * m) | 0;
+    let b = (d[i + 2] * m) | 0;
+    if (r > 255) r = 255;
+    if (g > 255) g = 255;
+    if (b > 255) b = 255;
+    return 0xff000000 | (b << 16) | (g << 8) | r;
+  }
 
   // Soft contact shadows around props, sampled from a coarse grid
   function buildOcclusion(map) {
@@ -255,32 +331,61 @@
       return out;
     };
     const hardNbr = nbrFlags(isHard), softNbr = nbrFlags(isSoft);
+    const waterNbr = nbrFlags(t => t === WATER);
     const plazaEdge = nbrFlags(t => t !== PLAZA);
     const fountain = (map.obstacles || []).find(o => o.type === 'fountain') || { x: W / 2, y: H / 2 };
-    // plaza paving: stone shading shared by the radial and square layouts
-    const paving = (hs, edgeA, edgeB, tx, ty, ao) => {
-      let v = 3.1 + hs * 1.9 + (hash2(tx, ty) - 0.5) * 0.7 - ao * 2.4;
-      if (edgeA) v += 1;
-      else if (edgeB) v -= 1.1;
-      return quant(RAMPS.paving, v, tx, ty);
+
+    const tGrass = BLENDER_TEX.grass;
+    const tCobble = BLENDER_TEX.cobble;
+    const tPlaza = BLENDER_TEX.plaza;
+    const tFlag = BLENDER_TEX.flagstone;
+    const tBridge = BLENDER_TEX.bridge;
+    const tWater = BLENDER_TEX.water;
+
+    // Smooth sunlit travertine paving helper (backed by Blender 3D travertine slabs)
+    const paving = (wx, wy, hs, hiEdge, loEdge, grain, ao) => {
+      if (tPlaza) {
+        let m = 0.96 + (macroF(wx * 0.7, wy * 0.7) - 0.5) * 0.14 - ao * 0.42;
+        if (hiEdge) m += 0.09;
+        else if (loEdge) m -= 0.11;
+        return sampleBlenderTex(tPlaza, wx * 0.36, wy * 0.36, m);
+      }
+      let v = 3.3 + hs * 1.45 + grain * 0.28 - ao * 2.1;
+      if (hiEdge) v += 0.72;
+      else if (loEdge) v -= 0.78;
+      return sample(SRAMPS.paving, v);
     };
 
-    const grass = (wx, wy, tx, ty, dark, ao) => {
-      const h = hash2(tx, ty);
-      if (h > 0.986 && dark < 0.5 && ao < 0.2 && flowerF(wx, wy) > 0.6) return FLOWERS[Math.floor(hash2(tx + 3, ty) * FLOWERS.length)];
-      if (h < 0.0022) return PEBBLE;
-      let v = 1.4 + macroF(wx, wy) * 3.8 + (fineF(wx, wy) - 0.5) * 1.4 - dark - ao * 3.2;
-      if (h < 0.075) v -= 1.6;                      // dark blade
-      else if (hash2(tx, ty + 1) < 0.075) v += 1.1; // its lit tip, one texel up
+    // Lush 3D Blender meadow grass with subtle sunlit macro patches & building AO
+    const grass = (wx, wy, tx, ty, shade, ao) => {
+      if (tGrass) {
+        const m = macroF(wx * 0.65, wy * 0.65);
+        const mult = 0.88 + (m - 0.5) * 0.24 - shade * 0.24 - ao * 0.46;
+        return sampleBlenderTex(tGrass, wx * 0.34, wy * 0.34, mult);
+      }
+      const m = macroF(wx, wy);
+      const fn = fineF(wx, wy);
       const dry = dryF(wx, wy);
-      const r = dry > 0.64 && BAYER[((ty & 3) << 2) | (tx & 3)] < (dry - 0.64) * 6 ? RAMPS.dry : RAMPS.grass;
-      return quant(r, v, tx, ty);
+      const h = hash2(tx, ty);
+      if (h > 0.991 && shade < 0.3 && ao < 0.18 && flowerF(wx, wy) > 0.56) {
+        return FLOWERS[Math.floor(hash2(tx + 3, ty) * FLOWERS.length)];
+      }
+      const tuft = (vnoise(wx * 5.4, wy * 5.4) - 0.5) * 0.55;
+      let v = 1.6 + m * 3.1 + (fn - 0.5) * 0.9 + tuft - shade - ao * 2.5;
+      if (dry > 0.62) {
+        return sample(SRAMPS.sunGrass, v * 0.85 + (dry - 0.62) * 1.8);
+      }
+      return sample(SRAMPS.grass, v);
     };
-    const earth = (wx, wy, tx, ty, ao) => {
+
+    // Golden-sand training pit / worn footpath / warm riverbank soil
+    const sandEarth = (wx, wy, tx, ty, ao, ringMark) => {
+      const n = earthF(wx, wy);
       const h = hash2(tx + 11, ty + 5);
-      if (h < 0.03) return PEBBLE;
-      if (h < 0.05) return PEBBLE_DARK;
-      return quant(RAMPS.earth, 2.4 + (earthF(wx, wy) - 0.5) * 2.4 - ao * 2.2, tx, ty);
+      if (h < 0.008) return PEBBLE;
+      if (h < 0.015) return PEBBLE_DARK;
+      let v = 2.4 + (n - 0.5) * 1.6 - ao * 2.0 + (ringMark || 0);
+      return sample(SRAMPS.sand, v);
     };
 
     for (let ty = 0; ty < ch; ty++) {
@@ -294,185 +399,182 @@
         if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
         const t = tiles[iy][ix];
         const ao = aoAt(wx, wy);
+        const grain = (hash2(tx, ty) - 0.5);
         let c;
-        if (t === GRASS) {
+
+        // Soft sandy/pebble riverbank rim along the Silverflow Canal & lakes
+        const nearWater = t !== WATER && t !== BRIDGE && waterNbr[iy * W + ix];
+        const dw = nearWater ? edgeDist(ix, iy, wx, wy, tt => tt === WATER) : Infinity;
+
+        if (dw < 0.24 + vnoise(wx * 4.2, wy * 4.2) * 0.14 && t === GRASS) {
+          c = sample(SRAMPS.shore, 1.4 + dw * 7.5 + (earthF(wx, wy) - 0.5) * 1.1 - ao * 1.6);
+        } else if (t === GRASS) {
           const path = pathAt(ix, iy, wx, wy);
           const hard = hardNbr[iy * W + ix];
-          const n = path < 2 || hard ? vnoise(wx * 6.1, wy * 6.1) : 0;
-          if (path < 0.75 + n * 0.3) c = earth(wx, wy, tx, ty, ao);
-          else if (path < 1.15 + n * 0.3) c = grass(wx, wy, tx, ty, 1.1, ao);
+          const n = path < 2 || hard ? vnoise(wx * 5.2, wy * 5.2) : 0;
+          if (path < 0.65 + n * 0.25) c = sandEarth(wx, wy, tx, ty, ao, -0.5);
+          else if (path < 1.05 + n * 0.25) c = grass(wx, wy, tx, ty, 0.55, ao);
           else {
             const dp = hard ? edgeDist(ix, iy, wx, wy, isHard) : Infinity;
-            c = grass(wx, wy, tx, ty, dp < 0.14 + n * 0.12 ? 0.9 : 0, ao);
+            c = grass(wx, wy, tx, ty, dp < 0.15 + n * 0.08 ? 0.55 : 0, ao);
           }
         } else if (t === COBBLE) {
           const soft = softNbr[iy * W + ix];
           const de = soft ? edgeDist(ix, iy, wx, wy, isSoft) : Infinity;
-          const n = soft ? vnoise(wx * 5.3, wy * 5.3) : 0.5;
-          if (de < 0.04 + n * 0.16) c = grass(wx, wy, tx, ty, 1, ao);
-          else if (de < 0.12 + n * 0.2) c = earth(wx, wy, tx, ty, ao);
-          else {
-            // Market Quarter woven merchant runners leading to stalls & Emporium / Valor Hall doorways
-            const onWestMarket = wx >= 11.1 && wx <= 14.8;
-            const onEastMarket = wx >= 26.1 && wx <= 29.8;
-            const onNorthStrip = wy >= 17.65 && wy <= 18.28;
-            const onSouthStrip = wy >= 22.72 && wy <= 23.35;
-            const onEmporiumEntry = wx >= 25.35 && wx <= 26.22 && wy >= 15.65 && wy <= 17.8;
-            const onGuildEntry = wx >= 34.6 && wx <= 35.55 && wy >= 27.4 && wy <= 29.6;
-            if (onEmporiumEntry || onGuildEntry) {
-              const rx0 = onEmporiumEntry ? 25.35 : 34.6;
-              const ry0 = onEmporiumEntry ? 15.65 : 27.4;
-              const lu = (wx - rx0) / 0.9, lv = (wy - ry0) / 2.15;
+          const n = soft ? vnoise(wx * 4.8, wy * 4.8) : 0.5;
+          if (de < 0.05 + n * 0.08) {
+            c = grass(wx, wy, tx, ty, 0.5, ao);
+          } else if (de < 0.17) {
+            // Carved warm limestone curbstone along avenue edges
+            const cur = ((wx + wy) * 1.35) % 1;
+            c = cur < 0.06
+              ? sample(SRAMPS.mortar, 0.8 - ao)
+              : sample(SRAMPS.sandstone, 2.5 + hash2(Math.floor((wx + wy) * 1.35), 9) * 0.9 + (de < 0.10 ? 0.5 : -0.3) - ao * 2.0);
+          } else {
+            // Rich royal carpets at Olaf's Emporium, Royal Bank, and Jerry's Valor Hall doorways
+            const onBankCarpet = wx >= 13.05 && wx <= 14.15 && wy >= 14.3 && wy <= 16.4;
+            const onEmporiumCarpet = wx >= 25.25 && wx <= 26.35 && wy >= 14.5 && wy <= 16.9;
+            const onGuildCarpet = wx >= 34.95 && wx <= 36.05 && wy >= 27.6 && wy <= 29.8;
+            if (onBankCarpet || onEmporiumCarpet || onGuildCarpet) {
+              const rx0 = onBankCarpet ? 13.05 : onEmporiumCarpet ? 25.25 : 34.95;
+              const lu = (wx - rx0) / 1.1;
               const edgeU = Math.min(lu, 1 - lu);
-              const rRamp = onEmporiumEntry ? RAMPS.rugRed : RAMPS.rugBlue;
+              const rRamp = onGuildCarpet ? SRAMPS.rugBlue : SRAMPS.rugRed;
               c = edgeU < 0.14
-                ? quant(RAMPS.brass, 3.0 + (hash2(tx, ty) - 0.5) * 0.6 - ao * 1.8, tx, ty)
-                : quant(rRamp, 2.6 + (hash2(tx, ty) - 0.5) * 0.8 - ao * 2.2, tx, ty);
-            } else if ((onWestMarket || onEastMarket) && (onNorthStrip || onSouthStrip)) {
-              const rx0 = onWestMarket ? 11.1 : 26.1;
-              const ry0 = onNorthStrip ? 17.65 : 22.72;
-              const lu = (wx - rx0) / 3.7, lv = (wy - ry0) / 0.63;
-              const edgeU = Math.min(lu, 1 - lu), edgeV = Math.min(lv, 1 - lv);
-              const rugRamp = (onWestMarket !== onNorthStrip) ? RAMPS.rugRed : RAMPS.rugBlue;
-              const fringe = edgeU < 0.025 && ((Math.floor(wy * 28) & 1) === 0);
-              if (fringe) {
-                c = quant(RAMPS.brass, 3.6 - ao * 2, tx, ty);
-              } else if (edgeU < 0.055 || edgeV < 0.16) {
-                c = quant(RAMPS.brass, 2.8 + (hash2(tx, ty) - 0.5) * 0.8 - ao * 2, tx, ty);
-              } else {
-                const pat = Math.abs(((wx * 2.2) % 1) - 0.5) + Math.abs(lv - 0.5);
-                const goldMotif = pat < 0.22 && pat > 0.12;
-                c = goldMotif
-                  ? quant(RAMPS.brass, 3.3 - ao * 2, tx, ty)
-                  : quant(rugRamp, 2.5 + (hash2(tx, ty) - 0.5) * 0.9 - ao * 2.4, tx, ty);
-              }
+                ? sample(SRAMPS.brass, 3.0 + grain * 0.35 - ao * 1.5)
+                : sample(rRamp, 2.3 + grain * 0.3 - ao * 1.8);
+            } else if (tCobble) {
+              // Blender 3D sculpted rounded medieval cobblestones in true world-space isometric projection
+              const grime = (grimeF(wx * 0.75, wy * 0.75) - 0.5) * 0.16;
+              const mult = 0.94 + grime - ao * 0.44;
+              c = sampleBlenderTex(tCobble, wx * 0.38, wy * 0.38, mult);
             } else {
-              // rounded stones laid in screen-aligned rows (texel space), each
-              // row shifted at random, some stones split in two
-              const SW = 10, SH = 6;
-              const r = Math.floor(ty / SH), fv = ty - r * SH;
-              const uu = tx + Math.floor(hash2(r, 91) * SW);
-              let cell = Math.floor(uu / SW), fu = uu - cell * SW, w = SW - 1;
-              if (hash2(cell, r + 400) < 0.25) {
-                const half = SW >> 1;
-                if (fu >= half) { fu -= half; cell += 1000; }
-                w = half - 1;
-              }
-              const hs = hash2(cell, r * 7 + 3);
-              const corner = (fu === 0 || fu === w - 1) && (fv === 0 || fv === SH - 2);
-              if (fu >= w || fv >= SH - 1 || corner) {
-                c = quant(de < 0.55 && n > 0.35 ? RAMPS.moss : RAMPS.mortar, 1.2 + (n - 0.5) * 2 - ao * 2, tx, ty);
+              // Fallback procedural paving
+              const scaleU = 1.35, scaleV = 1.35;
+              const gv = wy * scaleV;
+              const row = Math.floor(gv);
+              const fv = gv - row;
+              const gu = wx * scaleU + (row & 1) * 0.5;
+              const col = Math.floor(gu);
+              const fu = gu - col;
+              const seam = 0.065;
+              if (fu < seam || fv < seam) {
+                c = de < 0.55 && n > 0.42
+                  ? sample(SRAMPS.moss, 1.0 + n * 0.8 - ao * 1.4)
+                  : sample(SRAMPS.mortar, 1.1 + grain * 0.3 - ao * 1.4);
               } else {
-                let val = 3 + hs * 2.4 + (grimeF(wx, wy) - 0.5) * 1.6 + (hash2(tx, ty) - 0.5) * 0.8 - ao * 3;
-                if (fv === 0) val += 1.3;           // lit top edge
-                else if (fv === SH - 2) val -= 1.3; // shadowed lower edge
-                if (fu === 0) val += 0.5;
-                else if (fu === w - 1) val -= 0.6;
-                c = quant(RAMPS.stone, val, tx, ty);
+                const hs = hash2(col * 19 + 3, row * 31 + 7);
+                const grime = (grimeF(wx, wy) - 0.5) * 1.15;
+                let val = 2.85 + hs * 1.65 + grime + grain * 0.25 - ao * 2.3;
+                if (fu < seam + 0.09 || fv < seam + 0.09) val += 0.65;
+                else if (fu > 0.91 || fv > 0.91) val -= 0.65;
+                c = sample(SRAMPS.sandstone, val);
               }
             }
           }
         } else if (t === FLAGSTONE) {
-          const cs = 0.42, gx = wx / cs, gy = wy / cs, cx = Math.floor(gx), cy = Math.floor(gy);
-          let d1 = 9, d2 = 9, id = 0, ox = 0, oy = 0;
-          for (let j = -1; j <= 1; j++) {
-            for (let i = -1; i <= 1; i++) {
-              const px2 = cx + i + 0.15 + 0.7 * hash2(cx + i, cy + j), py2 = cy + j + 0.15 + 0.7 * hash2(cy + j + 17, cx + i + 3);
-              const d = Math.hypot(gx - px2, gy - py2);
-              if (d < d1) { d2 = d1; d1 = d; id = hash2(cx + i + 9, cy + j + 41); ox = gx - px2; oy = gy - py2; } else if (d < d2) d2 = d;
-            }
-          }
-          const gap = d2 - d1, n = vnoise(wx * 7, wy * 7);
-          const inForge = wx >= 10.5 && wx <= 16.5 && wy >= 23.5 && wy <= 29.5;
-          const inArcane = wx >= 22.8 && wx <= 29.5 && wy >= 23.5 && wy <= 29.5;
-          const inSanctuary = wx >= 32.5 && wy >= 14.5 && wy <= 23.5;
-          if (gap < 0.1 + n * 0.12) {
-            c = inForge ? quant(RAMPS.soot, 0.9 - ao, tx, ty) : (inSanctuary || inArcane) ? RAMPS.mortar[0] : grass(wx, wy, tx, ty, 1.3, ao);
+          const inForge = wx >= 8.5 && wx <= 16.5 && wy >= 21.5 && wy <= 28.5;
+          const inArcane = wx >= 21.5 && wx <= 28.5 && wy >= 21.5 && wy <= 28.5;
+          const inSanctuary = wx >= 32.5 && wy >= 12.5 && wy <= 23.5;
+
+          const dHearth = inForge ? Math.hypot(wx - 9.8, wy - 26.8) : 99;
+          const dRune = inArcane ? Math.hypot(wx - 24.9, wy - 27.1) : 99;
+          const dRift = inSanctuary ? Math.hypot(wx - 35.8, wy - 15.2) : 99;
+
+          if (inForge && dHearth < 1.9) {
+            c = sample(SRAMPS.ember, Math.max(0, 2.2 - dHearth * 1.0) + grain * 0.2);
+          } else if (inArcane && (Math.abs(dRune - 1.35) < 0.09 || Math.abs(dRune - 0.72) < 0.07)) {
+            c = sample(SRAMPS.brass, 3.2 + grain * 0.3 - ao * 1.2);
+          } else if (inSanctuary && Math.abs(dRift - 2.1) < 0.12) {
+            c = sample(SRAMPS.manaVein, 2.2 + grain * 0.3 - ao);
+          } else if (tFlag) {
+            const grime = (grimeF(wx * 0.7, wy * 0.7) - 0.5) * 0.16;
+            const mult = (inForge ? 0.86 : 0.96) + grime - ao * 0.44;
+            c = sampleBlenderTex(tFlag, wx * 0.36, wy * 0.36, mult);
           } else {
-            let val = 1.8 + id * 2.6 + (hash2(tx, ty) - 0.5) * 0.9 - ao * 2.5;
-            if (gap < 0.22) val += ox + oy < 0 ? 1 : -1;
-            if (inForge) {
-              const dHearth = Math.hypot(wx - 11.8, wy - 27.8);
-              const dDoor = Math.hypot(wx - 13.5, wy - 26.6);
-              c = quant((dHearth < 2.1 || dDoor < 1.3) ? RAMPS.soot : RAMPS.flag, val - (dHearth < 2.6 ? 0.8 : 0), tx, ty);
-            } else if (inArcane) {
-              const dRune = Math.hypot(wx - 25.6, wy - 27.9);
-              if (Math.abs(dRune - 1.35) < 0.1 || Math.abs(dRune - 0.72) < 0.08) {
-                c = quant(RAMPS.brass, 3.0 + (hash2(tx, ty) - 0.5) * 0.6 - ao * 1.4, tx, ty);
-              } else {
-                c = quant(RAMPS.runeSlate, val * 0.92, tx, ty);
-              }
-            } else if (inSanctuary) {
-              const dRift = Math.hypot(wx - 35.8, wy - 16.0);
-              if (Math.abs(dRift - 2.2) < 0.14) c = quant(RAMPS.runeSlate, 4.8 - ao, tx, ty);
-              else c = quant(RAMPS.runeSlate, val * 0.85, tx, ty);
-            } else {
-              c = quant(RAMPS.flag, val, tx, ty);
-            }
+            c = sample(SRAMPS.runeSlate, 1.8 - ao * 1.8);
           }
         } else if (t === BRIDGE) {
-          const r = Math.floor(wy * 4.5), fv = wy * 4.5 - r;
-          const side = edgeDist(ix, iy, wx, wy, tt => tt === WATER || tt === GRASS);
-          if (fv < 0.12) c = RAMPS.wood[0];
-          else if (side < 0.09) c = quant(RAMPS.wood, 1 + (hash2(tx, ty) - 0.5), tx, ty);
-          else c = quant(RAMPS.wood, 2.4 + hash2(r, 3) * 2 + (vnoise(wx * 9, r * 3.1) - 0.5) * 1.8 + (fv < 0.25 ? 0.8 : 0), tx, ty);
+          // Detect whether this bridge runs E-W (water N/S) or N-S (water E/W)
+          const waterNS = tileAt(ix, iy - 1) === WATER || tileAt(ix, iy + 1) === WATER;
+          const along = waterNS ? wx : wy;
+          const across = waterNS ? wy : wx;
+          const side = edgeDist(ix, iy, wx, wy, tt => tt === WATER);
+          if (side < 0.11) {
+            c = sample(SRAMPS.wood, 0.55 + (side < 0.05 ? 0.6 : 0) - ao * 1.4);
+          } else if (tBridge) {
+            c = sampleBlenderTex(tBridge, along * 0.42, across * 0.42, 0.96 - ao * 0.42);
+          } else {
+            const r = Math.floor(along * 4.2);
+            const fv = along * 4.2 - r;
+            c = fv < 0.09 ? sample(SRAMPS.wood, 0.25) : sample(SRAMPS.wood, 2.5 + hash2(r, 7) * 1.5 - ao * 1.8);
+          }
         } else if (t === PLAZA) {
           const de = plazaEdge[iy * W + ix] ? edgeDist(ix, iy, wx, wy, tt => tt !== PLAZA) : Infinity;
           if (wx > 31) {
-            // East Portal Sanctuary: dark runic slate terrace with carved ember-brass ritual rings around the Dungeon Portal
-            const dr = Math.hypot(wx - 37.2, wy - 20.5);
-            const ang = Math.atan2(wy - 20.5, wx - 37.2);
-            const spoke = Math.abs(Math.sin(ang * 4)) < 0.07 && dr > 1.3 && dr < 3.6;
+            // East Portal Sanctuary: midnight runic slate with luminous ember-gold ritual circle
+            const dr = Math.hypot(wx - 37.0, wy - 20.3);
+            const ang = Math.atan2(wy - 20.3, wx - 37.0);
+            const spoke = Math.abs(Math.sin(ang * 4)) < 0.065 && dr > 1.25 && dr < 3.15;
             if (de < 0.16) {
-              c = quant(RAMPS.runeSlate, 1.3 + (de < 0.05 ? 1 : 0) - ao * 2, tx, ty);
-            } else if (Math.abs(dr - 1.55) < 0.13 || Math.abs(dr - 3.35) < 0.13 || spoke) {
-              c = quant(RAMPS.runeGlow, 2.7 + (hash2(tx, ty) - 0.5) * 0.9 - ao * 1.5, tx, ty);
+              c = sample(SRAMPS.runeSlate, 1.0 + (de < 0.05 ? 0.8 : 0) - ao * 1.6);
+            } else if (Math.abs(dr - 1.45) < 0.12 || Math.abs(dr - 2.95) < 0.12 || spoke) {
+              c = sample(SRAMPS.ember, 2.8 + grain * 0.4 - ao * 1.2);
+            } else if (tFlag) {
+              c = sampleBlenderTex(tFlag, wx * 0.36, wy * 0.36, 0.88 - ao * 0.42);
             } else {
-              const v = wy * 2, row = Math.floor(v), fv = v - row;
-              const u = wx * 2 + (row & 1) * 0.5, col = Math.floor(u), fu = u - col;
-              if (fu < 0.07 || fv < 0.07) c = RAMPS.mortar[0];
-              else c = quant(RAMPS.runeSlate, 2.2 + hash2(col, row * 5 + 2) * 1.8 + (fu < 0.17 || fv < 0.17 ? 0.8 : 0) - ao * 2.2, tx, ty);
+              c = sample(SRAMPS.runeSlate, 2.1 - ao * 1.8);
             }
           } else {
-            // Grand Central Fountain Plaza: ornate sunburst compass rose, brass rings & corner diamond medallions
+            // Grand Circular Citadel Plaza: Blender travertine marble, gold compass rose & sapphire mana inlay
             const r = Math.hypot(wx - fountain.x, wy - fountain.y);
             const ang = Math.atan2(wy - fountain.y, wx - fountain.x);
-            const starRay = r > 1.8 && r < 5.3 && Math.abs(Math.sin(ang * 4)) < (0.14 * (1 - (r - 1.8) / 4.2));
-            const cornerMed = Math.abs(Math.abs(wx - fountain.x) - 3.6) + Math.abs(Math.abs(wy - fountain.y) - 3.6) < 0.72;
+            const starRay = r > 1.9 && r < 5.05 && Math.abs(Math.sin(ang * 4)) < (0.12 * (1 - (r - 1.9) / 3.8));
             if (de < 0.18) {
-              // kerb of long dark blocks around the plaza
-              const joint = ((wx + wy) * 1.6) % 1;
-              c = joint < 0.07 ? RAMPS.mortar[1] : quant(RAMPS.paving, 1.4 + hash2(Math.floor((wx + wy) * 1.6), 5) + (de < 0.05 ? 1 : 0) - ao * 2, tx, ty);
-            } else if (Math.abs(r - 3) < 0.13 || Math.abs(r - 5.4) < 0.13 || starRay) {
-              // brass inlay rings & 8-point compass rays around the fountain
-              const ring = Math.abs(r - 3) < 0.13 ? r - 3 : Math.abs(r - 5.4) < 0.13 ? r - 5.4 : 0;
-              c = quant(RAMPS.brass, 2.8 - ring * 9 + (hash2(tx, ty) - 0.5) - ao * 1.6, tx, ty);
-            } else if (cornerMed && r > 4.2) {
-              const md = Math.abs(Math.abs(wx - fountain.x) - 3.6) + Math.abs(Math.abs(wy - fountain.y) - 3.6);
-              c = md > 0.56 ? quant(RAMPS.brass, 3.0 - ao * 1.8, tx, ty) : quant(RAMPS.runeSlate, 2.6 + (hash2(tx, ty) - 0.5) - ao * 2, tx, ty);
-            } else if (r < 5.4) {
-              // wedge-shaped stones laid in rings
-              const band = Math.floor(r / 0.6), fr = r / 0.6 - band;
-              const segs = Math.max(6, Math.floor((Math.PI * 2 * (band + 0.5) * 0.6) / 0.55));
-              const angSeg = (ang / (Math.PI * 2) + 1 + band * 0.37) * segs;
-              const seg = Math.floor(angSeg), fa = angSeg - seg;
-              const arc = (Math.PI * 2 * r) / segs; // world length of one stone along the ring
-              if (fr < 0.1 || fa * arc < 0.045 || (1 - fa) * arc < 0.02) c = RAMPS.mortar[2];
-              else c = paving(hash2(seg, band * 13 + 1), fr < 0.22, fr > 0.88, tx, ty, ao);
+              const joint = ((wx + wy) * 1.5) % 1;
+              c = joint < 0.06
+                ? sample(SRAMPS.mortar, 0.7)
+                : sample(SRAMPS.paving, 1.3 + hash2(Math.floor((wx + wy) * 1.5), 5) * 0.8 + (de < 0.06 ? 0.6 : 0) - ao * 1.8);
+            } else if (Math.abs(r - 2.25) < 0.09) {
+              c = sample(SRAMPS.manaVein, 2.1 + grain * 0.25 - ao * 1.2);
+            } else if (Math.abs(r - 3.35) < 0.12 || Math.abs(r - 5.15) < 0.12 || starRay) {
+              const ringOff = Math.abs(r - 3.35) < 0.12 ? r - 3.35 : Math.abs(r - 5.15) < 0.12 ? r - 5.15 : 0;
+              c = sample(SRAMPS.brass, 3.1 - ringOff * 7 + grain * 0.3 - ao * 1.4);
             } else {
-              // square slabs in offset rows
-              const v = wy * 2, row = Math.floor(v), fv = v - row;
-              const u = wx * 2 + (row & 1) * 0.5, col = Math.floor(u), fu = u - col;
-              if (fu < 0.07 || fv < 0.07) c = RAMPS.mortar[2];
-              else c = paving(hash2(col, row * 5 + 2), fu < 0.17 || fv < 0.17, fu > 0.92 || fv > 0.92, tx, ty, ao);
+              const band = Math.floor(r / 0.65), fr = r / 0.65 - band;
+              const segs = Math.max(8, Math.floor((Math.PI * 2 * (band + 0.5) * 0.65) / 0.62));
+              const angSeg = (ang / (Math.PI * 2) + 1 + band * 0.31) * segs;
+              const seg = Math.floor(angSeg), fa = angSeg - seg;
+              const arc = (Math.PI * 2 * r) / segs;
+              if (fr < 0.065 || fa * arc < 0.038 || (1 - fa) * arc < 0.02) {
+                c = sample(SRAMPS.mortar, 1.35 - ao * 1.2);
+              } else {
+                c = paving(wx, wy, hash2(seg, band * 13 + 1), fr < 0.18, fr > 0.88, grain, ao);
+              }
             }
           }
         } else if (t === DIRT) {
-          c = earth(wx, wy, tx, ty, ao);
+          // Sunlit golden-sand Training Arena around the Training Dummy (14.0, 21.0)
+          const dArena = Math.hypot(wx - 14.0, wy - 21.0);
+          if (Math.abs(dArena - 2.15) < 0.18) {
+            c = sample(SRAMPS.sandstone, 2.2 + grain * 0.3 - ao * 1.6);
+          } else {
+            const ringMark = Math.abs(dArena - 1.25) < 0.08 ? 0.85 : 0;
+            c = sandEarth(wx, wy, tx, ty, ao, ringMark);
+          }
         } else if (t === CLIFF) {
-          c = quant(RAMPS.rock, 2 + (fbm(wx * 1.1, wy * 1.1) - 0.5) * 3 + (hash2(tx, ty) - 0.5), tx, ty);
+          c = sample(SRAMPS.rock, 1.8 + (fbm(wx * 1.1, wy * 1.1) - 0.5) * 2.2 + grain * 0.3);
+        } else if (t === WATER && tWater) {
+          // Blender 3D canal water with recessed stone embankment edge & depth shadow near banks
+          const dLand = edgeDist(ix, iy, wx, wy, tt => tt !== WATER && tt !== BRIDGE);
+          if (dLand < 0.12) {
+            c = sample(SRAMPS.mortar, 0.9 + (dLand < 0.05 ? 0.6 : 0) - ao * 1.2);
+          } else {
+            const bankShade = dLand < 0.42 ? 0.78 + ((dLand - 0.12) / 0.30) * 0.22 : 1.0;
+            c = sampleBlenderTex(tWater, wx * 0.32, wy * 0.32, bankShade * (0.98 - ao * 0.25));
+          }
         } else {
-          continue; // water repaints itself every frame
+          continue;
         }
         px[ty * cw + tx] = c;
       }
@@ -495,7 +597,7 @@
     return h >>> 0;
   }
   function groundKey(map) {
-    if (painterHash === null) painterHash = strHash(generateGround.toString() + buildOcclusion.toString() + buildFootpaths.toString());
+    if (painterHash === null) painterHash = strHash('blender_terrain_v1|' + generateGround.toString() + buildOcclusion.toString() + buildFootpaths.toString());
     let h = strHash(map.width + 'x' + map.height, painterHash);
     for (const row of map.tiles) h = strHash(row.join(','), h);
     for (const o of map.obstacles || []) h = strHash(o.type + '@' + o.x + ',' + o.y, h);
@@ -546,6 +648,7 @@
   const groundJobs = new WeakMap();
   function groundTexture(map, budgetMs = 6) {
     if (!map || !map.tiles) return null;
+    if (!blenderTexReady) return null;
     const version = map._tilesVersion || 0;
     let job = groundJobs.get(map);
     if (!job || job.version !== version) {
@@ -999,13 +1102,14 @@
             }
           }
         }
-        // gliding koi fish in the two ponds
+        // gliding koi fish in the Cascade Lake, NW Pond & Silverflow Canal
         const koiSpots = [
-          { cx: 28.4, cy: 5.8, rx: 1.4, ry: 0.9, col: '#f97316' },
-          { cx: 33.4, cy: 5.6, rx: 1.2, ry: 0.8, col: '#fbbf24' },
-          { cx: 29.6, cy: 6.4, rx: 1.0, ry: 0.7, col: '#f8fafc' },
-          { cx: 14.8, cy: 32.5, rx: 0.95, ry: 0.8, col: '#fb923c' },
-          { cx: 14.3, cy: 32.2, rx: 0.85, ry: 0.65, col: '#f43f5e' }
+          { cx: 32.8, cy: 6.8, rx: 1.4, ry: 0.9, col: '#f97316' },
+          { cx: 34.0, cy: 6.5, rx: 1.1, ry: 0.8, col: '#fbbf24' },
+          { cx: 31.4, cy: 7.4, rx: 1.0, ry: 0.7, col: '#f8fafc' },
+          { cx: 6.8, cy: 7.4, rx: 0.95, ry: 0.75, col: '#fb923c' },
+          { cx: 25.0, cy: 29.8, rx: 1.1, ry: 0.5, col: '#f43f5e' },
+          { cx: 30.8, cy: 15.0, rx: 0.55, ry: 1.0, col: '#fbbf24' }
         ];
         koiSpots.forEach((k, i) => {
           const tx = Math.floor(k.cx), ty = Math.floor(k.cy);
